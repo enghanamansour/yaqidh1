@@ -1,0 +1,12 @@
+# الملفات الممنوع رفعها على GitHub.
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.DS_Store
+data/
+reports/
