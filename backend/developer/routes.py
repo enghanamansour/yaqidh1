@@ -6,7 +6,12 @@ from typing import Protocol
 
 from . import CheckRun, CheckStatus, Submission
 from .explain import explain_check
-from .fix import FixProposal, FixProposer
+from .fix import FailedFixAttempt, FixProposal, FixProposer
+
+
+# Limit each review of a PR revision to three isolated fix trials.
+# كل جولة فحص تسمح بثلاث تجارب إصلاح إجمالًا، شاملة التجربة الأولى.
+MAX_FIX_ATTEMPTS = 3
 
 
 # List the outcomes that drive the developer workflow.
@@ -27,6 +32,10 @@ class DeveloperReport:
     original_check: CheckRun
     proposal: FixProposal | None = None
     verification: CheckRun | None = None
+
+    # Expose the completed trial count without exposing draft history.
+    # الواجهة تعرض عدد التجارب، والمسودات الفاشلة تبقى داخل مرحلة المطوّر.
+    fix_attempts: int = 0
 
 
 # Define the two check operations needed by the developer stage.
@@ -73,28 +82,42 @@ def review_submission(
             submission, DeveloperStatus.CHECK_ERROR, original_check
         )
 
-    # Request a suggestion using the findings from the initial check.
-    # اقتراح الإصلاح يعتمد على نتائج الفحص الخاصة بنفس نسخة الكود.
-    proposal = fixer.propose(submission, original_check)
+    # Give the generator the results of prior failed trials on the same revision.
+    # كل محاولة تبدأ من نسخة الطلب نفسها، ونتيجة التجربة تساعد في تجهيز اقتراح مختلف.
+    failed_attempts: list[FailedFixAttempt] = []
+    for attempt_number in range(1, MAX_FIX_ATTEMPTS + 1):
+        proposal = fixer.propose(submission, original_check, tuple(failed_attempts))
+        if proposal is None or any(
+            attempt.proposal.patch == proposal.patch for attempt in failed_attempts
+        ):
+            break
 
-    # Return the findings when no fix can be suggested.
-    # المطوّر يظل يقدر يشوف وصف المشكلة وموقعها حتى لو ما توفر حل مقترح.
-    if proposal is None:
-        return DeveloperReport(submission, DeveloperStatus.NEEDS_FIX, original_check)
+        # Publish a patch only after its isolated trial passes.
+        # نجاح التجربة يجهّز الاقتراح للمطوّر، وتُفحص نسخة الطلب مجددًا بعد رفع التعديل.
+        verification = qa.check_isolated_patch(submission, proposal)
+        if verification.status is CheckStatus.PASSED:
+            return DeveloperReport(
+                submission, DeveloperStatus.FIX_READY_FOR_DEVELOPER, original_check,
+                proposal=proposal, verification=verification, fix_attempts=attempt_number,
+            )
 
-    # Check the proposed change in isolation before reporting its result.
-    # إذا فشلت التجربة، راجع نتيجة التحقق لمعرفة وش المشكلة اللي بقيت.
-    verification = qa.check_isolated_patch(submission, proposal)
+        # An execution error ends the trials and exposes only the error status.
+        # عند تعطل الأداة يرجع التقرير بحالة الخطأ، وتبقى تفاصيل المسودة داخل التجربة.
+        if verification.status is CheckStatus.ERROR:
+            return DeveloperReport(
+                submission, DeveloperStatus.CHECK_ERROR, original_check,
+                verification=CheckRun(CheckStatus.ERROR), fix_attempts=attempt_number,
+            )
 
-    # Translate the isolated check result into a developer workflow status.
-    # نجاح التجربة يرجّع الاقتراح للمطوّر، وفشلها يبقي الحالة تحتاج إصلاحًا.
-    status = {
-        CheckStatus.PASSED: DeveloperStatus.FIX_READY_FOR_DEVELOPER,
-        CheckStatus.FAILED: DeveloperStatus.NEEDS_FIX,
-        CheckStatus.ERROR: DeveloperStatus.CHECK_ERROR,
-    }[verification.status]
+        failed_attempts.append(FailedFixAttempt(proposal, verification))
 
-    return DeveloperReport(submission, status, original_check, proposal, verification)
+    # Keep the original findings visible when no trial proves a fix.
+    # إذا ما نجح اقتراح، يظل وصف المشكلة وموقعها متاحين للمطوّر.
+    return DeveloperReport(
+        submission, DeveloperStatus.NEEDS_FIX, original_check,
+        verification=CheckRun(CheckStatus.FAILED) if failed_attempts else None,
+        fix_attempts=len(failed_attempts),
+    )
 
 
 # Convert a completed developer report into text for the PR or dashboard.
@@ -109,13 +132,24 @@ def format_developer_report(report: DeveloperReport) -> str:
     lines = [f"نسخة الكود: {report.submission.revision}", f"الحالة: {state}"]
     lines.extend(explain_check(report.original_check))
 
-    # Show the patch as a draft for the developer to review.
-    # التعديل يظهر في التقرير كنص حتى يقدر المطوّر يراجعه قبل تطبيقه.
-    if report.proposal is not None:
+    # Show the tested patch only after a successful isolated check.
+    # يظهر فرق الكود للمطوّر بعد نجاح التجربة، ويبقى تطبيقه على الطلب بيده.
+    if (
+        report.proposal is not None
+        and report.verification is not None
+        and report.verification.status is CheckStatus.PASSED
+    ):
         lines.extend([
             f"الحل المقترح: {report.proposal.explanation}",
             f"التعديل المقترح:\n{report.proposal.patch}",
         ])
+    elif report.status is DeveloperStatus.NEEDS_FIX:
+        lines.append("لم يتوفر اقتراح اجتاز الفحص المعزول.")
+
+    # Show how many isolated trials actually ran.
+    # إذا ما توفر اقتراح قابل للتجربة، يبقى العدد صفرًا.
+    if report.fix_attempts:
+        lines.append(f"عدد تجارب الإصلاح: {report.fix_attempts}")
 
     # Report the isolated trial separately from the original check.
     # نتيجة التجربة توضح للمطوّر هل الاقتراح اجتاز الفحص على النسخة المعزولة.

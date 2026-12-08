@@ -19,6 +19,14 @@ class FixProposal:
     patch: str
 
 
+# Keep failed drafts and their feedback for the next generation attempt.
+# هذا السجل داخلي ويعطي مولّد الاقتراح نتيجة التجربة السابقة.
+@dataclass(frozen=True)
+class FailedFixAttempt:
+    proposal: FixProposal
+    verification: CheckRun
+
+
 # Define the interface for requesting a fix suggestion.
 # مكوّن الاقتراح يستلم نتيجة الفحص الفاشل والنسخة المرتبطة بها.
 class FixProposer(Protocol):
@@ -26,7 +34,8 @@ class FixProposer(Protocol):
     # Return the draft fix or indicate that no suggestion is available.
     # إذا رجعت الدالة None، يظل وصف المشكلة وموقعها متاحين في التقرير.
     def propose(
-        self, submission: Submission, failed_check: CheckRun
+        self, submission: Submission, failed_check: CheckRun,
+        previous_attempts: tuple[FailedFixAttempt, ...] = (),
     ) -> FixProposal | None:
         """Draft a patch for review while leaving the submitted revision untouched."""
         ...
@@ -38,12 +47,26 @@ class FixProposer(Protocol):
 class DraftFixProposer:
     generate: Callable[[Submission, CheckRun], FixProposal | None]
 
+    # Accept an optional revision callback for generators that can use trial feedback.
+    # نقطة الربط: مرّر دالة تراجع نتيجة المحاولة السابقة وتجهز تعديلًا مختلفًا.
+    revise: Callable[
+        [Submission, CheckRun, tuple[FailedFixAttempt, ...]], FixProposal | None
+    ] | None = None
+
     # Require both a readable explanation and a patch before requesting a trial.
     # إذا رجع المولّد نتيجة ناقصة، يظل تقرير المشكلة متاحًا بدون تجربة اقتراح ناقص.
     def propose(
-        self, submission: Submission, failed_check: CheckRun
+        self, submission: Submission, failed_check: CheckRun,
+        previous_attempts: tuple[FailedFixAttempt, ...] = (),
     ) -> FixProposal | None:
-        proposal = self.generate(submission, failed_check)
+        # Use the original check and prior trials to revise the draft.
+        # إذا المولّد ما يدعم المراجعة، تنتهي المحاولات بعد فشل مسودته.
+        if previous_attempts:
+            if self.revise is None:
+                return None
+            proposal = self.revise(submission, failed_check, previous_attempts)
+        else:
+            proposal = self.generate(submission, failed_check)
         if (
             proposal is None
             or not proposal.explanation.strip()
@@ -73,11 +96,15 @@ class RuleBasedFixProposer:
     # Return the first applicable draft while preserving all findings in the report.
     # غياب القاعدة أو اختلاف السطر يبقي المشكلة في التقرير بدون تعديل تخميني.
     def propose(
-        self, submission: Submission, failed_check: CheckRun
+        self, submission: Submission, failed_check: CheckRun,
+        previous_attempts: tuple[FailedFixAttempt, ...] = (),
     ) -> FixProposal | None:
         if failed_check.status is not CheckStatus.FAILED:
             return None
 
+        # Skip drafts already tested and look for another applicable rule.
+        # القواعد المحلية تختار اقتراحًا مختلفًا من المشاكل المرصودة إذا توفر.
+        tried_patches = {attempt.proposal.patch for attempt in previous_attempts}
         for finding in failed_check.findings:
             path, number = finding.file_path, finding.line_number
             rule = self.rules.get(finding.check_id) if finding.check_id else None
@@ -124,6 +151,7 @@ class RuleBasedFixProposer:
                 part if part.endswith("\n") else part + "\n\\ No newline at end of file\n"
                 for part in diff
             )
-            return FixProposal(rule.explanation, patch)
+            if patch not in tried_patches:
+                return FixProposal(rule.explanation, patch)
 
         return None
