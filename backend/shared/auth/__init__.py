@@ -1,2 +1,51 @@
 # الدخول والأدوار: مين داخل، ووش مسموح له.
 # المسؤولة: صاحبة مرحلة المطوّر.
+
+"""Role sessions for the local demo only."""
+from hashlib import pbkdf2_hmac
+from secrets import compare_digest, token_urlsafe
+from time import monotonic
+
+# Store salted hashes only. These shared accounts are for synthetic data only.
+# نخزن بصمات مملحة فقط، وهذه الحسابات المشتركة للبيانات التجريبية فقط.
+ACCOUNTS = {
+    "developer": ("7df073f902cdc0c3c6d20a3c19ce5aac", "69e2a6c1eaeb0c7ec10131770bda007b0784a45ef97cafb804514c0a53f5ab08"),
+    "qa": ("c7262c8208e85b0776ba13da297e9bf8", "9895533b3fb92ed7f39b576cd20eb74f3b1a2eae911b140b304df4e19c2dad12"),
+    "security": ("e87225fb9787d89610067129cbc1ea52", "fd1701af3c929926b3a85f0e5bf3ee32a137b538f68c9d9d85de99ce8f37f1bd"),
+}
+LIFETIME = 3600
+_sessions = {}
+_failures = []
+
+
+def session_role(token):
+    # Expire server-side sessions even if a browser retains a cookie.
+    # ننهي الجلسات على الخادم حتى لو احتفظ المتصفح بملف الارتباط.
+    now = monotonic()
+    for key, (_, expiry) in list(_sessions.items()):
+        if expiry <= now:
+            del _sessions[key]
+    return _sessions.get(token, (None, 0))[0]
+
+
+def logout(token):
+    _sessions.pop(token, None)
+
+
+def login(role, password, previous):
+    # Limit failed attempts on this local instance and rotate the session on success.
+    # نحد محاولات الدخول الفاشلة محليًا ونصدر جلسة جديدة عند النجاح.
+    now = monotonic()
+    _failures[:] = [stamp for stamp in _failures if now - stamp < 60]
+    if len(_failures) >= 10:
+        raise PermissionError
+    if isinstance(role, str) and role in ACCOUNTS and isinstance(password, str):
+        salt, expected = ACCOUNTS[role]
+        actual = pbkdf2_hmac("sha256", password.encode(), salt.encode(), 600000)
+        if compare_digest(actual, bytes.fromhex(expected)):
+            logout(previous)
+            token = token_urlsafe(32)
+            _sessions[token] = (role, now + LIFETIME)
+            return token
+    _failures.append(now)
+    return None
