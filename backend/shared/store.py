@@ -34,6 +34,11 @@ class RecordStore(Generic[T]):
             return self.model(release_id=release_id)
         return self.model.model_validate_json(path.read_text(encoding="utf-8"))
 
+    def all(self) -> list[T]:
+        """كل السجلات المحفوظة (الأحدث أول)."""
+        files = sorted(self.directory.glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+        return [self.model.model_validate_json(f.read_text(encoding="utf-8")) for f in files]
+
     def save(self, record: T) -> None:
         path = self._path(record.release_id)
         with self._lock:

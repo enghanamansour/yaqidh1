@@ -1,0 +1,276 @@
+# اختبارات خدمة المطوّر: إشعار GitHub، التعليق، حالة الـcommit، قرار المطوّر ورفع الإصلاح. GitHub هنا نسخة وهمية.
+import hashlib
+import hmac
+import json
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app import create_app
+from backend.developer import CheckRun, CheckStatus, problem
+from backend.developer.fix import LineFixRule, RuleBasedFixProposer
+from backend.developer.github import GitHubError, _extract, check_branch, check_repo
+from backend.developer.service import DeveloperService, PullRequestEvent, parse_pull_request_event, short_comment
+from backend.developer.store import DeveloperStore, record_key
+from backend.shared.settings import Settings
+
+REPO, SHA, SHA2 = "acme/shop", "a" * 40, "b" * 40
+BAD, GOOD = "    if input.length === 0:", "    if input.trim().length === 0:"
+RULE = LineFixRule(BAD, GOOD, "نظّف العنوان.")
+SECRET = "whsec"
+
+
+class FakeGitHub:
+    def __init__(self, head=SHA, fail=None):
+        self.comments, self.statuses, self.pushes, self.head, self.fail = [], [], [], head, fail
+
+    def post_comment(self, repo, pr, body, comment_id=""):
+        self.comments.append((repo, pr, body, comment_id))
+        return comment_id or "77"
+
+    def set_status(self, repo, sha, state, description, context):
+        self.statuses.append((sha[:1], state))
+
+    def head_sha(self, repo, branch):
+        return self.head
+
+    def fetch_source(self, repo, sha, dest):
+        (dest / "app").mkdir()
+        (dest / "app" / "books.py").write_text(f"def add(input):\n{BAD}\n        raise ValueError\n")
+
+    def push_fix(self, repo, branch, expected_head, diff, message):
+        if self.fail:
+            raise GitHubError(self.fail)
+        self.pushes.append((branch, expected_head, diff, message))
+        return "c" * 40
+
+
+class FakeQa:
+    def check_revision(self, submission):
+        return CheckRun(CheckStatus.FAILED, findings=(problem(
+            "x", file_path="app/books.py", line_number=2, check_id="blank", expected="E", actual="A"),))
+
+    def check_isolated_patch(self, submission, diff):
+        return CheckRun(CheckStatus.PASSED if GOOD in diff else CheckStatus.FAILED)
+
+
+def event(sha=SHA, same_repo=True):
+    return PullRequestEvent(REPO, 5, sha, "feature", same_repo)
+
+
+def make(tmp_path, github=None, qa=FakeQa()):
+    gh = github or FakeGitHub()
+    svc = DeveloperService(DeveloperStore(tmp_path), gh, qa=qa, fixer=RuleBasedFixProposer({"blank": RULE}), dashboard_url="http://d")
+    return svc, gh
+
+
+def payload(action="opened", sha=SHA, repo=REPO, head_repo=REPO):
+    return {"action": action, "number": 5, "repository": {"full_name": repo},
+            "pull_request": {"head": {"sha": sha, "ref": "feature", "repo": {"full_name": head_repo}}}}
+
+
+def test_event_parsing_accepts_pr_events_and_ignores_the_rest():
+    e = parse_pull_request_event(payload())
+    assert (e.repository, e.pull_request, e.revision, e.branch, e.same_repo) == (REPO, 5, SHA, "feature", True)
+    assert parse_pull_request_event(payload(action="closed")) is None
+    assert parse_pull_request_event(payload(head_repo="evil/fork")).same_repo is False
+    assert parse_pull_request_event(payload(sha="zz")) is None
+    assert parse_pull_request_event({"action": "opened"}) is None
+    assert parse_pull_request_event(payload(repo="bad repo")) is None
+
+
+def test_repo_and_branch_names_are_validated():
+    for bad in ("../x", "a/b/c", "a b/c", ""):
+        with pytest.raises(GitHubError):
+            check_repo(bad)
+    for bad in ("-x", "a..b", "a b", "x.lock", "a:b", ""):
+        with pytest.raises(GitHubError):
+            check_branch(bad)
+    assert check_branch("feature/x-1") == "feature/x-1"
+
+
+def test_review_saves_the_report_comments_and_sets_the_commit_status(tmp_path):
+    svc, gh = make(tmp_path)
+    svc.review(event())
+    rec = svc.store.get(record_key(REPO, 5))
+    assert rec.status == "fix_ready_for_developer" and rec.fix.proven and rec.revision == SHA
+    assert gh.statuses[0][1] == "pending" and gh.statuses[-1][1] == "failure"
+    body = gh.comments[0][2]
+    assert "إصلاح مقترح" in body and "نظّف" not in body and GOOD not in body  # التعليق قصير: بدون الكود والتفاصيل
+    assert rec.comment_id == "77"
+
+
+def test_a_second_review_of_the_same_commit_does_nothing_and_a_new_commit_edits_the_same_comment(tmp_path):
+    svc, gh = make(tmp_path)
+    svc.review(event())
+    svc.review(event())
+    assert len(gh.comments) == 1
+    svc.review(event(SHA2))
+    assert len(gh.comments) == 2 and gh.comments[1][3] == "77"  # عدّلنا نفس التعليق
+    rec = svc.store.get(record_key(REPO, 5))
+    assert rec.revision == SHA2 and rec.decision == ""
+
+
+def test_without_qa_the_state_is_clear_and_nothing_is_approved(tmp_path):
+    svc, gh = make(tmp_path, qa=None)
+    svc.review(event())
+    rec = svc.store.get(record_key(REPO, 5))
+    assert rec.status == "qa_not_connected" and rec.fix is None and gh.statuses[-1][1] == "pending"
+
+
+def test_a_qa_crash_is_recorded_without_leaking_its_message(tmp_path):
+    class Boom(FakeQa):
+        def check_revision(self, s):
+            raise RuntimeError("token=ghp_secretsecretsecret")
+
+    svc, gh = make(tmp_path, qa=Boom())
+    svc.review(event())
+    rec = svc.store.get(record_key(REPO, 5))
+    assert rec.status == "error" and "ghp_" not in rec.model_dump_json() and gh.statuses[-1][1] == "error"
+
+
+def test_approving_pushes_the_proven_diff_to_the_pr_branch(tmp_path):
+    svc, gh = make(tmp_path)
+    svc.review(event())
+    rec = svc.decide(REPO, 5, "approved", "shaima\nforged: line")
+    branch, head, diff, message = gh.pushes[0]
+    assert branch == "feature" and head == SHA and GOOD in diff and "\n" not in rec.decided_by
+    assert rec.applied_commit == "c" * 40 and rec.decision == "approved"
+    assert "وافق المطوّر" in gh.comments[-1][2]
+
+
+def test_a_decision_is_final_and_needs_a_proven_fix(tmp_path):
+    from backend.developer.service import DeveloperError
+    svc, gh = make(tmp_path)
+    with pytest.raises(DeveloperError):
+        svc.decide(REPO, 5, "approved", "x")  # لا تقرير
+    svc.review(event())
+    svc.decide(REPO, 5, "rejected", "x")
+    with pytest.raises(DeveloperError):
+        svc.decide(REPO, 5, "approved", "x")
+    assert gh.pushes == []
+
+
+def test_nothing_is_pushed_if_the_branch_moved_after_the_proof(tmp_path):
+    from backend.developer.service import DeveloperError
+    svc, gh = make(tmp_path, github=FakeGitHub(head=SHA2))
+    svc.review(event())
+    with pytest.raises(DeveloperError):
+        svc.decide(REPO, 5, "approved", "x")
+    assert gh.pushes == [] and svc.store.get(record_key(REPO, 5)).decision == ""
+
+
+def test_fork_pull_requests_get_no_push_and_a_failed_push_leaves_the_decision_open(tmp_path):
+    from backend.developer.service import DeveloperError
+    svc, gh = make(tmp_path)
+    svc.review(event(same_repo=False))
+    with pytest.raises(DeveloperError):
+        svc.decide(REPO, 5, "approved", "x")
+    svc2, _ = make(tmp_path / "b", github=FakeGitHub(fail="رفض"))
+    svc2.review(event())
+    with pytest.raises(DeveloperError):
+        svc2.decide(REPO, 5, "approved", "x")
+    assert svc2.store.get(record_key(REPO, 5)).decision == ""
+
+
+def test_the_short_comment_has_no_code(tmp_path):
+    svc, _ = make(tmp_path)
+    svc.review(event())
+    assert "diff" not in short_comment(svc.store.get(record_key(REPO, 5)), "http://d").lower()
+
+
+# --- HTTP ---
+
+def sign(body: bytes, secret=SECRET):
+    return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+
+@pytest.fixture()
+def api(tmp_path):
+    settings = Settings(api_token="tok", github_webhook_secret=SECRET, users="dev:developer:tdev,sec:security:tsec",
+                        policy_path=str(Path(__file__).parents[2] / "config" / "policy.yaml"))
+    app = create_app(settings, tmp_path)
+    app.state.developer_service = DeveloperService(
+        DeveloperStore(tmp_path / "d"), FakeGitHub(), qa=FakeQa(), fixer=RuleBasedFixProposer({"blank": RULE}), dashboard_url="http://d")
+    return TestClient(app, base_url="http://127.0.0.1:8766"), app.state.developer_service
+
+
+def post_hook(c, data, sig=None, event="pull_request"):
+    body = json.dumps(data).encode()
+    return c.post("/developer/webhook/github", content=body,
+                  headers={"x-hub-signature-256": sig or sign(body), "x-github-event": event, "content-type": "application/json"})
+
+
+def test_webhook_requires_a_valid_signature(api):
+    c, _ = api
+    assert post_hook(c, payload(), sig="sha256=bad").status_code == 401
+    assert c.post("/developer/webhook/github", content=b"{}").status_code == 401
+
+
+def test_webhook_is_off_without_a_secret(tmp_path):
+    app = create_app(Settings(policy_path=str(Path(__file__).parents[2] / "config" / "policy.yaml")), tmp_path)
+    c = TestClient(app, base_url="http://127.0.0.1:8766")
+    assert c.post("/developer/webhook/github", content=b"{}").status_code == 503
+
+
+def test_a_signed_pr_event_starts_a_review_and_other_events_are_ignored(api):
+    c, svc = api
+    assert post_hook(c, {}, event="ping").json() == {"ok": True}
+    assert post_hook(c, {}, event="push").json() == {"ignored": "push"}
+    r = post_hook(c, payload())
+    assert r.status_code == 202 and r.json()["accepted"]
+    assert svc.store.get(record_key(REPO, 5)).status == "fix_ready_for_developer"  # المهمة الخلفية خلصت
+
+
+def test_reports_need_a_login_and_only_a_developer_can_decide(api):
+    c, _ = api
+    post_hook(c, payload())
+    assert c.get("/developer/reports").status_code == 401
+    dev, sec = {"Authorization": "Bearer tdev"}, {"Authorization": "Bearer tsec"}
+    assert len(c.get("/developer/reports", headers=sec).json()) == 1
+    assert c.get("/developer/reports/acme/shop/5", headers=dev).json()["status"] == "fix_ready_for_developer"
+    assert c.get("/developer/reports/acme/shop/9", headers=dev).status_code == 404
+    url = "/developer/reports/acme/shop/5/fix/decision"
+    assert c.post(url, json={"decision": "approved"}, headers=sec).status_code == 403
+    assert c.post(url, json={"decision": "approved"}, headers=dev).json()["applied_commit"] == "c" * 40
+    assert c.post(url, json={"decision": "rejected"}, headers=dev).status_code == 409
+
+
+def test_extract_skips_links_and_paths_that_escape(tmp_path):
+    import io
+    import tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        def add(name, data=b"x", typ=tarfile.REGTYPE, link=""):
+            i = tarfile.TarInfo(name); i.size = len(data) if typ == tarfile.REGTYPE else 0; i.type = typ; i.linkname = link
+            t.addfile(i, io.BytesIO(data) if typ == tarfile.REGTYPE else None)
+        add("root/ok.txt"); add("root/../../evil.txt"); add("root/link", typ=tarfile.SYMTYPE, link="/etc/passwd")
+    buf.seek(0)
+    _extract(buf, tmp_path / "out")
+    assert (tmp_path / "out" / "ok.txt").exists() and not (tmp_path / "evil.txt").exists() and not (tmp_path / "out" / "link").exists()
+
+
+def test_push_fix_really_commits_to_the_branch_of_a_local_repo(tmp_path):
+    import subprocess
+    from backend.developer.github import GitHubApi
+
+    def run(*a, cwd=tmp_path):
+        return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+    bare, work = tmp_path / "remote.git", tmp_path / "work"
+    run("init", "--bare", "-b", "feature", str(bare))
+    run("clone", str(bare), str(work))
+    (work / "a.txt").write_text("one\ntwo\n")
+    run("add", "-A", cwd=work)
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "init", cwd=work)
+    run("push", "origin", "HEAD:feature", cwd=work)
+    head = run("rev-parse", "HEAD", cwd=work)
+    diff = "--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n"
+    api = GitHubApi("tok", remote=lambda repo: str(bare))
+    new = api.push_fix("acme/shop", "feature", head, diff, "fix")
+    assert run("rev-parse", "feature", cwd=bare) == new != head
+    assert run("show", "feature:a.txt", cwd=bare) == "one\nthree"
+    with pytest.raises(GitHubError):  # الفرع تحرّك: expected_head قديم
+        api.push_fix("acme/shop", "feature", head, diff, "fix")

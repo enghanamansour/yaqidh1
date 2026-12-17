@@ -9,6 +9,11 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from backend import web
+from backend.developer import api as developer_api
+from backend.developer.fix import RuleBasedFixProposer
+from backend.developer.github import GitHubApi, NoGitHub
+from backend.developer.service import DeveloperService
+from backend.developer.store import DeveloperStore
 from backend.security import routes as security_routes
 from backend.security.fix import CodeProposer, openai_compatible
 from backend.security.policy import load_policy
@@ -37,7 +42,13 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None) -
         SecurityStore(data / "security"), load_policy(Path(settings.policy_path)),
         trivy=TrivyTool(), semgrep=SemgrepTool(rules), sandbox=Sandbox(settings.sandbox_image), rules_dir=rules,
         code_proposer=CodeProposer(complete) if complete else None, max_attempts=settings.max_fix_attempts)
+    # مرحلة المطوّر: فحص الجودة (qa) توصله صاحبة مرحلة QA: app.state.developer_service.qa = ...
+    # قواعد إصلاح المطوّر يضيفها الفريق في RuleBasedFixProposer({...}).
+    github = GitHubApi(settings.github_token, settings.github_api_url) if settings.github_token else NoGitHub()
+    app.state.developer_service = DeveloperService(
+        DeveloperStore(data / "developer"), github, qa=None, fixer=RuleBasedFixProposer({}), dashboard_url=settings.dashboard_url)
     app.include_router(security_routes.router)
+    app.include_router(developer_api.router)
     app.include_router(web.router)  # آخر شي، لأن مساره /{name} يلتقط أي رابط من مقطع واحد
     return app
 

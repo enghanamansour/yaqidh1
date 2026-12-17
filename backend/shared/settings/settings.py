@@ -32,6 +32,8 @@ class Settings:
     api_token: str = field(default="", repr=False)
     github_token: str = field(default="", repr=False)
     github_webhook_secret: str = field(default="", repr=False)
+    github_api_url: str = "https://api.github.com"
+    dashboard_url: str = "http://127.0.0.1:8766"  # الرابط اللي ينحط في تعليق الـPR
     semgrep_rules_dir: str = ""
     sandbox_image: str = "yaqidh-sandbox"
     policy_path: str = "config/policy.yaml"
@@ -51,6 +53,8 @@ def load_settings(env_file: Path | None = Path(".env"), environ: dict[str, str] 
         llm_base_url=get("LLM_BASE_URL", Settings.llm_base_url),
         api_token=get("API_TOKEN"), github_token=get("GITHUB_TOKEN"),
         github_webhook_secret=get("GITHUB_WEBHOOK_SECRET"),
+        github_api_url=get("GITHUB_API_URL", Settings.github_api_url),
+        dashboard_url=get("DASHBOARD_URL", Settings.dashboard_url),
         semgrep_rules_dir=get("SEMGREP_RULES_DIR"),
         sandbox_image=get("SANDBOX_IMAGE", Settings.sandbox_image),
         policy_path=get("POLICY_PATH", Settings.policy_path),
