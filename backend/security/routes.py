@@ -57,6 +57,32 @@ class GateRequest(BaseModel):
     qa: QAStatus = QAStatus()
 
 
+class ReleaseRow(BaseModel):
+    release_id: str
+    commit: str
+    findings: int
+    blocking: int
+    decision: str | None
+    tools_not_run: list[str]
+    approved: bool
+    rejected: bool
+    fixes_waiting: int
+
+
+@router.get("", dependencies=[Anyone])
+def list_releases(service: Service) -> list[ReleaseRow]:
+    """قائمة الطلبات للوحة (الأحدث أول): ملخص لكل طلب، والتفاصيل من GET /security/{id}."""
+    rows = []
+    for r in service.store.all():
+        rows.append(ReleaseRow(
+            release_id=r.release_id, commit=r.commit, findings=len(r.findings),
+            blocking=len(r.decision.blocking) if r.decision else 0, decision=r.decision.result if r.decision else None,
+            tools_not_run=r.tools_not_run, approved=bool(r.approved_commit) and r.approved_commit == r.commit,
+            rejected=bool(r.rejected_commit) and r.rejected_commit == r.commit,
+            fixes_waiting=sum(1 for k, f in r.fixes.items() if f.proven and f.commit == r.commit and k not in r.fix_decisions)))
+    return rows
+
+
 @router.post("/{release_id}/scan")
 def scan(release_id: str, body: ScanRequest, service: Service,
          _: Principal = Depends(require_role("developer", "system"))) -> ScanSummary:

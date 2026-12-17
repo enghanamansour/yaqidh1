@@ -1030,6 +1030,8 @@ async function startPortal() {
   // لا نطلب بيانات العرض إلا بعد تحقق الخادم من جلسة الدور المختار.
   try {
     const session=await fetch("/api/session",{cache:"no-store"}).then(r=>r.json());
+    // فريق الأمن له لوحته الخاصة (security.html)، فنحوّله لها بعد التحقق من الجلسة.
+    if(session.role===role && role==="security") { location.replace("security.html"); return; }
     if(session.role===role) {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");

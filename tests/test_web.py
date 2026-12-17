@@ -122,3 +122,29 @@ def test_ten_wrong_attempts_in_a_minute_lock_the_login(sessions):
         assert demo_session.login("developer", "bad", "") is None
     with pytest.raises(PermissionError):
         demo_session.login("developer", "pw", "")
+
+
+def test_security_dashboard_files_are_served_and_the_security_list_needs_a_login(client):
+    assert client.get("/security.html").status_code == 200 and client.get("/security.js").status_code == 200
+    assert client.get("/security.css").status_code == 200
+    assert client.get("/security").status_code == 401
+
+
+def test_security_list_shows_one_summary_per_release(tmp_path):
+    from backend.security.policy import Decision
+    from backend.security.store import SecurityRecord
+    from backend.shared.models import Finding
+    from backend.shared.models.fingerprint import fingerprint
+
+    app = create_app(Settings(api_token="tok", users="sec:security:tsec",
+                              policy_path=str(Path(__file__).parents[1] / "config" / "policy.yaml")), tmp_path)
+    fp = fingerprint("semgrep", "r", "a.py", "x")
+    f = Finding(tool="semgrep", name="r", file="a.py", line=3, severity="high", original_severity="error",
+                description="d", fingerprint=fp, raw_report={})
+    app.state.security_service.store.save(SecurityRecord(
+        release_id="r-1", commit="c" * 40, scanned_commit="c" * 40, findings=[f],
+        decision=Decision(result="fail", blocking=[fp], reasons=[])))
+    c = TestClient(app, base_url=f"http://{HOST}")
+    rows = c.get("/security", headers={"Authorization": "Bearer tsec"}).json()
+    assert len(rows) == 1 and rows[0]["release_id"] == "r-1" and rows[0]["blocking"] == 1
+    assert rows[0]["decision"] == "fail" and rows[0]["approved"] is False
