@@ -3,11 +3,4 @@
 name = "yaqidh"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2", "pyyaml", "packaging", "fastapi", "uvicorn"]
-
-[project.optional-dependencies]
-dev = ["pytest", "httpx"]
-
-[tool.pytest.ini_options]
-pythonpath = ["."]
-testpaths = ["tests"]
+dependencies = []
