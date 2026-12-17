@@ -15,7 +15,7 @@ ACCOUNTS = {
     "security": ("e87225fb9787d89610067129cbc1ea52", "fd1701af3c929926b3a85f0e5bf3ee32a137b538f68c9d9d85de99ce8f37f1bd"),
 }
 LIFETIME = 3600
-LOCK = Lock()  # الطلبات تشتغل بالتوازي، فنقفل حول قراءة وكتابة الجلسات
+LOCK = Lock()  # الطلبات تشتغل بالتوازي. القفل للحظة قصيرة فقط حول قائمة الجلسات، والحساب الثقيل (البصمة) خارجه
 _sessions = {}
 _failures = []
 
@@ -24,30 +24,37 @@ def session_role(token):
     # Expire server-side sessions even if a browser retains a cookie.
     # ننهي الجلسات على الخادم حتى لو احتفظ المتصفح بملف الارتباط.
     now = monotonic()
-    for key, (_, expiry) in list(_sessions.items()):
-        if expiry <= now:
-            del _sessions[key]
-    return _sessions.get(token, (None, 0))[0]
+    with LOCK:
+        for key, (_, expiry) in list(_sessions.items()):
+            if expiry <= now:
+                del _sessions[key]
+        return _sessions.get(token, (None, 0))[0]
 
 
 def logout(token):
-    _sessions.pop(token, None)
+    with LOCK:
+        _sessions.pop(token, None)
 
 
 def login(role, password, previous):
     # Limit failed attempts on this local instance and rotate the session on success.
     # نحد محاولات الدخول الفاشلة محليًا ونصدر جلسة جديدة عند النجاح.
     now = monotonic()
-    _failures[:] = [stamp for stamp in _failures if now - stamp < 60]
-    if len(_failures) >= 10:
-        raise PermissionError
+    with LOCK:
+        _failures[:] = [stamp for stamp in _failures if now - stamp < 60]
+        if len(_failures) >= 10:
+            raise PermissionError
+    ok = False
     if isinstance(role, str) and role in ACCOUNTS and isinstance(password, str):
         salt, expected = ACCOUNTS[role]
+        # الحساب الثقيل (حوالي ثلث ثانية عمداً) خارج القفل، عشان تسجيل دخول واحد ما يوقف بقية المستخدمين.
         actual = pbkdf2_hmac("sha256", password.encode(), salt.encode(), 600000)
-        if compare_digest(actual, bytes.fromhex(expected)):
-            logout(previous)
+        ok = compare_digest(actual, bytes.fromhex(expected))
+    with LOCK:
+        if ok:
+            _sessions.pop(previous, None)
             token = token_urlsafe(32)
             _sessions[token] = (role, now + LIFETIME)
             return token
-    _failures.append(now)
+        _failures.append(now)
     return None

@@ -62,3 +62,18 @@ def test_one_role_check_covers_both_the_api_token_and_the_dashboard_session(clie
     login(client)  # جلسة مطوّر
     assert client.post("/security/r1/approve").status_code == 403  # السيرفر يقرر الدور من الجلسة: المطوّر ما يوافق أمنياً
     assert client.post("/security/r1/approve", headers={"Authorization": "Bearer tok"}).status_code != 401  # توكن النظام يمر من فحص الدور
+
+
+def test_a_slow_login_does_not_block_other_users(monkeypatch):
+    import threading
+    import time
+
+    real = demo_session.pbkdf2_hmac
+    monkeypatch.setattr(demo_session, "pbkdf2_hmac", lambda *a, **k: (time.sleep(0.5), real(*a, **k))[1])
+    started = threading.Thread(target=lambda: demo_session.login("developer", "x", ""))
+    started.start()
+    time.sleep(0.1)  # الدخول الأول يحسب البصمة الآن
+    t0 = time.monotonic()
+    demo_session.session_role("any-token")  # مستخدم ثاني يفتح صفحة
+    assert time.monotonic() - t0 < 0.2
+    started.join()

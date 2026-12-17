@@ -42,8 +42,7 @@ def _reply(status: int, body: bytes = b"", mime: str = "application/json") -> Re
 def session(request: Request) -> Response:
     if not _local(request):
         return _reply(403)
-    with demo_session.LOCK:
-        role = demo_session.session_role(_token(request))
+    role = demo_session.session_role(_token(request))
     return _reply(200, json.dumps({"role": role}).encode())
 
 
@@ -62,8 +61,7 @@ async def login(request: Request) -> Response:
     if not isinstance(payload, dict):
         return _reply(400)
     try:
-        with demo_session.LOCK:
-            token = demo_session.login(payload.get("role"), payload.get("password"), _token(request))
+        token = demo_session.login(payload.get("role"), payload.get("password"), _token(request))
     except PermissionError:
         return _reply(429)
     if not token:
@@ -77,8 +75,7 @@ async def login(request: Request) -> Response:
 def logout(request: Request) -> Response:
     if not _local(request) or not _same_origin(request):
         return _reply(403)
-    with demo_session.LOCK:
-        demo_session.logout(_token(request))
+    demo_session.logout(_token(request))
     response = _reply(204)
     response.set_cookie("yaqidh_demo", "", path="/", httponly=True, samesite="strict", max_age=0)
     return response
@@ -93,8 +90,7 @@ def asset(request: Request, name: str = "index.html") -> Response:
         return _reply(404)
     if name == "developer-data.js":
         # اختيار الدور في الرابط ما يعطي صلاحية قراءة التقارير: لازم يطابق دور الجلسة.
-        with demo_session.LOCK:
-            role = demo_session.session_role(_token(request))
+        role = demo_session.session_role(_token(request))
         if not role or request.query_params.get("role") != role:
             return _reply(403)
     return _reply(200, (ROOT / name).read_bytes(), ASSETS[name])

@@ -54,8 +54,7 @@ def current_principal(request: Request, authorization: Annotated[str | None, Hea
         # جلسة لوحة المطوّر (الكوكي): الدور يحدده السيرفر من الجلسة، مو من الطلب.
         from backend.shared.auth import demo_session
 
-        with demo_session.LOCK:
-            role = demo_session.session_role(request.cookies.get("yaqidh_demo", ""))
+        role = demo_session.session_role(request.cookies.get("yaqidh_demo", ""))
         if role:
             return Principal(role, role)
     if principal is None:
