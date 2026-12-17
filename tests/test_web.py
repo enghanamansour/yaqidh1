@@ -64,16 +64,61 @@ def test_one_role_check_covers_both_the_api_token_and_the_dashboard_session(clie
     assert client.post("/security/r1/approve", headers={"Authorization": "Bearer tok"}).status_code != 401  # توكن النظام يمر من فحص الدور
 
 
-def test_a_slow_login_does_not_block_other_users(monkeypatch):
+@pytest.fixture()
+def sessions(tmp_path, monkeypatch):
+    salt = "00" * 8
+    digest = demo_session.pbkdf2_hmac("sha256", b"pw", salt.encode(), 600000).hex()
+    monkeypatch.setattr(demo_session, "ACCOUNTS", {"developer": (salt, digest)})
+    demo_session.configure(tmp_path / "s.db")
+    return tmp_path / "s.db"
+
+
+def test_a_slow_login_does_not_block_other_users(sessions, monkeypatch):
     import threading
     import time
 
     real = demo_session.pbkdf2_hmac
     monkeypatch.setattr(demo_session, "pbkdf2_hmac", lambda *a, **k: (time.sleep(0.5), real(*a, **k))[1])
-    started = threading.Thread(target=lambda: demo_session.login("developer", "x", ""))
+    started = threading.Thread(target=lambda: demo_session.login("developer", "pw", ""))
     started.start()
     time.sleep(0.1)  # الدخول الأول يحسب البصمة الآن
     t0 = time.monotonic()
     demo_session.session_role("any-token")  # مستخدم ثاني يفتح صفحة
     assert time.monotonic() - t0 < 0.2
     started.join()
+
+
+def test_many_users_can_be_logged_in_at_the_same_time(sessions):
+    tokens = [demo_session.login("developer", "pw", "") for _ in range(5)]
+    assert len(set(tokens)) == 5 and all(demo_session.session_role(t) == "developer" for t in tokens)
+
+
+def test_sessions_live_in_the_file_so_another_process_sees_them(sessions):
+    token = demo_session.login("developer", "pw", "")
+    demo_session.configure(sessions)  # مثل عملية جديدة تفتح نفس الملف
+    assert demo_session.session_role(token) == "developer"
+
+
+def test_the_raw_cookie_value_is_never_stored(sessions):
+    token = demo_session.login("developer", "pw", "")
+    assert token.encode() not in sessions.read_bytes()
+
+
+def test_logging_in_again_replaces_the_previous_session(sessions):
+    old = demo_session.login("developer", "pw", "")
+    new = demo_session.login("developer", "pw", old)
+    assert demo_session.session_role(old) is None and demo_session.session_role(new) == "developer"
+
+
+def test_expired_session_is_gone(sessions, monkeypatch):
+    token = demo_session.login("developer", "pw", "")
+    real = demo_session.time
+    monkeypatch.setattr(demo_session, "time", lambda: real() + demo_session.LIFETIME + 1)
+    assert demo_session.session_role(token) is None
+
+
+def test_ten_wrong_attempts_in_a_minute_lock_the_login(sessions):
+    for _ in range(10):
+        assert demo_session.login("developer", "bad", "") is None
+    with pytest.raises(PermissionError):
+        demo_session.login("developer", "pw", "")

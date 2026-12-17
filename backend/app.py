@@ -15,7 +15,7 @@ from backend.security.policy import load_policy
 from backend.security.scanners import SemgrepTool, TrivyTool
 from backend.security.service import SecurityService
 from backend.security.store import SecurityStore
-from backend.shared.auth import Authenticator, parse_users
+from backend.shared.auth import Authenticator, demo_session, parse_users
 from backend.shared.fix import Sandbox
 from backend.shared.settings import Settings, load_settings
 
@@ -30,6 +30,7 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None) -
         complete = openai_compatible(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
 
     app.state.settings = settings
+    demo_session.configure(data / "sessions.db")  # جلسات اللوحة في ملف، مو في الذاكرة
     # الدور يُعرف من التوكن في السيرفر. هذا مكان مؤقت للدخول حتى تجهز مرحلة المطوّر (shared/auth).
     app.state.auth = Authenticator(parse_users(settings.users), settings.api_token)
     app.state.security_service = SecurityService(
