@@ -10,3 +10,6 @@ node_modules/
 .DS_Store
 data/
 reports/
+
+# قواعد Semgrep الرسمية: ترخيصها يمنع إعادة توزيعها، فما ننسخها داخل المشروع ولا ننرفعها.
+config/semgrep-rules/
