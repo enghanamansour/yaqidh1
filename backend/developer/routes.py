@@ -1,12 +1,18 @@
 # مسارات مرحلة المطوّر: الروابط اللي تكلمها الواجهة.
+# سير العمل كتبه محمد، وانتقلت حلقة المحاولات والإثبات إلى محرّك الإصلاح المشترك (backend/shared/fix).
 
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Protocol
+
+from backend.security.verifier import check_diff
+from backend.shared.fix import propose_and_prove
+from backend.shared.fix.engine import Proposer
+from backend.shared.models import FixProposal
 
 from . import CheckRun, CheckStatus, Submission
 from .explain import explain_check
-from .fix import FailedFixAttempt, FixProposal, FixProposer
 
 
 # Limit each review of a PR revision to three isolated fix trials.
@@ -30,6 +36,7 @@ class DeveloperReport:
     submission: Submission
     status: DeveloperStatus
     original_check: CheckRun
+    # الإصلاح المثبت فقط (FixProposal المشترك: diff وشرح وعدد المحاولات). فاضي لو ما ثبت إصلاح.
     proposal: FixProposal | None = None
     verification: CheckRun | None = None
 
@@ -48,21 +55,27 @@ class QaChecks(Protocol):
         """Check the exact submitted revision and report execution errors."""
         ...
 
-    # Verify the draft patch in a disposable copy of the submitted revision.
+    # Verify the draft patch (unified diff) in a disposable copy of the submitted revision.
     # نتيجة هذه التجربة تخص الاقتراح، ونسخة طلب الدمج تبقى بيد المطوّر.
-    def check_isolated_patch(
-        self, submission: Submission, proposal: FixProposal
-    ) -> CheckRun:
-        """Test the patch in a disposable copy of the exact submitted revision."""
+    def check_isolated_patch(self, submission: Submission, diff: str) -> CheckRun:
+        """Test the diff in a disposable copy of the exact submitted revision."""
         ...
+
+
+class _TrialError(Exception):
+    """فحص تجربة الإصلاح تعطّل (مو فشل اقتراح): نوقف الجولة ونعرض حالة الخطأ."""
 
 
 # Build the developer report from the initial check and any fix trial.
 # هنا راجع ترتيب الفحص والاقتراح إذا طلعت حالة التقرير غلط.
 def review_submission(
-    submission: Submission, qa: QaChecks, fixer: FixProposer
+    submission: Submission, qa: QaChecks, fixer: Proposer, project_dir: Path,
+    *, max_attempts: int = MAX_FIX_ATTEMPTS,
 ) -> DeveloperReport:
-    """Report findings and any proposed fix for the developer to review."""
+    """Report findings and any proposed fix for the developer to review.
+
+    project_dir: مجلد المشروع على نفس معرّف النسخة (submission.revision).
+    """
 
     # Start by checking the submitted code.
     # هذا الفحص هو اللي يحدد هل النسخة الحالية جاهزة لمراجعة الجودة.
@@ -71,53 +84,46 @@ def review_submission(
     # Mark a passing submitted revision as ready for human QA review.
     # هذه الحالة تعني أن النسخة جاهزة للمراجعة البشرية قبل قرار الدمج.
     if original_check.status is CheckStatus.PASSED:
-        return DeveloperReport(
-            submission, DeveloperStatus.READY_FOR_QA_REVIEW, original_check
-        )
+        return DeveloperReport(submission, DeveloperStatus.READY_FOR_QA_REVIEW, original_check)
 
     # Stop the workflow when the initial check cannot finish.
     # راجع تفاصيل تشغيل أداة الجودة لمعرفة سبب تعطل الفحص.
     if original_check.status is CheckStatus.ERROR:
-        return DeveloperReport(
-            submission, DeveloperStatus.CHECK_ERROR, original_check
-        )
+        return DeveloperReport(submission, DeveloperStatus.CHECK_ERROR, original_check)
 
-    # Give the generator the results of prior failed trials on the same revision.
-    # كل محاولة تبدأ من نسخة الطلب نفسها، ونتيجة التجربة تساعد في تجهيز اقتراح مختلف.
-    failed_attempts: list[FailedFixAttempt] = []
-    for attempt_number in range(1, MAX_FIX_ATTEMPTS + 1):
-        proposal = fixer.propose(submission, original_check, tuple(failed_attempts))
-        if proposal is None or any(
-            attempt.proposal.patch == proposal.patch for attempt in failed_attempts
-        ):
-            break
+    # الحلقة (اقتراح، تجربة معزولة، إعادة مع سبب الفشل، حد المحاولات) يتولاها محرّك الإصلاح المشترك.
+    trials = 0
+    last_run: CheckRun | None = None
 
-        # Publish a patch only after its isolated trial passes.
-        # نجاح التجربة يجهّز الاقتراح للمطوّر، وتُفحص نسخة الطلب مجددًا بعد رفع التعديل.
-        verification = qa.check_isolated_patch(submission, proposal)
-        if verification.status is CheckStatus.PASSED:
-            return DeveloperReport(
-                submission, DeveloperStatus.FIX_READY_FOR_DEVELOPER, original_check,
-                proposal=proposal, verification=verification, fix_attempts=attempt_number,
-            )
+    def prove(_project_dir: Path, diff: str) -> list[str]:
+        nonlocal trials, last_run
+        trials += 1
+        last_run = qa.check_isolated_patch(submission, diff)
+        if last_run.status is CheckStatus.PASSED:
+            return []
+        if last_run.status is CheckStatus.ERROR:
+            raise _TrialError
+        return list(explain_check(last_run)) or ["فحص تجربة الإصلاح فشل"]
 
-        # An execution error ends the trials and exposes only the error status.
+    try:
+        proposal = propose_and_prove(
+            list(original_check.findings), Path(project_dir), commit=submission.revision, proposer=fixer,
+            prove=prove, check_diff=lambda d: [f.detail for f in check_diff(d)], max_attempts=max_attempts)
+    except _TrialError:
         # عند تعطل الأداة يرجع التقرير بحالة الخطأ، وتبقى تفاصيل المسودة داخل التجربة.
-        if verification.status is CheckStatus.ERROR:
-            return DeveloperReport(
-                submission, DeveloperStatus.CHECK_ERROR, original_check,
-                verification=CheckRun(CheckStatus.ERROR), fix_attempts=attempt_number,
-            )
+        return DeveloperReport(submission, DeveloperStatus.CHECK_ERROR, original_check,
+                               verification=CheckRun(CheckStatus.ERROR), fix_attempts=trials)
 
-        failed_attempts.append(FailedFixAttempt(proposal, verification))
+    # Publish a patch only after its isolated trial passes.
+    # نجاح التجربة يجهّز الاقتراح للمطوّر، وتُفحص نسخة الطلب مجددًا بعد رفع التعديل.
+    if proposal.proven:
+        return DeveloperReport(submission, DeveloperStatus.FIX_READY_FOR_DEVELOPER, original_check,
+                               proposal=proposal, verification=last_run, fix_attempts=trials)
 
     # Keep the original findings visible when no trial proves a fix.
     # إذا ما نجح اقتراح، يظل وصف المشكلة وموقعها متاحين للمطوّر.
-    return DeveloperReport(
-        submission, DeveloperStatus.NEEDS_FIX, original_check,
-        verification=CheckRun(CheckStatus.FAILED) if failed_attempts else None,
-        fix_attempts=len(failed_attempts),
-    )
+    return DeveloperReport(submission, DeveloperStatus.NEEDS_FIX, original_check,
+                           verification=CheckRun(CheckStatus.FAILED) if trials else None, fix_attempts=trials)
 
 
 # Convert a completed developer report into text for the PR or dashboard.
@@ -134,15 +140,10 @@ def format_developer_report(report: DeveloperReport) -> str:
 
     # Show the tested patch only after a successful isolated check.
     # يظهر فرق الكود للمطوّر بعد نجاح التجربة، ويبقى تطبيقه على الطلب بيده.
-    if (
-        report.proposal is not None
-        and report.verification is not None
-        and report.verification.status is CheckStatus.PASSED
-    ):
-        lines.extend([
-            f"الحل المقترح: {report.proposal.explanation}",
-            f"التعديل المقترح:\n{report.proposal.patch}",
-        ])
+    if report.proposal is not None and report.proposal.proven:
+        if report.proposal.explanation:
+            lines.append(f"الحل المقترح: {report.proposal.explanation}")
+        lines.append(f"التعديل المقترح:\n{report.proposal.diff}")
     elif report.status is DeveloperStatus.NEEDS_FIX:
         lines.append("لم يتوفر اقتراح اجتاز الفحص المعزول.")
 
@@ -168,15 +169,15 @@ def format_developer_report(report: DeveloperReport) -> str:
 # Run the developer workflow and return its structured and readable reports.
 # التقارير تطلع من نفس الفحص، عشان حالة النسخة والنص المعروض للمطوّر يتطابقون.
 def run_developer_review(
-    submission: Submission, qa: QaChecks, fixer: FixProposer
+    submission: Submission, qa: QaChecks, fixer: Proposer, project_dir: Path
 ) -> tuple[DeveloperReport, str]:
-    report = review_submission(submission, qa, fixer)
+    report = review_submission(submission, qa, fixer, project_dir)
     return report, format_developer_report(report)
 
 
 # Integration example: call this from the authenticated PR event handler.
-# نقطة الربط: مرّر معرّف النسخة من الحدث، ومشغّل الجودة الذي يوفر نسخة اختبار معزولة.
-# report, text = run_developer_review(submission, qa_runner, draft_fixer)
+# نقطة الربط: مرّر معرّف النسخة من الحدث، ومشغّل الجودة، ومجلد المشروع على نفس النسخة.
+# report, text = run_developer_review(submission, qa_runner, RuleBasedFixProposer(rules), project_dir)
 #
 # Integration example: save the report and hand off only the current passing revision.
 # نقطة الربط: اربط سجل الأدلة وتعليق GitHub، ثم سلّم النسخة الحالية عند جاهزيتها للجودة البشرية.

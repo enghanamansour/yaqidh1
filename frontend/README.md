@@ -3,10 +3,10 @@
 Run the local demo from the repository root with Python 3.11 or later.
 
 ```sh
-python backend/app.py
+python -m backend.app
 ```
 
-On Windows you can use `py backend/app.py`. Open [the sign-in page](http://127.0.0.1:8766/?role=login), choose Developer, QA or Security, and enter the corresponding demo password provided separately. Sessions expire after one hour or when the server stops. The dashboard requires the Python server for sign-in. No frontend build step is needed.
+On Windows you can use `py -m backend.app`. Open [the sign-in page](http://127.0.0.1:8766/?role=login), choose Developer, QA or Security, and enter the corresponding demo password provided separately. Sessions expire after one hour or when the server stops. The dashboard requires the Python server for sign-in. No frontend build step is needed.
 
 Use synthetic data only. The three demo roles share a sample dataset and display different views. This local server is intended for demos only. Google Fonts are optional, with local fallback fonts.
 

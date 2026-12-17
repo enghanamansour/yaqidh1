@@ -1,14 +1,16 @@
 # الشرح: يشرح الثغرة أو المشكلة بالعربي (Skills).
 
-from .. import CheckRun, Finding
+from backend.shared.models import Finding
+
+from .. import UNKNOWN_FILE, CheckRun
 
 
 # Format the finding and show whichever source location the checker supplied.
 # وصف الفاحص يظهر كما ورد، وإذا غاب الموقع يظهر للمطوّر أن الفاحص لم يحدده.
 def explain_finding(finding: Finding) -> str:
-    location = finding.file_path
-    if finding.line_number is not None:
-        line = f"السطر {finding.line_number}"
+    location = None if finding.file == UNKNOWN_FILE else finding.file
+    if finding.line is not None:
+        line = f"السطر {finding.line}"
         location = f"{location}، {line}" if location else line
 
     parts = [
@@ -18,10 +20,11 @@ def explain_finding(finding: Finding) -> str:
 
     # Include observed behavior and expectations when the checker provides them.
     # بهذه التفاصيل يقدر المطوّر يفهم سبب فشل الاختبار من التقرير.
-    if finding.expected:
-        parts.append(f"السلوك المتوقع: {finding.expected}")
-    if finding.actual:
-        parts.append(f"السلوك اللي ظهر في الفحص: {finding.actual}")
+    expected, actual = finding.raw_report.get("expected"), finding.raw_report.get("actual")
+    if expected:
+        parts.append(f"السلوك المتوقع: {expected}")
+    if actual:
+        parts.append(f"السلوك اللي ظهر في الفحص: {actual}")
 
     return "\n".join(parts)
 

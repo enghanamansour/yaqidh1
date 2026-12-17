@@ -1,80 +1,13 @@
-# اقتراح إصلاح للمطوّر يوضح التغيير المقترح وكيف يعالج المشكلة.
+# اقتراح إصلاح للمطوّر: قواعد إصلاح سطر واحد (كتبها محمد)، تشتغل داخل محرّك الإصلاح المشترك (backend/shared/fix).
+# المحرّك يتولى المحاولات (حتى ٣) والتجربة في النسخة المعزولة، وهذا الملف يبني الـ diff فقط.
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from difflib import unified_diff
-from pathlib import PurePosixPath
-from typing import Protocol
+from pathlib import Path, PurePosixPath
 
-from .. import CheckRun, CheckStatus, Submission
-
-
-# Keep the developer-facing explanation with the proposed patch.
-# المطوّر يراجع سبب التغيير من الشرح، والفاحص يستخدم التعديل المقترح في النسخة المعزولة.
-@dataclass(frozen=True)
-class FixProposal:
-    """Suggested change and its explanation for the developer's report."""
-
-    explanation: str
-    patch: str
-
-
-# Keep failed drafts and their feedback for the next generation attempt.
-# هذا السجل داخلي ويعطي مولّد الاقتراح نتيجة التجربة السابقة.
-@dataclass(frozen=True)
-class FailedFixAttempt:
-    proposal: FixProposal
-    verification: CheckRun
-
-
-# Define the interface for requesting a fix suggestion.
-# مكوّن الاقتراح يستلم نتيجة الفحص الفاشل والنسخة المرتبطة بها.
-class FixProposer(Protocol):
-
-    # Return the draft fix or indicate that no suggestion is available.
-    # إذا رجعت الدالة None، يظل وصف المشكلة وموقعها متاحين في التقرير.
-    def propose(
-        self, submission: Submission, failed_check: CheckRun,
-        previous_attempts: tuple[FailedFixAttempt, ...] = (),
-    ) -> FixProposal | None:
-        """Draft a patch for review while leaving the submitted revision untouched."""
-        ...
-
-
-# Adapt a supplied draft generator to the developer workflow.
-# نقطة الربط: مرّر مولّد الفريق هنا عند توفره. يرجع مسودة نصية للعرض على المطوّر.
-@dataclass(frozen=True)
-class DraftFixProposer:
-    generate: Callable[[Submission, CheckRun], FixProposal | None]
-
-    # Accept an optional revision callback for generators that can use trial feedback.
-    # نقطة الربط: مرّر دالة تراجع نتيجة المحاولة السابقة وتجهز تعديلًا مختلفًا.
-    revise: Callable[
-        [Submission, CheckRun, tuple[FailedFixAttempt, ...]], FixProposal | None
-    ] | None = None
-
-    # Require both a readable explanation and a patch before requesting a trial.
-    # إذا رجع المولّد نتيجة ناقصة، يظل تقرير المشكلة متاحًا بدون تجربة اقتراح ناقص.
-    def propose(
-        self, submission: Submission, failed_check: CheckRun,
-        previous_attempts: tuple[FailedFixAttempt, ...] = (),
-    ) -> FixProposal | None:
-        # Use the original check and prior trials to revise the draft.
-        # إذا المولّد ما يدعم المراجعة، تنتهي المحاولات بعد فشل مسودته.
-        if previous_attempts:
-            if self.revise is None:
-                return None
-            proposal = self.revise(submission, failed_check, previous_attempts)
-        else:
-            proposal = self.generate(submission, failed_check)
-        if (
-            proposal is None
-            or not proposal.explanation.strip()
-            or not proposal.patch.strip()
-        ):
-            return None
-
-        return proposal
+from backend.shared.fix import CannotPropose
+from backend.shared.models import Finding
 
 
 # Describe a known single-line correction for a specific check.
@@ -86,29 +19,28 @@ class LineFixRule:
     explanation: str
 
 
-# Build a patch from a matching rule and an exact-revision source reader.
-# نقطة الربط: قارئ الكود يرجع محتوى الملف من نفس معرّف النسخة وتُمرّر قواعد الفريق هنا.
-@dataclass(frozen=True)
+# Build a patch from a matching rule and the project folder at the exact revision.
+# مجلد المشروع يكون على نفس معرّف النسخة، وتُمرّر قواعد الفريق هنا (المفتاح هو check_id أي name في Finding).
+@dataclass
 class RuleBasedFixProposer:
-    read_source: Callable[[Submission, str], str | None]
     rules: Mapping[str, LineFixRule]
+    _tried: set[str] = field(default_factory=set)  # تعديلات جرّبناها وفشلت في هذه الجولة
+    _explanations: dict[str, str] = field(default_factory=dict)  # diff -> شرحه
+
+    def explain_fix(self, diff: str) -> str:
+        """المحرّك يطلبه بعد ما يثبت الإصلاح، ويعطيه للمطوّر مع الـ diff."""
+        return self._explanations.get(diff, "")
 
     # Return the first applicable draft while preserving all findings in the report.
     # غياب القاعدة أو اختلاف السطر يبقي المشكلة في التقرير بدون تعديل تخميني.
-    def propose(
-        self, submission: Submission, failed_check: CheckRun,
-        previous_attempts: tuple[FailedFixAttempt, ...] = (),
-    ) -> FixProposal | None:
-        if failed_check.status is not CheckStatus.FAILED:
-            return None
-
-        # Skip drafts already tested and look for another applicable rule.
-        # القواعد المحلية تختار اقتراحًا مختلفًا من المشاكل المرصودة إذا توفر.
-        tried_patches = {attempt.proposal.patch for attempt in previous_attempts}
-        for finding in failed_check.findings:
-            path, number = finding.file_path, finding.line_number
-            rule = self.rules.get(finding.check_id) if finding.check_id else None
-            if rule is None or path is None or number is None:
+    def propose(self, findings: list[Finding], project_dir: Path, previous_failures: list[str]) -> str:
+        if not previous_failures:
+            self._tried.clear()  # جولة جديدة
+        root = Path(project_dir).resolve()
+        for finding in findings:
+            path, number = finding.file, finding.line
+            rule = self.rules.get(finding.name)
+            if rule is None or number is None:
                 continue
 
             # Accept repository-relative paths that can be represented in a diff header.
@@ -122,9 +54,10 @@ class RuleBasedFixProposer:
             ):
                 continue
 
-            source = self.read_source(submission, path)
-            if source is None:
+            target = (root / path).resolve()
+            if root not in target.parents or not target.is_file():
                 continue
+            source = target.read_text(encoding="utf-8")
 
             # Verify the original line before constructing the patch in memory.
             # تطابق السطر يمنع اقتراح تعديل مبني على موقع قديم أو محتوى مختلف.
@@ -151,7 +84,9 @@ class RuleBasedFixProposer:
                 part if part.endswith("\n") else part + "\n\\ No newline at end of file\n"
                 for part in diff
             )
-            if patch not in tried_patches:
-                return FixProposal(rule.explanation, patch)
+            if patch not in self._tried:
+                self._tried.add(patch)
+                self._explanations[patch] = rule.explanation
+                return patch
 
-        return None
+        raise CannotPropose("ما فيه قاعدة إصلاح تنطبق على هذي المشكلة")

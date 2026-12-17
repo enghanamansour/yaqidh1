@@ -1,1 +1,15 @@
-# قوانين يقظ: وش يوقف الدمج ووش يمر. (القواعد تنكتب لاحقاً)
+# قوانين يقظ: وش يوقف الإطلاق ووش يمر. كود عادي يقرأ هذا الملف، بدون ذكاء اصطناعي.
+#
+# مستويان فقط: high يوقف، low يمرّ.
+#   Trivy:   CRITICAL و HIGH و MEDIUM و UNKNOWN = high، و LOW = low.
+#   Semgrep: ERROR و WARNING = high، و INFO = low.
+# هذا قرارنا نحن، مو من الهيئة الوطنية للأمن السيبراني ولا من CVSS (ECC-2:2024 قسم 2-10 يتكلم عن
+# التصنيف حسب الخطورة فقط). وهذا لا يعني "متوافق"، يعني "متوافق مع توجّه" الضابط.
+block_on: [high]
+
+# الاستثناء يخلّي ثغرة تبقى مفتوحة بدون ما توقف الإطلاق.
+# allowed_for: المتوسطة فقط (critical و high و unknown ما تنستثنى أبداً).
+exceptions:
+  allowed_for: [medium]
+  require_justification: true
+  require_human_approval: true
