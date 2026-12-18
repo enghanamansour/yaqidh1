@@ -148,3 +148,11 @@ def test_security_list_shows_one_summary_per_release(tmp_path):
     rows = c.get("/security", headers={"Authorization": "Bearer tsec"}).json()
     assert len(rows) == 1 and rows[0]["release_id"] == "r-1" and rows[0]["blocking"] == 1
     assert rows[0]["decision"] == "fail" and rows[0]["approved"] is False
+
+
+def test_only_fonts_and_logos_are_served_from_assets(client):
+    assert client.get("/assets/yaqidh-dark-transparent.png").status_code == 200
+    assert client.get("/assets/fonts/plex-mono-latin-400.woff2").headers["content-type"].startswith("font/woff2")
+    assert client.get("/assets/../backend/app.py").status_code == 404
+    assert client.get("/assets/%2e%2e/backend/app.py").status_code == 404
+    assert client.get("/security-theme.css").status_code == 200

@@ -13,7 +13,7 @@ from backend.shared.auth import demo_session
 ROOT = Path(__file__).resolve().parents[1] / "frontend"
 ASSETS = {"index.html": "text/html", "developer.js": "text/javascript",
           "developer.css": "text/css", "developer-data.js": "text/javascript",
-          "security.html": "text/html", "security.js": "text/javascript", "security.css": "text/css",
+          "security.html": "text/html", "security.js": "text/javascript", "security.css": "text/css", "security-theme.css": "text/css",
           "yaqidh-round-loop-dark.png": "image/png", "yaqidh-round-loop-light.png": "image/png"}
 LOOPBACK = {"127.0.0.1", "localhost"}
 
@@ -80,6 +80,21 @@ def logout(request: Request) -> Response:
     response = _reply(204)
     response.set_cookie("yaqidh_demo", "", path="/", httponly=True, samesite="strict", max_age=0)
     return response
+
+
+ASSET_TYPES = {".png": "image/png", ".woff2": "font/woff2"}
+
+
+@router.get("/assets/{path:path}")
+def static_asset(request: Request, path: str) -> Response:
+    """الخطوط والشعارات فقط (png وwoff2) من مجلد frontend/assets. أي مسار يخرج عنه يرجع 404."""
+    if not _local(request):
+        return _reply(403)
+    base = (ROOT / "assets").resolve()
+    target = (base / path).resolve()
+    if base not in target.parents or not target.is_file() or target.suffix not in ASSET_TYPES:
+        return _reply(404)
+    return _reply(200, target.read_bytes(), ASSET_TYPES[target.suffix])
 
 
 @router.get("/")

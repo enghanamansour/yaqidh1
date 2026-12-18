@@ -3,37 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f1020">
-  <title>لوحة الأمن | يقظ</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="developer.css?v=24">
-  <link rel="stylesheet" href="security.css?v=2">
-  <script src="security.js?v=4" defer></script>
+  <title>لوحة متابعة الأمن السيبراني | يقظ</title>
+  <link rel="stylesheet" href="security-theme.css?v=1">
+  <link rel="stylesheet" href="security.css?v=5">
+  <script src="security.js?v=6" defer></script>
 </head>
 <body>
-  <header class="header">
-    <div class="header-inner">
-      <div class="brand"><a href="./" class="loop-brand"><img id="logo" src="yaqidh-round-loop-dark.png" alt="يقظ"><i aria-hidden="true"></i></a><span>لوحة الأمن</span></div>
-      <div class="header-actions">
-        <button class="control" id="refresh">تحديث</button>
-        <button class="control theme-toggle" id="theme" aria-label="تبديل المظهر"></button>
-        <a href="./" id="signout">تسجيل الخروج</a>
-      </div>
-    </div>
-  </header>
-  <main class="shell sec">
-    <div id="load" role="status">جاري التحميل…</div>
-    <div id="app" hidden>
-      <section id="metrics" class="metrics" aria-label="ملخص"></section>
-      <div class="workspace">
-        <section class="panel list-panel">
-          <div class="panel-title"><h2>الطلبات</h2><span id="count" class="count"></span></div>
-          <div id="releases"></div>
-        </section>
-        <section class="panel details" id="details" tabindex="-1" aria-label="تفاصيل الطلب"></section>
-      </div>
-    </div>
-  </main>
-  <div id="announcement" class="sr-only" role="status"></div>
+  <div id="app"></div>
+  <div id="notice" role="status" aria-live="polite"></div>
 </body>
 </html>

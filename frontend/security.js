@@ -1,38 +1,23 @@
 "use strict";
-// لوحة الأمن: تقرأ من مسارات /security في السيرفر. كل نص قادم من السيرفر يمر عبر esc() قبل ما ينعرض.
-// الدور والصلاحيات يقررها السيرفر من الجلسة؛ الأزرار هنا للتسهيل فقط.
+// لوحة الأمن بالستايل القديم (security-theme.css)، مربوطة بمسارات /security الجديدة.
+// كل نص جاي من السيرفر يمر عبر safe() قبل العرض. الدور والصلاحيات يقررها السيرفر من الجلسة.
 
+const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = c => safe((c || "").slice(0, 8));
+const st = { list: [], id: "", rec: null, gate: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
-const short = c => esc((c || "").slice(0, 8));
-const st = { list: [], id: "", rec: null, gate: null, error: "", busy: false, form: "" };
+const theme = () => document.documentElement.dataset.theme;
+const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
 
-const GATE = {
-  scanning: ["جاري الفحص", "accent"], waiting: ["بانتظار موافقة", "warn"],
-  rejected: ["مرفوض", "bad"], ready: ["جاهز للإطلاق", "ok"],
-};
-const WAITING = { developer: "المطوّر", qa: "فريق الجودة", security: "مراجع الأمن" };
 const EVENT = { scan: "فحص", exception: "استثناء", fix_proposed: "اقتراح إصلاح", fix_decision: "قرار على إصلاح", approval: "موافقة", rejection: "رفض", new_commit: "commit جديد" };
+const WAITING = { developer: "المطوّر", qa: "فريق الجودة", security: "مراجع الأمن" };
+const TOOLS = [["semgrep", "Semgrep", "فحص الكود", "⌗"], ["trivy", "Trivy", "المكتبات والأسرار", "◫"]];
 
-function theme(next) {
-  const t = next || localStorage.getItem("yaqidh-theme") || "dark";
-  document.documentElement.dataset.theme = t;
-  $("logo").src = "yaqidh-round-loop-" + t + ".png";
-  $("theme").textContent = t === "dark" ? "☀" : "☾";
-  try { localStorage.setItem("yaqidh-theme", t); } catch { /* التخزين اختياري */ }
-}
-theme();
-$("theme").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
-$("refresh").onclick = () => load(st.id);
-$("signout").onclick = async e => {
-  e.preventDefault();
-  await fetch("/api/logout", { method: "POST" });
-  location.replace("/?role=login");
-};
+function savedTheme() { try { return localStorage.getItem("yaqidh-theme") || "dark"; } catch { return "dark"; } }
+document.documentElement.dataset.theme = savedTheme() === "light" ? "light" : "dark";
 
 async function api(path, body) {
-  const res = await fetch(path, body === undefined ? { cache: "no-store" } : {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(path, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) {
     let msg = "تعذّر تنفيذ الطلب (" + res.status + ")";
     try { const j = await res.json(); if (typeof j.detail === "string") msg = j.detail; } catch { /* رد غير JSON */ }
@@ -41,188 +26,180 @@ async function api(path, body) {
   return res.status === 204 ? null : res.json();
 }
 
+// حالة الطلب لمراجع الأمن: تنتظر موافقتك / مفتوحة / مغلقة
+function group(r) {
+  if (r.approved || r.rejected) return "closed";
+  return r.decision === "pass" && !r.tools_not_run.length ? "awaiting" : "open";
+}
+function tone(r) {
+  if (r.tools_not_run.length || r.rejected || r.decision === "fail") return "bad";
+  return r.approved ? "good" : "wait";
+}
+
+function header() {
+  const light = theme() === "light";
+  return `<header class="top"><div class="top-navigation"><div class="top-start"><a class="top-logo" href="/" aria-label="يَقِـــظ · الرئيسية"><img class="brand" alt="يَقِـــظ" src="${logo()}"></a></div><nav></nav></div>
+    <div class="toolbar"><div class="top-control" role="group" aria-label="المظهر"><button type="button" data-act="theme" aria-label="${light ? "الوضع الغامق" : "الوضع الفاتح"}" title="${light ? "الوضع الغامق" : "الوضع الفاتح"}">${light ? "☾" : "☀"}</button></div>
+    <div class="hdr-account"><button type="button" class="acct" data-act="out"><span class="avatar" aria-hidden="true">أ</span><span class="acct-text"><b>مراجع الأمن</b><small>تسجيل الخروج</small></span></button></div></div></header>`;
+}
+
+function rail() {
+  const groups = [["awaiting", "تنتظر موافقتك"], ["open", "مفتوحة"], ["closed", "مغلقة"]];
+  const rows = st.list.filter(r => group(r) === st.tab);
+  const pick = `<label class="rail-pick"><span>اختاري الطلب</span><select class="request-pick" data-act="pick">${st.id ? "" : '<option value="">—</option>'}${groups.map(([g, l]) => {
+    const l2 = st.list.filter(r => group(r) === g);
+    return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
+  }).join("")}</select></label>`;
+  return `<aside class="qa-rail"><span class="eyebrow">الطلبات</span>${pick}
+    <div class="rail-tabs" role="tablist">${groups.map(([g, l]) => `<button type="button" role="tab" aria-selected="${g === st.tab}" class="${g === st.tab ? "on" : ""}" data-act="tab" data-id="${g}">${l}<b>${st.list.filter(r => group(r) === g).length}</b></button>`).join("")}</div>
+    <div class="rail-list">${rows.length ? rows.map(r => `<div class="rail-item"><button type="button" class="rail-row ${tone(r)}${r.release_id === st.id ? " on" : ""}" data-act="open" data-id="${safe(r.release_id)}"><i></i><span class="rail-name">${safe(r.release_id)}</span><small>commit ${short(r.commit)}</small></button></div>`).join("") : '<p class="muted rail-empty">لا توجد طلبات هنا.</p>'}</div></aside>`;
+}
+
+function verdict() {
+  const rec = st.rec;
+  if (!rec) return `<section class="qa-card qa-verdict qa-solo wait"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
+    <div class="qa-ring-wrap"><svg viewBox="0 0 108 108" class="chart-donut qa-ring" role="img" aria-label="0 / 0"><circle class="qa-ring-track" cx="54" cy="54" r="39" pathLength="100"/><text x="54" y="60">0/0</text></svg></div>
+    <small class="ring-cap">${st.list.length ? "اختاري طلبًا من القائمة" : "لا توجد طلبات بعد"}</small></section>`;
+  const total = rec.findings.length, blocking = rec.decision?.blocking?.length || 0, ok = total - blocking;
+  const pct = total ? Math.round(ok / total * 100) : 100;
+  const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
+  const t = rec.tools_not_run.length ? "bad" : rec.decision?.result === "pass" ? "good" : rec.decision?.result === "fail" ? "bad" : "wait";
+  const waiting = st.gate.waiting_on ? " · بانتظار " + (WAITING[st.gate.waiting_on] || safe(st.gate.waiting_on)) : "";
+  const ring = `<div class="qa-ring-wrap"><svg viewBox="0 0 108 108" class="chart-donut qa-ring" role="img" aria-label="${ok} / ${total}"><circle class="qa-ring-track" cx="54" cy="54" r="39" pathLength="100"/><circle class="qa-ring-ok" cx="54" cy="54" r="39" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pct}"/><text x="54" y="60">${ok}/${total}</text></svg></div>`;
+  const buttons = done ? "" : `<button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approve">موافقة</button>`;
+  const decided = done ? `<span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? "وافقتِ على هذا الـcommit" : "رفضتِ: " + safe(rec.reject_reason)}</span>` : "";
+  const reject = st.form === "reject" ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>` : "";
+  const reasons = st.gate.reasons.map(safe).join(" · ");
+  const lbl = { scanning: "جاري الفحص", waiting: "بانتظار موافقة", rejected: "مرفوض", ready: "جاهز للإطلاق" }[st.gate.state] || safe(st.gate.state);
+  const qaWait = st.gate.reasons.some(r => r.includes("الجودة"));
+  return `<section class="qa-card qa-verdict qa-solo ${t}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span>${buttons ? `<div class="actions">${buttons}</div>` : ""}</div>${ring}
+    <small class="ring-cap">ثغرات لا توقف الإطلاق من الإجمالي</small>
+    <div class="sx-gate"><span class="pill ${st.gate.state === "ready" ? "good" : st.gate.state === "rejected" ? "bad" : "wait"}">${qaWait ? "بانتظار فحص الجودة" : lbl}</span><small class="muted">${reasons}${waiting}</small><small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small>${decided}</div>${reject}
+    ${st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : ""}</section>`;
+}
+
+function metrics() {
+  const sum = fn => st.list.reduce((n, r) => n + fn(r), 0);
+  const m = (label, value, t) => `<div class="metric ${t}"><strong>${value}</strong><span>${label}</span></div>`;
+  return `<div class="metric-row five">${m("ثغرات عالية الخطورة موقِفة", sum(r => r.blocking), sum(r => r.blocking) ? "bad" : "")}${m("ثغرات تمر ولا توقف", sum(r => r.findings - r.blocking), "good")}${m("إصلاحات تنتظر قرار المطوّر", sum(r => r.fixes_waiting), sum(r => r.fixes_waiting) ? "wait" : "")}${m("طلبات تنتظر موافقتك", st.list.filter(r => group(r) === "awaiting").length, st.list.some(r => group(r) === "awaiting") ? "wait" : "")}</div>`;
+}
+
+function tools() {
+  const rec = st.rec;
+  const cards = TOOLS.map(([id, name, what, icon]) => {
+    const mine = rec ? rec.findings.filter(f => f.tool === id) : [];
+    const missing = rec && rec.tools_not_run.includes(id);
+    const ver = rec ? Object.entries(rec.versions).filter(([k]) => k.startsWith(id)).map(([k, v]) => safe(k + " " + String(v).slice(0, 12))).join(" · ") : "";
+    return `<div class="qa-card rep-card"><span class="rep-ico">${icon}</span><div class="rep-body"><b>${name}</b><small>${what} · ${rec ? (missing ? "ما اشتغلت" : mine.length + " ثغرة") : "—"}${ver ? " · " + ver : ""}</small></div>${missing ? '<span class="pill bad">ما اشتغلت</span>' : rec ? '<span class="pill good">تم</span>' : ""}</div>`;
+  }).join("");
+  const warn = rec?.tools_not_run.length ? `<p class="sx-err">النتيجة غير كاملة: «٠ ثغرات» هنا لا تعني أمان لأن ${rec.tools_not_run.map(safe).join("، ")} ما اشتغلت.</p>` : "";
+  return `<section class="rep-section"><div class="rep-head"><h3 class="card-title">نتائج أدوات الأمن السيبراني</h3><small>التقرير كما أصدرته الأداة، بدون تعديل.</small></div>${cards}${warn}</section>`;
+}
+
+function section(title, count, open, body) {
+  return `<details class="qa-card qa-reqs-card qa-exc"${open ? " open" : ""}><summary><h3 class="card-title">${title}</h3><span>${count}</span></summary>${body}</details>`;
+}
+
+function findings(rec) {
+  const stop = new Set(rec.decision?.blocking || []);
+  const items = [...rec.findings].sort((a, b) => stop.has(b.fingerprint) - stop.has(a.fingerprint));
+  const body = items.map(f => {
+    const s = stop.has(f.fingerprint), exc = rec.exceptions[f.fingerprint];
+    const link = /^https:\/\//.test(f.link || "") ? `<a href="${safe(f.link)}" target="_blank" rel="noopener noreferrer">${safe(f.link)}</a>` : "";
+    const excForm = s && !exc ? (st.form === "exc:" + f.fingerprint
+      ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="exception-reason" placeholder="مبرر الاستثناء (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">تأكيد الاستثناء</button><button type="button" data-act="cancel">إلغاء</button></div><small class="muted">السياسة تقرر هل تقبل الثغرة استثناء. السيرفر يرفض لو ما تقبل.</small></div>`
+      : `<div class="actions"><button type="button" data-act="excform" data-id="${safe(f.fingerprint)}">طلب استثناء…</button></div>`) : "";
+    return `<details class="sx-find"><summary><span><b>${safe(f.name)}</b><br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? '<span class="pill wait">استثناء</span> ' : ""}<span class="pill ${s ? "bad" : "good"}">${f.severity === "high" ? "high" : "low"} · ${s ? "يوقف" : "يمر"}</span></span></summary>
+      <div class="sx-body"><p>${safe(f.description)}</p><dl class="sx-kv">
+        ${f.package ? `<dt>الحزمة</dt><dd>${safe(f.package)} ${safe(f.installed_version)}${f.fixed_version ? " ← " + safe(f.fixed_version) : ""}</dd>` : ""}
+        ${f.cwe ? `<dt>CWE</dt><dd>${safe(f.cwe)}</dd>` : ""}<dt>مستوى الأداة</dt><dd>${safe(f.original_severity)}${f.tool_confidence ? " · ثقة " + safe(f.tool_confidence) : ""}</dd>
+        ${link ? `<dt>رابط</dt><dd>${link}</dd>` : ""}${exc ? `<dt>الاستثناء</dt><dd>${safe(exc.justification)} (وافق: ${safe(exc.approved_by)})</dd>` : ""}
+        <dt>البصمة</dt><dd>${safe(f.fingerprint.slice(0, 16))}</dd></dl>
+        <details><summary class="muted">تقرير الأداة الكامل</summary><pre class="sx-raw">${safe(JSON.stringify(f.raw_report, null, 2))}</pre></details>${excForm}</div></details>`;
+  }).join("");
+  return section("الثغرات", rec.findings.length, true, `<div class="sx-body">${body || '<p class="muted">لا توجد ثغرات.</p>'}</div>`);
+}
+
+function diffHtml(d) {
+  return d.split("\n").map(l => `<span class="${l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : l.startsWith("@@") ? "hunk" : ""}">${safe(l)}</span>`).join("\n");
+}
+
+function fixes(rec) {
+  const entries = Object.entries(rec.fixes);
+  const body = entries.length ? entries.map(([id, fx]) => {
+    const dec = rec.fix_decisions[id], stale = fx.commit !== rec.commit;
+    const pill = stale ? ["bad", "قديم: الكود تغيّر"] : fx.proven ? ["good", "ثبت في Docker"] : ["bad", "ما ثبت"];
+    const who = dec ? (dec === "approved" ? "وافق المطوّر" : "رفض المطوّر") : fx.proven && !stale ? "بانتظار قرار المطوّر" : "";
+    return `<div class="sx-body"><div class="actions"><span class="pill ${pill[0]}">${pill[1]}</span><small class="muted">${fx.attempts.length} محاولة · ${safe(who)}</small></div>
+      ${fx.explanation ? `<p>${safe(fx.explanation)}</p>` : ""}${fx.note ? `<small class="muted">${safe(fx.note)}</small>` : ""}
+      ${fx.proven && fx.diff ? `<pre class="sx-diff">${diffHtml(fx.diff)}</pre>` : ""}
+      <ul class="sx-list">${fx.attempts.map(a => `<li>المحاولة ${a.number}: <span class="pill ${a.ok ? "good" : "bad"}">${a.ok ? "نجحت" : "فشلت"}</span>${a.failures.length ? " · " + a.failures.map(safe).join(" · ") : ""}</li>`).join("")}</ul></div>`;
+  }).join("") : '<p class="rep-note muted">ما فيه إصلاح مقترح. يبدأ من مرحلة المطوّر.</p>';
+  return section("الإصلاح المقترح", entries.length, entries.length > 0, body);
+}
+
+function historyBlock(rec) {
+  const rows = [...rec.history].reverse().slice(0, 30).map(e => `<li><b>${safe(EVENT[e.kind] || e.kind)}</b> · ${safe(e.by)} · <bdi>${safe(e.at.slice(0, 16).replace("T", " "))}</bdi>${e.detail ? " · " + safe(e.detail) : ""}</li>`).join("");
+  return section("سجل الأحداث", rec.history.length, false, `<div class="sx-body"><ul class="sx-list muted">${rows}</ul></div>`);
+}
+
+function draw() {
+  const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + historyBlock(st.rec) : metrics() + tools();
+  $("app").innerHTML = header() + `<main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main>`;
+  wire();
+}
+
+async function openRelease(id) {
+  st.id = id; st.error = ""; st.form = ""; st.rec = st.gate = null;
+  if (id) {
+    st.rec = await api("/security/" + encodeURIComponent(id));
+    // فحص الجودة غير موصول: نرسل حالة فاضية، فالبوابة تقول إنها تنتظره.
+    st.gate = await api("/security/" + encodeURIComponent(id) + "/gate", { head_commit: st.rec.commit, qa: {} });
+    history.replaceState(null, "", "#" + encodeURIComponent(id));
+    const r = st.list.find(x => x.release_id === id);
+    if (r) st.tab = group(r);
+  }
+  draw();
+}
+
 async function load(keep) {
-  $("load").hidden = false; $("load").textContent = "جاري التحميل…";
   try {
     const session = await fetch("/api/session", { cache: "no-store" }).then(r => r.json());
     if (session.role !== "security") { location.replace("/?role=security"); return; }
     st.list = await api("/security");
-    st.id = keep && st.list.some(r => r.release_id === keep) ? keep : (location.hash.slice(1) || st.list[0]?.release_id || "");
-    if (!st.list.some(r => r.release_id === st.id)) st.id = st.list[0]?.release_id || "";
-    await openRelease(st.id, false);
-    $("load").hidden = true; $("app").hidden = false;
+    let id = keep || decodeURIComponent(location.hash.slice(1));
+    if (!st.list.some(r => r.release_id === id)) id = (st.list.find(r => group(r) === "awaiting") || st.list[0])?.release_id || "";
+    st.tab = st.tab || "awaiting";
+    await openRelease(id);
   } catch (e) {
-    $("load").textContent = e.message;
+    $("app").innerHTML = `<main><p class="sx-err" role="alert">${safe(e.message)}</p></main>`;
   }
-}
-
-async function openRelease(id, draw = true) {
-  st.id = id; st.error = ""; st.form = "";
-  st.rec = st.gate = null;
-  if (id) {
-    st.rec = await api("/security/" + encodeURIComponent(id));
-    // QA غير موصول: نرسل حالة فاضية، فالبوابة تقول بصراحة إنها تنتظر فحص الجودة.
-    st.gate = await api("/security/" + encodeURIComponent(id) + "/gate", { head_commit: st.rec.commit, qa: {} });
-    history.replaceState(null, "", "#" + encodeURIComponent(id));
-  }
-  render();
-  if (draw) $("details").focus({ preventScroll: true });
-}
-
-function render() { metrics(); releases(); details(); }
-
-function metrics() {
-  const sum = k => st.list.reduce((n, r) => n + k(r), 0);
-  const items = [
-    ["!", "ثغرات موقِفة", sum(r => r.blocking), "bad"],
-    ["✓", "ثغرات تمر", sum(r => r.findings - r.blocking), "ok"],
-    ["⇄", "إصلاحات تنتظر قرار المطوّر", sum(r => r.fixes_waiting), "warn"],
-    ["▤", "عدد الطلبات", st.list.length, "accent"],
-  ];
-  $("metrics").innerHTML = items.map(([i, label, n, tone]) =>
-    `<div class="metric" data-tone="${tone}"><i aria-hidden="true">${i}</i><strong>${n}</strong><span>${label}</span></div>`).join("");
-}
-
-function releases() {
-  $("count").textContent = st.list.length;
-  $("releases").innerHTML = st.list.length ? st.list.map(r => {
-    const tone = r.tools_not_run.length || r.rejected ? "bad" : r.approved ? "ok" : r.decision === "fail" ? "bad" : r.decision === "pass" ? "warn" : "accent";
-    const label = r.tools_not_run.length ? "أداة ما اشتغلت" : r.approved ? "موافق عليه" : r.rejected ? "مرفوض" : r.decision === "fail" ? r.blocking + " توقف الإطلاق" : r.decision === "pass" ? "بانتظار موافقتك" : "لم يُفحص";
-    return `<button class="request" data-id="${esc(r.release_id)}" aria-pressed="${r.release_id === st.id}">
-      <span><strong>${esc(r.release_id)}</strong><span class="meta">commit ${short(r.commit)} · ${r.findings} ثغرة</span></span>
-      <span class="badge" data-tone="${tone}">● ${esc(label)}</span></button>`;
-  }).join("") : `<p class="s-empty">ما فيه طلبات مفحوصة بعد. الفحص يبدأ من مرحلة المطوّر.</p>`;
-  $("releases").querySelectorAll("[data-id]").forEach(b => b.onclick = () => openRelease(b.dataset.id).catch(e => { st.error = e.message; render(); }));
-}
-
-function checklist(rec, gate) {
-  const blocking = rec.decision?.blocking?.length || 0;
-  const rows = [
-    [!rec.tools_not_run.length && !!rec.scanned_commit, rec.tools_not_run.length, "الأدوات اشتغلت كلها" + (rec.tools_not_run.length ? " (ما اشتغل: " + rec.tools_not_run.map(esc).join("، ") + ")" : "")],
-    [rec.decision?.result === "pass", rec.decision?.result === "fail", blocking ? `فيه ${blocking} ثغرة موقِفة` : "لا توجد ثغرات موقِفة"],
-    [!Object.keys(rec.fixes).some(k => rec.fixes[k].proven && !rec.fix_decisions[k]), false, "قرار المطوّر على الإصلاح المقترح"],
-    [rec.approved_commit === rec.commit && !!rec.commit, rec.rejected_commit === rec.commit && !!rec.commit, "قرار مراجع الأمن (أنتِ)"],
-  ];
-  return `<ul class="checks">${rows.map(([ok, bad, t]) => `<li class="${bad ? "fail" : ok ? "done" : ""}">${t}</li>`).join("")}</ul>`;
-}
-
-function details() {
-  const box = $("details");
-  const rec = st.rec;
-  if (!rec) { box.innerHTML = `<p class="s-empty">اختاري طلباً من القائمة.</p>`; return; }
-  let [label, tone] = GATE[st.gate.state] || [st.gate.state, "accent"];
-  // فحص الجودة غير موصول بالنظام بعد، فنقولها بصراحة بدل «جاري الفحص».
-  if (st.gate.reasons.some(r => r.includes("الجودة"))) { label = "بانتظار فحص الجودة"; tone = "warn"; }
-  const waiting = st.gate.waiting_on ? " · بانتظار " + (WAITING[st.gate.waiting_on] || esc(st.gate.waiting_on)) : "";
-  box.innerHTML = `
-    <div class="banner" data-tone="${tone}"><strong>${esc(label)}</strong><span>${st.gate.reasons.map(esc).join(" · ")}${waiting}</span>
-      <span>${esc(rec.release_id)} · commit <bdi class="mono">${short(rec.commit)}</bdi></span></div>
-    <div class="sec-block"><h3>شروط الإطلاق</h3>${checklist(rec, st.gate)}</div>
-    ${findingsBlock(rec)}${fixesBlock(rec)}${decisionBlock(rec)}${toolsBlock(rec)}${historyBlock(rec)}
-    ${st.error ? `<div class="sec-block"><p class="err" role="alert">${esc(st.error)}</p></div>` : ""}`;
-  wire();
-}
-
-function findingsBlock(rec) {
-  const blocking = new Set(rec.decision?.blocking || []);
-  const items = [...rec.findings].sort((a, b) => blocking.has(b.fingerprint) - blocking.has(a.fingerprint));
-  const body = items.map(f => {
-    const stop = blocking.has(f.fingerprint), exc = rec.exceptions[f.fingerprint];
-    const safeLink = /^https:\/\//.test(f.link || "") ? `<a href="${esc(f.link)}" target="_blank" rel="noopener noreferrer">${esc(f.link)}</a>` : "";
-    return `<details class="s-finding"><summary>
-        <span><strong>${esc(f.name)}</strong><span class="meta">${esc(f.tool)} · ${esc(f.file)}${f.line ? ":" + f.line : ""}</span></span>
-        <span>${exc ? `<span class="tag" data-tone="warn">استثناء</span> ` : ""}<span class="tag" data-tone="${stop ? "bad" : "ok"}">${f.severity === "high" ? "high" : "low"}${stop ? " · يوقف" : " · يمر"}</span></span></summary>
-      <div class="body"><p>${esc(f.description)}</p>
-        <dl class="kv">
-          ${f.package ? `<dt>الحزمة</dt><dd>${esc(f.package)} ${esc(f.installed_version)}${f.fixed_version ? " ← " + esc(f.fixed_version) : ""}</dd>` : ""}
-          ${f.cwe ? `<dt>CWE</dt><dd>${esc(f.cwe)}</dd>` : ""}
-          <dt>مستوى الأداة</dt><dd>${esc(f.original_severity)}${f.tool_confidence ? " · ثقة " + esc(f.tool_confidence) : ""}</dd>
-          ${safeLink ? `<dt>رابط</dt><dd>${safeLink}</dd>` : ""}
-          ${exc ? `<dt>الاستثناء</dt><dd>${esc(exc.justification)} (وافق: ${esc(exc.approved_by)})</dd>` : ""}
-          <dt>البصمة</dt><dd class="mono">${esc(f.fingerprint.slice(0, 16))}</dd></dl>
-        <details><summary>تقرير الأداة الكامل</summary><pre class="raw">${esc(JSON.stringify(f.raw_report, null, 2))}</pre></details>
-        ${stop && !exc ? exceptionForm(f.fingerprint) : ""}</div></details>`;
-  }).join("");
-  return `<div class="sec-block"><h3>الثغرات (${rec.findings.length})</h3>${body || `<p class="s-empty">لا توجد ثغرات.</p>`}</div>`;
-}
-
-function exceptionForm(fp) {
-  if (st.form !== "exc:" + fp) return `<div class="actions"><button class="btn" data-open="exc:${esc(fp)}">طلب استثناء…</button></div>`;
-  return `<div><textarea id="note" data-share-edit="exception-reason" placeholder="مبرر الاستثناء (إلزامي)"></textarea>
-    <div class="actions"><button class="btn primary" data-exc="${esc(fp)}">تأكيد الاستثناء</button><button class="btn" data-open="">إلغاء</button></div>
-    <small class="meta">السياسة تقرر هل الثغرة تقبل استثناء. السيرفر يرفض لو ما تقبل.</small></div>`;
-}
-
-function diffHtml(diff) {
-  return diff.split("\n").map(l => {
-    const cls = l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : l.startsWith("@@") ? "s-hunk" : "";
-    return `<span class="${cls}">${esc(l)}</span>`;
-  }).join("\n");
-}
-
-function fixesBlock(rec) {
-  const entries = Object.entries(rec.fixes);
-  if (!entries.length) return `<div class="sec-block"><h3>الإصلاح المقترح</h3><p class="s-empty" style="padding:0">ما فيه إصلاح مقترح. يبدأ من مرحلة المطوّر.</p></div>`;
-  return `<div class="sec-block"><h3>الإصلاح المقترح</h3>${entries.map(([id, fx]) => {
-    const dec = rec.fix_decisions[id], stale = fx.commit !== rec.commit;
-    const state = stale ? ["قديم: الكود تغيّر", "bad"] : fx.proven ? ["ثبت في Docker", "ok"] : ["ما ثبت", "bad"];
-    const who = dec ? (dec === "approved" ? "وافق المطوّر" : "رفض المطوّر") : fx.proven && !stale ? "بانتظار قرار المطوّر" : "";
-    return `<div class="s-finding" style="padding:12px 14px">
-      <div class="actions" style="justify-content:space-between"><span class="tag" data-tone="${state[1]}">${state[0]}</span><span class="meta">${fx.attempts.length} محاولة · ${esc(who)}</span></div>
-      ${fx.explanation ? `<p style="margin:8px 0">${esc(fx.explanation)}</p>` : ""}
-      ${fx.note ? `<p class="meta">${esc(fx.note)}</p>` : ""}
-      ${fx.proven && fx.diff ? `<pre class="s-diff mono">${diffHtml(fx.diff)}</pre>` : ""}
-      <ul class="attempts" style="margin-top:8px">${fx.attempts.map(a => `<li>المحاولة ${a.number}: <span class="badge" data-tone="${a.ok ? "ok" : "bad"}">${a.ok ? "نجحت" : "فشلت"}</span>${a.failures.length ? " · " + a.failures.map(esc).join(" · ") : ""}</li>`).join("")}</ul></div>`;
-  }).join("")}</div>`;
-}
-
-function decisionBlock(rec) {
-  const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
-  if (done) {
-    const ok = rec.approved_commit === rec.commit;
-    return `<div class="sec-block"><h3>قرارك</h3><p><span class="badge" data-tone="${ok ? "ok" : "bad"}">● ${ok ? "وافقتِ على هذا الـcommit" : "رفضتِ هذا الـcommit"}</span>${ok ? "" : "<br><span class='meta'>" + esc(rec.reject_reason) + "</span>"}</p></div>`;
-  }
-  const reject = st.form === "reject" ? `<textarea id="note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea>
-      <div class="actions"><button class="btn danger" data-do="reject">تأكيد الرفض</button><button class="btn" data-open="">إلغاء</button></div>` : "";
-  return `<div class="sec-block"><h3>قرارك</h3>
-    <p class="meta" style="margin-bottom:10px">القرار يُسجَّل باسمك وبهذا الـcommit بالذات. أي commit جديد يلغيه.</p>
-    <div class="actions"><button class="btn primary" data-do="approve" ${st.busy ? "disabled" : ""}>موافقة</button><button class="btn danger" data-open="reject">رفض مع سبب…</button></div>${reject}</div>`;
-}
-
-function toolsBlock(rec) {
-  const v = Object.entries(rec.versions);
-  const missing = rec.tools_not_run.length ? `<p class="err">ما اشتغل: ${rec.tools_not_run.map(esc).join("، ")}. النتيجة غير كاملة، و«٠ ثغرات» هنا لا تعني أمان.</p>` : "";
-  return `<div class="sec-block"><h3>حالة الأدوات</h3>${missing}
-    <dl class="kv">${v.map(([k, val]) => `<dt>${esc(k)}</dt><dd class="mono">${esc(val)}</dd>`).join("") || "<dt>—</dt><dd>لا توجد بيانات</dd>"}
-    ${rec.components.length ? `<dt>مكوّنات</dt><dd>${rec.components.map(esc).join("، ")}</dd>` : ""}</dl></div>`;
-}
-
-function historyBlock(rec) {
-  const rows = [...rec.history].reverse().slice(0, 30).map(e =>
-    `<li><b>${esc(EVENT[e.kind] || e.kind)}</b> · ${esc(e.by)} · <bdi>${esc(e.at.slice(0, 16).replace("T", " "))}</bdi>${e.detail ? " · " + esc(e.detail) : ""}</li>`).join("");
-  return `<div class="sec-block"><details><summary><h3 style="display:inline">سجل الأحداث (${rec.history.length})</h3></summary><ul class="hist" style="margin-top:10px">${rows}</ul></details></div>`;
 }
 
 function wire() {
-  const box = $("details");
-  box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { st.form = b.dataset.open; st.error = ""; details(); });
+  const root = $("app");
   const act = async fn => {
     const note = ($("note")?.value || "").trim();
     st.error = "";
-    try { await fn(note); await load(st.id); } catch (e) { st.error = e.message; details(); }
+    try { await fn(note); await load(st.id); } catch (e) { st.error = e.message; draw(); }
   };
-  box.querySelectorAll("[data-exc]").forEach(b => b.onclick = () => act(async note => {
-    if (!note) throw new Error("اكتبي مبرر الاستثناء أول.");
-    await api("/security/" + encodeURIComponent(st.id) + "/exceptions", { fingerprint: b.dataset.exc, justification: note });
-  }));
-  box.querySelectorAll("[data-do]").forEach(b => b.onclick = () => act(async note => {
-    if (b.dataset.do === "reject") {
-      if (!note) throw new Error("اكتبي سبب الرفض أول.");
-      await api("/security/" + encodeURIComponent(st.id) + "/reject", { reason: note });
-    } else {
-      await api("/security/" + encodeURIComponent(st.id) + "/approve", {});
-    }
-  }));
+  root.querySelectorAll("[data-act]").forEach(el => {
+    const a = el.dataset.act, id = el.dataset.id;
+    if (a === "pick") el.onchange = () => id !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
+    else el.onclick = () => ({
+      theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
+      out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
+      tab: () => { st.tab = id; draw(); },
+      open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
+      rejectform: () => { st.form = "reject"; draw(); },
+      excform: () => { st.form = "exc:" + id; draw(); },
+      cancel: () => { st.form = ""; draw(); },
+      approve: () => act(() => api("/security/" + encodeURIComponent(st.id) + "/approve", {})),
+      reject: () => act(async note => { if (!note) throw new Error("اكتبي سبب الرفض أول."); await api("/security/" + encodeURIComponent(st.id) + "/reject", { reason: note }); }),
+      exc: () => act(async note => { if (!note) throw new Error("اكتبي مبرر الاستثناء أول."); await api("/security/" + encodeURIComponent(st.id) + "/exceptions", { fingerprint: id, justification: note }); }),
+    })[a]?.();
+  });
 }
 
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
