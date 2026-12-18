@@ -38,9 +38,10 @@ function tone(r) {
 
 function header() {
   const light = theme() === "light";
+  const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
   return `<header class="top"><div class="top-navigation"><div class="top-start"><a class="top-logo" href="/" aria-label="يَقِـــظ · الرئيسية"><img class="brand" alt="يَقِـــظ" src="${logo()}"></a></div><nav></nav></div>
-    <div class="toolbar"><div class="top-control" role="group" aria-label="المظهر"><button type="button" data-act="theme" aria-label="${light ? "الوضع الغامق" : "الوضع الفاتح"}" title="${light ? "الوضع الغامق" : "الوضع الفاتح"}">${light ? "☾" : "☀"}</button></div>
-    <div class="hdr-account"><button type="button" class="acct" data-act="out"><span class="avatar" aria-hidden="true">أ</span><span class="acct-text"><b>مراجع الأمن</b><small>تسجيل الخروج</small></span></button></div></div></header>`;
+    <div class="toolbar"><div class="top-control" role="group" aria-label="المظهر"><button type="button" data-act="theme" aria-pressed="false" aria-label="${light ? "الوضع الغامق" : "الوضع الفاتح"}" title="${light ? "الوضع الغامق" : "الوضع الفاتح"}">${light ? "☾" : "☀"}</button></div>
+    <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">م</span><span class="acct-text"><b>مراجع الأمن</b><small>مراجع الأمن السيبراني</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">تسجيل الخروج</button></div></div>${back}</div></header>`;
 }
 
 function rail() {
@@ -145,8 +146,8 @@ function historyBlock(rec) {
 
 function draw() {
   const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + historyBlock(st.rec) : metrics() + tools();
-  $("app").innerHTML = header() + `<main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main>`;
+  $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
   wire();
 }
 
@@ -189,6 +190,8 @@ function wire() {
     if (a === "pick") el.onchange = () => id !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
+      back: () => { history.length > 1 ? history.back() : location.assign("/"); },
+      menu: () => { const m = root.querySelector(".acct-menu"); m.hidden = !m.hidden; el.setAttribute("aria-expanded", String(!m.hidden)); },
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
