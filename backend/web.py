@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Request, Response
 
 from backend.shared.auth import demo_session
@@ -43,9 +44,17 @@ def session(request: Request) -> Response:
     if not _local(request):
         return _reply(403)
     role = demo_session.session_role(_token(request))
-    return _reply(200, json.dumps({"role": role}).encode())
+    # Self-registered preview users must never query stored project reports.
+    # الحسابات المسجلة للمعاينة لا تحصل على بيانات المشاريع الفعلية.
+    info = {"role": demo_session.dashboard_role(role)}
+    if role and (role == "member" or role.startswith("member:")):
+        info["preview"] = True
+    return _reply(200, json.dumps(info).encode())
 
 
+# Both forms use the same origin and request size checks.
+# نطبق قيود المصدر والحجم على التسجيل والدخول معًا.
+@router.post("/api/register")
 @router.post("/api/login")
 async def login(request: Request) -> Response:
     if not _local(request) or not _same_origin(request):
@@ -61,7 +70,17 @@ async def login(request: Request) -> Response:
     if not isinstance(payload, dict):
         return _reply(400)
     try:
-        token = demo_session.login(payload.get("role"), payload.get("password"), _token(request))
+        # Password hashing runs outside the event loop.
+        # حساب بصمة كلمة المرور لا يعطل استجابة بقية الطلبات.
+        if request.url.path == "/api/register":
+            if set(payload) != {"username", "password", "role"}:
+                return _reply(400)
+            created = await run_in_threadpool(demo_session.register, payload["username"], payload["password"], payload["role"])
+            return _reply(201 if created else 409)
+        token = await run_in_threadpool(demo_session.login, payload.get("role"), payload.get("password"),
+                                        _token(request), payload.get("username"))
+    except ValueError:
+        return _reply(400)
     except PermissionError:
         return _reply(429)
     if not token:
@@ -91,6 +110,6 @@ def asset(request: Request, name: str = "index.html") -> Response:
     if name == "developer-data.js":
         # اختيار الدور في الرابط ما يعطي صلاحية قراءة التقارير: لازم يطابق دور الجلسة.
         role = demo_session.session_role(_token(request))
-        if not role or request.query_params.get("role") != role:
+        if not demo_session.can_view(role, request.query_params.get("role")):
             return _reply(403)
     return _reply(200, (ROOT / name).read_bytes(), ASSETS[name])

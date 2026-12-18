@@ -122,3 +122,36 @@ def test_ten_wrong_attempts_in_a_minute_lock_the_login(sessions):
         assert demo_session.login("developer", "bad", "") is None
     with pytest.raises(PermissionError):
         demo_session.login("developer", "pw", "")
+
+
+# Sign in by username and verify that only the saved workspace opens.
+# نتحقق أن الدخول بالاسم يفتح اللوحة المسجلة وحدها.
+@pytest.mark.parametrize("workspace", ["developer", "qa", "security"])
+def test_local_member(client, workspace):
+    payload = {"username": "Example_1", "password": "Demo#123"}
+    def signup(**changes):
+        return client.post("/api/register", json=payload | {"role": workspace} | changes, headers=JSON).status_code
+    assert signup(role="admin") == 400
+    assert signup(username="admin") == 409
+    # Reject each missing requirement and a space used instead of a symbol.
+    # نختبر غياب كل شرط وحالة استخدام مسافة بدل الرمز.
+    for invalid in ("Aa1#abc", "demo#123", "DEMO#123", "Demo#abc", "Demo1234", "Demo 123"):
+        assert signup(password=invalid) == 400
+    assert signup() == 201
+    assert signup(username="example_1") == 409
+    assert client.post("/api/login", json=payload, headers=JSON).status_code == 204
+    assert client.get("/api/session").json()["role"] == workspace
+    for target in ("developer", "qa", "security"):
+        assert client.get("/developer-data.js?role=" + target).status_code == (200 if target == workspace else 403)
+    assert client.post("/security/r1/approve").status_code == 401
+
+
+# Verify the admin can switch workspaces without receiving approval powers.
+# نتحقق من تنقل المشرف دون منحه صلاحية الاعتماد.
+def test_admin_preview(client, monkeypatch):
+    monkeypatch.setitem(demo_session.ACCOUNTS, "admin", demo_session.ACCOUNTS["developer"])
+    assert client.post("/api/login", json={"username":"admin","password":"pw-dev"}, headers=JSON).status_code == 204
+    for role in ("developer", "qa", "security"):
+        assert client.get("/developer-data.js?role=" + role).status_code == 200
+    assert client.get("/developer-data.js?role=admin").status_code == 403
+    assert client.post("/security/r1/approve").status_code == 401

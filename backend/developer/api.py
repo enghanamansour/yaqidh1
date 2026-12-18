@@ -68,9 +68,19 @@ async def github_webhook(request: Request, background: BackgroundTasks, service:
     return {"accepted": True, "revision": event.revision[:8]}
 
 
+# Surface wiring independently from results, even before the first PR arrives.
+# نوضح حالة الربط حتى قبل وصول أول طلب دمج.
+@router.get("/connection", dependencies=[Anyone])
+def connection(service: Service, request: Request) -> dict:
+    settings = request.app.state.settings
+    return {"qa": service.qa is not None, "github": bool(settings.github_token and settings.github_webhook_secret)}
+
+
 @router.get("/reports", dependencies=[Anyone])
-def list_reports(service: Service) -> list[DeveloperRecord]:
-    return service.store.all()
+def list_reports(service: Service, ready_for_qa: bool = False) -> list[DeveloperRecord]:
+    # QA can pull only clean current revisions. This does not grant merge permission.
+    # يستطيع فريق الجودة طلب النسخ الحالية الناجحة دون اعتبارها موافقة دمج.
+    return [r for r in service.store.all() if not ready_for_qa or r.status == "ready_for_qa_review"]
 
 
 @router.get("/reports/{owner}/{name}/{pull_request}", dependencies=[Anyone])
@@ -82,6 +92,7 @@ def get_report(owner: str, name: str, pull_request: int, service: Service) -> De
 
 
 class Decision(BaseModel):
+    revision: str
     decision: Literal["approved", "rejected"]
 
 
@@ -89,6 +100,6 @@ class Decision(BaseModel):
 def decide(owner: str, name: str, pull_request: int, body: Decision, service: Service,
            who: Annotated[Principal, Depends(require_role("developer"))]) -> DeveloperRecord:
     try:
-        return service.decide(_repo(owner, name), pull_request, body.decision, who.name)
+        return service.decide(_repo(owner, name), pull_request, body.decision, who.name, body.revision)
     except DeveloperError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e

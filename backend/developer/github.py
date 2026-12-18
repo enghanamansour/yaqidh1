@@ -1,20 +1,15 @@
-# التعامل مع GitHub: تعليق على الـPR، وحالة الـcommit، وتنزيل الكود، ورفع الإصلاح على فرع الـPR.
+# التعامل مع GitHub: تعليق على الـPR، وحالة الـcommit، وتنزيل الكود دون الكتابة على فرع المطوّر.
 # الواجهة (GitHub) هي اللي تعتمد عليها الخدمة، والتنفيذ الحقيقي (GitHubApi) يُبدّل بنسخة وهمية في الاختبارات.
 from __future__ import annotations
 
-import base64
 import json
-import os
 import re
-import subprocess
 import tarfile
 import tempfile
 import urllib.error
 import urllib.request
-from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
-from urllib.parse import quote
 
 REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
 _BAD_BRANCH = re.compile(r"(^-|^/|/$|\.\.|//|@\{|\.lock$|[\s~^:?*\[\\\x00-\x1f\x7f])")
@@ -45,15 +40,11 @@ class GitHub(Protocol):
     def set_status(self, repo: str, sha: str, state: str, description: str, context: str) -> None:
         """حالة الـcommit (pending أو success أو failure أو error)."""
 
-    def head_sha(self, repo: str, branch: str) -> str:
-        """آخر commit على الفرع الآن."""
+    def head_sha(self, repo: str, pull_request: int) -> str:
+        """Current head of the pull request, including forks."""
 
     def fetch_source(self, repo: str, sha: str, dest: Path) -> None:
         """ينزّل الكود على commit محدد إلى مجلد."""
-
-    def push_fix(self, repo: str, branch: str, expected_head: str, diff: str, message: str) -> str:
-        """يطبّق الـdiff ويرفعه commit جديد على الفرع، بشرط الفرع ما تحرّك. يرجّع رقم الـcommit الجديد."""
-
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):  # نتبع التحويل بأنفسنا عشان التوكن ما يروح لموقع ثاني
@@ -62,8 +53,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 class GitHubApi:
     def __init__(self, token: str, api_url: str = "https://api.github.com",
-                 remote: Callable[[str], str] = lambda repo: f"https://github.com/{repo}.git", timeout: int = 30):
-        self._token, self.api_url, self.remote, self.timeout = token, api_url.rstrip("/"), remote, timeout
+                 timeout: int = 30):
+        self._token, self.api_url, self.timeout = token, api_url.rstrip("/"), timeout
 
     # --- طلبات API ---
 
@@ -98,9 +89,12 @@ class GitHubApi:
         self._call("POST", f"/repos/{repo}/statuses/{sha}",
                    {"state": state, "description": description[:140], "context": context})
 
-    def head_sha(self, repo: str, branch: str) -> str:
-        check_repo(repo), check_branch(branch)
-        return self._call("GET", f"/repos/{repo}/branches/{quote(branch, safe='')}")["commit"]["sha"]
+    def head_sha(self, repo: str, pull_request: int) -> str:
+        # Resolve the PR itself so the same check works for fork contributions.
+        # نقرأ النسخة من الطلب نفسه حتى لو كان الفرع من مستودع متفرّع.
+        check_repo(repo)
+        data = self._call("GET", f"/repos/{repo}/pulls/{int(pull_request)}")
+        return data["head"]["sha"]
 
     # --- الكود ---
 
@@ -133,38 +127,6 @@ class GitHubApi:
         except (OSError, tarfile.TarError) as e:
             raise GitHubError("ما قدرنا ننزّل الكود") from e
 
-    # --- رفع الإصلاح ---
-
-    def push_fix(self, repo: str, branch: str, expected_head: str, diff: str, message: str) -> str:
-        check_repo(repo), check_branch(branch)
-        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-        url = self.remote(repo)
-        if url.startswith("https://") and self._token:
-            # التوكن في متغيرات البيئة (مو في رابط ولا في وسائط الأمر)، فما يظهر في قائمة العمليات ولا في ملفات git.
-            basic = base64.b64encode(f"x-access-token:{self._token}".encode()).decode()
-            env.update(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="http.extraheader",
-                       GIT_CONFIG_VALUE_0=f"Authorization: Basic {basic}")
-        with tempfile.TemporaryDirectory(prefix="yaqidh-push-") as tmp:
-            work = Path(tmp) / "repo"
-
-            def git(*args: str, input: str | None = None) -> str:
-                proc = subprocess.run(["git", *args], cwd=work if work.exists() else tmp, env=env, input=input,
-                                      capture_output=True, text=True, timeout=300)
-                if proc.returncode != 0:
-                    raise GitHubError(f"git فشل: {args[0]}")  # ما نعرض stderr: ممكن يحمل رابط
-                return proc.stdout.strip()
-
-            git("clone", "--quiet", "--depth", "1", "--branch", branch, url, str(work))
-            if git("rev-parse", "HEAD") != expected_head:
-                raise GitHubError("الفرع تحرّك بعد الإثبات")
-            if not diff.endswith("\n"):
-                diff += "\n"
-            git("apply", "-p1", "--whitespace=nowarn", "-", input=diff)
-            git("add", "-A")
-            git("-c", "user.name=Yaqidh", "-c", "user.email=yaqidh@users.noreply.github.com", "commit", "--quiet", "-m", message)
-            git("push", "--quiet", "origin", f"HEAD:refs/heads/{branch}")  # بدون force: لو أحد سبقنا يفشل
-            return git("rev-parse", "HEAD")
-
 
 def _extract(fileobj, dest: Path) -> None:
     """يفك أرشيف GitHub (tar.gz) ويشيل المجلد الأول. يرفض المسارات الخارجة والروابط والملفات الخاصة."""
@@ -193,4 +155,4 @@ class NoGitHub:
     def _fail(self, *_a, **_k):
         raise GitHubError("GITHUB_TOKEN غير مضبوط")
 
-    post_comment = set_status = head_sha = fetch_source = push_fix = _fail
+    post_comment = set_status = head_sha = fetch_source = _fail

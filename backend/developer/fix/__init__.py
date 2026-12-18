@@ -19,6 +19,19 @@ class LineFixRule:
     explanation: str
 
 
+# Exact QA rule IDs and source lines only. Unknown findings need manual review.
+# نطابق معرّف الفحص والسطر الأصلي معًا، ونترك الحالات غير المعروفة للمراجعة اليدوية.
+DEFAULT_RULES = {
+    "blank": LineFixRule("    if not title:", "    if not title.strip():",
+                         "تجاهل الفراغات عند التحقق من عنوان الكتاب قبل الحفظ."),
+    "blank-title-js": LineFixRule("  if (!input.length) return false;",
+                                  "  if (!input.trim().length) return false;",
+                                  "ارفض العنوان المكوّن من مسافات قبل إضافة الكتاب."),
+    "required-title": LineFixRule("    required = False", "    required = True",
+                                  "اجعل إدخال العنوان إلزاميًا قبل حفظ النموذج."),
+}
+
+
 # Build a patch from a matching rule and the project folder at the exact revision.
 # مجلد المشروع يكون على نفس معرّف النسخة، وتُمرّر قواعد الفريق هنا (المفتاح هو check_id أي name في Finding).
 @dataclass

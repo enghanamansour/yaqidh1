@@ -857,10 +857,6 @@ body.landing { background:var(--bg); }
 .signin form { padding:clamp(24px,4vw,54px); min-width:0; }
 #portal .signin h1 { font-size:2.2rem; margin:12px 0 4px; }
 #portal .signin p { font-size:.97rem; }
-.role-picker { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:24px 0; }
-.role-picker button { border:1px solid var(--line); background:var(--inset); color:var(--muted); border-radius:13px; padding:13px 3px; font-size:.9rem; }
-.role-picker b { display:block; font:600 1.15rem monospace; margin-bottom:6px; }
-.role-picker button:is(:hover,[aria-pressed=true]) { border-color:var(--accent); background:var(--wash); color:var(--accent); }
 .signin label { display:block; font-size:.93rem; margin:16px 0 6px; }
 .signin input { width:100%; padding:12px 15px; background:var(--inset); border-radius:10px; }
 #identity,.login-note { color:var(--muted); }
@@ -877,5 +873,42 @@ body.landing { background:var(--bg); }
   .signin aside h2 { font-size:1rem; }
   .signin aside p,.signin .role-route,.login-symbol { display:none; }
   .signin form { padding:20px; }
-  .role-picker button { font-size:.78rem; }
 }
+
+/* Separate demo selection from personal sign-in and registration. */
+/* نفصل اختيار حساب العرض عن الدخول الشخصي والتسجيل. */
+.account-modes { display:flex; gap:4px; padding:4px; border:1px solid var(--line); background:var(--inset); border-radius:14px; margin:18px 0 }
+.account-modes button { flex:1; border:0; border-radius:10px; padding:10px 3px; background:transparent; color:var(--muted); font:inherit; font-size:.88rem; cursor:pointer }
+.account-modes button[aria-pressed=true] { background:var(--wash); color:var(--accent); font-weight:700 }
+#identity:not([readonly]) {color:inherit}
+#switch-space {max-width:190px}
+.header-actions:has(#switch-space) {flex-wrap:wrap}
+@media(max-width:700px){.header-inner:has(#switch-space){flex-wrap:wrap;height:auto}.header-actions:has(#switch-space){justify-content:center;width:100%}}
+/* Match the registration selector to the other fields. */
+/* توحيد عرض اختيار النوع مع حقول التسجيل. */
+#workspace-type {width:100%; min-height:48px; margin-bottom:12px;}
+
+/* Show the strength meter in both themes. */
+/* نوضح قوة كلمة المرور في المظهرين. */
+#password-guide { margin:12px 0 16px; font-size:.85rem; color:var(--muted); --meter:var(--bad) }
+.strength-label { display:flex; justify-content:space-between; align-items:center }
+.strength-track { display:flex; gap:5px; margin:7px 0 10px }
+.strength-track i { flex:1; height:5px; background:var(--line); border-radius:5px; transition:background .18s }
+#password-guide[data-level="2"] { --meter:var(--warn) }
+#password-guide[data-level="3"] { --meter:var(--ok) }
+#password-guide:not([data-level="0"]) strong {color:var(--meter)}
+#password-guide[data-level="1"] i:first-child,#password-guide[data-level="2"] i:nth-child(-n+2),#password-guide[data-level="3"] i {background:var(--meter)}
+
+/* Field guidance uses text and borders so errors remain visible in both themes. */
+/* نميّز أخطاء الحقول بالنص والإطار في الوضعين الفاتح والداكن. */
+.signin .field-hint,.signin .field-error {display:block;font-size:.84rem;line-height:1.55;margin-top:5px;color:var(--muted)}
+.signin .field-error {color:var(--bad);font-weight:600}
+.signin .field-error:empty,.signin .field-hint:has(+ .field-error:not(:empty)){display:none}
+.signin [aria-invalid="true"] {border-color:var(--bad);outline:1px solid var(--bad)}
+.signin #workspace-type {margin-bottom:0}
+
+/* Distinguish server reports from the explicitly selected demo. */
+/* نميز تقارير الخادم عن العرض التجريبي المختار يدويًا. */
+.data-source {align-items:center;flex-wrap:wrap;gap:10px;margin-block:12px}
+.data-source #connection {color:var(--muted);font-size:.88rem;margin-inline-end:auto}
+.data-source .control {font-size:.86rem;padding:7px 12px}

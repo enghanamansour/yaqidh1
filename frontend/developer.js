@@ -2,6 +2,10 @@
 
 const $ = id => document.getElementById(id);
 const labels = {
+  qa_not_connected:["فاحص الجودة غير موصول","QA checker disconnected"],
+  waitingChecker:["بانتظار ربط فاحص الجودة. لم تُفحص النسخة بعد.","Waiting for the QA integration. This revision has not been checked."],
+  fix_decision:["قرار المطوّر","Developer decision"],github_error:["تعذّر تحديث GitHub","GitHub update failed"],
+  manualUpload:["طبّق التعديل وارفع نسخة جديدة","Apply manually and push a new revision"],
   title:["لوحة المطوّر","Developer dashboard"], subtitle:["تابع طلبات الدمج، وراجع نتائج الفحص والإصلاحات المجرّبة.","Track pull requests, review findings, and inspect verified fixes."],
   demo:["بيانات تجريبية","Demo data"], repos:["كل المستودعات","All repositories"], repoLabel:["المستودع","Repository"],
   language:["English","العربية"], theme:["تبديل المظهر","Toggle theme"], pulls:["طلبات الدمج","Pull requests"],
@@ -58,7 +62,7 @@ const labels = {
 };
 const tones = {
   needs_fix:["warn","!"], fix_ready_for_developer:["accent","◇"], ready_for_qa_review:["ok","✓"],
-  check_error:["bad","×"], running:["accent","⟳"], passed:["ok","✓"], failed:["warn","!"], error:["bad","×"],
+  qa_not_connected:["warn","○"], check_error:["bad","×"], running:["accent","⟳"], passed:["ok","✓"], failed:["warn","!"], error:["bad","×"],
 };
 const metrics = ["needs_fix","fix_ready_for_developer","ready_for_qa_review","check_error"];
 const outcomes = ["passed","failed","error"];
@@ -107,7 +111,7 @@ function currentRows() {
 
   // Put requests with a concrete developer action at the top of the queue.
   // تظهر الاقتراحات المجرّبة وطلبات الإصلاح أولًا لتسهيل متابعة المطوّر.
-  const priority = ["fix_ready_for_developer","needs_fix","check_error","running","ready_for_qa_review"];
+  const priority = ["fix_ready_for_developer","needs_fix","check_error","qa_not_connected","running","ready_for_qa_review"];
   return [...latest.values()].sort((left,right) => priority.indexOf(left.status) - priority.indexOf(right.status));
 }
 
@@ -166,7 +170,7 @@ function renderControls() {
   const repositories = [...new Set((state.data?.rows || []).map(row => row.submission.repository))];
   for (const [id, values, selected, label] of [
     ["repo",option("",t("repos")) + repositories.map(repo => option(repo,repo)).join(""),state.repo,"repoLabel"],
-    ["status",option("",t("all")) + [...metrics,"running"].map(status => option(status,t(status))).join(""),state.status,"status"],
+    ["status",option("",t("all")) + [...metrics,"running","qa_not_connected"].map(status => option(status,t(status))).join(""),state.status,"status"],
     ["period",option(7,t("week")) + option(14,t("fortnight")),state.period,"period"],
   ]) {
     $(id).innerHTML = values;
@@ -203,6 +207,7 @@ function openDesk(view,filter=null,key=null,revision=null) {
   window.scrollTo(0,0);
 }
 function stageOf(row) {
+  if(!state.data.demo && row.status==="ready_for_qa_review") return "qa_ready";
   const last=row.events?.at(-1)?.kind;
   return ["qa_ready","security_running","security_approved","qa_approved","staging","qa_rejected","security_rejected","released"].includes(last)?last:row.status;
 }
@@ -221,7 +226,7 @@ function pipeline(row) {
   const qa=row.original_check?.status;
   const steps=[
     [D("المطوّر","Developer"),"done","opened"],
-    [D("وكيل الجودة","QA agent"),qa==="passed"?"done":qa==="failed"?"attention":qa==="error"?"error":"active","checked"],
+    [D("وكيل الجودة","QA agent"),row.status==="qa_not_connected"?"wait":qa==="passed"?"done":qa==="failed"?"attention":qa==="error"?"error":"active","checked"],
     [D("فريق الجودة","QA team"),has("qa_rejected")?"error":has("qa_approved")?"done":qa==="passed"?"active":"wait","qa_approved"],
     ["Staging",has("staging")?"done":has("qa_approved")?"active":"wait","staging"],
     [D("وكيل الأمن","Security agent"),has("security_failed")?"attention":has("security_approved")||has("security_passed")?"done":has("security_running")?"active":"wait","security_running"],
@@ -297,7 +302,7 @@ function showDesk() {
   $("dashboard").classList.toggle("compact",desk.compact);
   $("desk-name").classList.toggle("with-avatar",overview && !!state.data.demo);
   $("desk-name").hidden=false;
-  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا، محمد","Welcome, Mohammed"):t("title")):nav[view][1];
+  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا بك","Welcome"):t("title")):nav[view][1];
   $("workspace").hidden=!review;
   $("analytics").hidden=$("metrics").hidden=$("actions").hidden=!overview;
   $("other").hidden=overview||review;
@@ -306,9 +311,9 @@ function showDesk() {
   if(overview) {
     const completed=rows.filter(r=>["passed","failed"].includes(r.original_check?.status));
     const passed=completed.filter(r=>r.original_check.status==="passed");
-    const tasks=rows.filter(r=>["needs_fix","fix_ready_for_developer","check_error"].includes(r.status)||["qa_rejected","security_rejected"].includes(stageOf(r)));
+    const tasks=rows.filter(r=>["needs_fix","fix_ready_for_developer","check_error","qa_not_connected"].includes(r.status)||["qa_rejected","security_rejected"].includes(stageOf(r)));
     const fixes=rows.filter(verifiedPatch);
-    const wait=rows.filter(r=>["qa_ready","security_passed"].includes(r.events?.at(-1)?.kind));
+    const wait=rows.filter(r=>["qa_ready","security_passed"].includes(stageOf(r)));
     desk.groups=[rows,tasks,fixes,passed,wait];
     const cards=[[t("pulls"),"⌘","accent"],[D("تحتاج انتباهك","Needs attention"),"!","warn"],[D("إصلاحات مجرّبة","Verified fixes"),"✧","accent"],[D("اجتياز الفحوص المكتملة","Completed checks passed"),"✓","ok"],[D("بانتظار مراجعة بشرية","Awaiting review"),"◷","accent"]];
     $("metrics").innerHTML=cards.map(([name,icon,tone],i)=>`<button class="metric" data-group="${i}" data-tone="${tone}"><i>${icon}</i><strong>${i===3?(completed.length?number(Math.round(100*passed.length/completed.length))+"%":"—"):number(desk.groups[i].length)}</strong><span>${name}</span></button>`).join("");
@@ -413,7 +418,10 @@ function renderWorkspace() {
 function reportDecision(row, historical) {
   if (historical) return ["prior","pastHelp"];
   if(["qa_rejected","security_rejected","released"].includes(stageOf(row))) return [stageOf(row),null];
+  if(row.decision==="approved") return ["manualUpload",null];
+  if(row.decision==="rejected") return ["fixManually","fixManuallyHelp"];
   switch (row.status) {
+    case "qa_not_connected": return ["qa_not_connected","waitingChecker"];
     case "fix_ready_for_developer": return ["reviewPatch","reviewPatchHelp"];
     case "needs_fix": return ["fixManually","fixManuallyHelp"];
     case "check_error": return ["inspectError","inspectErrorHelp"];
@@ -652,19 +660,53 @@ function render() {
   $("dashboard").hidden = !state.data;
   $("load").innerHTML = state.data ? "" : state.error ? '<p class="empty">' + esc(t("loadError")) +
     ' <button type="button" class="control" data-retry>' + esc(t("retry")) + '</button></p>' : '<p class="empty">' + esc(t("loading")) + '</p>';
-  $("demo").hidden = state.data ? !state.data.demo : true;
+  // Explicit source selection prevents samples from masking an empty or failed API.
+  // نميز حالة الخادم الفارغة أو المتعطلة عن بيانات العرض التجريبي.
+  $("demo").hidden=false;
+  $("demo").textContent=previewMode?t("demo"):D("تقارير الخادم","Server reports");
+  $("switch-source").hidden=!canReadReports;
+  $("switch-source").textContent=previewMode?D("تقارير الخادم","Server reports"):D("عرض تجريبي","Demo preview");
+  $("refresh-reports").hidden=previewMode;
+  $("refresh-reports").textContent=D("تحديث","Refresh");
+  const connection=state.data?.connection;
+  $("connection").textContent=connection?[
+    connection.qa?D("فاحص الجودة موصول","QA connected"):t("qa_not_connected"),
+    connection.github?D("إعدادات GitHub موجودة","GitHub configured"):D("GitHub غير مُعدّ","GitHub not configured")
+  ].join(" · "):"";
+  if(state.data && !state.data.rows.length){
+    $("load").textContent=D("لا توجد تقارير بعد. ستظهر هنا عند استقبال أول طلب دمج.","No reports yet. Reports appear after the first pull request event.");
+  }
   if (state.data) {
     renderWorkspace();
     renderCharts();
   }
 }
 
+// Only the authorized developer session defaults to live records.
+// نبدأ بتقارير الخادم لجلسة المطوّر المخوّلة وحدها.
+let previewMode=true, canReadReports=false, loadId=0;
+$("refresh-reports").onclick=()=>load();
+$("switch-source").onclick=()=>{
+  previewMode=!previewMode;
+  Object.assign(desk,{view:"overview",filter:null,preview:null,tasks:[]});
+  Object.assign(state,{repo:"",status:"",query:"",category:"",revision:null,selected:null,tab:"summary",open:false});
+  $("search").value="";
+  load();
+};
 async function load() {
+  const id=++loadId;
+  state.data=null;
+  state.reportRow=null;
+  desk.filter=null;
   state.error = false;
   render();
   try {
-    state.data = await window.loadDeveloperReports();
+    const result = await window.loadDeveloperReports(previewMode);
+    if(id!==loadId)return;
+    state.data=result;
+    if(state.repo&&!result.rows.some(r=>r.submission.repository===state.repo))state.repo="";
   } catch {
+    if(id!==loadId)return;
     state.error = true;
   }
   render();
@@ -965,60 +1007,174 @@ function drawLanding(L) {
   };
   $("orbit").onpointerleave = () => $("orbit").style.removeProperty("--light");
 }
-// Only the server can establish a session. The role picker selects a demo account.
-// ينشئ الخادم الجلسة، واختيار الدور يحدد حساب العرض المطلوب فقط.
-let chosenRole = Object.hasOwn(roles,route) ? route : "developer";
+// Select a workspace only when creating a local account.
+// نختار نوع المستخدم عند التسجيل فقط ويحدد الخادم اللوحة عند الدخول.
+let accountMode="personal", sessionRole=null;
 const loginUrl = role => "?role="+role;
 function signIn(L) {
-  const role=roles[chosenRole];
+  const signup=accountMode==="signup";
+  const role=["يقظ","Yaqidh","حساب واحد يفتح مساحة عملك مباشرة.","Your account opens your workspace automatically.","</>"];
   $("portal").innerHTML=`<section class="signin"><aside>
     <span class="demo">${L("بيئة تجريبية","Demo environment")}</span>
     <div class="login-symbol" aria-hidden="true"><b>${esc(role[4])}</b></div>
     <h2>${local(role)}</h2><p>${local(role.slice(2))}</p>
     <div class="role-route" dir="ltr">DEV  →  QA  →  SECURITY</div></aside>
-    <form id="credentials">
+    <form id="credentials" novalidate>
       <small>YAQIDH  /  WORKSPACE</small>
-      <h1>${L("تسجيل الدخول","Sign in")}</h1>
-      <p>${L("اختر دورك وأدخل كلمة مرور الديمو.","Select your role and enter the demo password.")}</p>
-      <div class="role-picker">${Object.entries(roles).map(([id,r])=>`<button type="button" data-login="${id}" aria-pressed="${chosenRole===id}"><b dir="ltr">${esc(r[4])}</b>${local(r)}</button>`).join("")}</div>
-      <label for="identity">${L("حساب العرض","Demo account")}</label>
-      <input id="identity" name="username" dir="ltr" autocomplete="username" value="${chosenRole}" readonly>
+      <h1>${signup?L("إنشاء حساب","Create account"):L("تسجيل الدخول","Sign in")}</h1>
+      <div class="account-modes">${[["personal","تسجيل الدخول","Sign in"],["signup","إنشاء حساب","Sign up"]].map(([id,ar,en])=>`<button type="button" data-mode="${id}" aria-pressed="${id===accountMode}">${L(ar,en)}</button>`).join("")}</div>
+      ${signup?`<label for="workspace-type">${L("نوع المستخدم","User type")}</label>
+      <select id="workspace-type" required>
+        <option value="">${L("اختر نوع المستخدم","Choose a user type")}</option>
+        <option value="developer">${L("المطوّر","Developer")}</option>
+        <option value="qa">${L("الجودة","Quality assurance")}</option>
+        <option value="security">${L("الأمن السيبراني","Cybersecurity")}</option>
+      </select>`:""}
+      <label for="identity">${L("اسم المستخدم","Username")}</label>
+      <input id="identity" name="username" dir="ltr" autocomplete="username" required maxlength="32" ${signup?'minlength="3" pattern="[A-Za-z0-9_]{3,32}"':""}>
+      ${signup?`<small id="identity-hint" class="field-hint">${L("استخدم من 3 إلى 32 خانة من الأحرف الإنجليزية والأرقام والشرطة السفلية (_).","Use 3–32 English letters, digits or underscores (_).")}</small>`:""}
       <label for="secret">${L("كلمة المرور","Password")}</label>
-      <div class="secret-wrap"><input id="secret" type="password" dir="ltr" name="password" autocomplete="current-password" required maxlength="128" placeholder="••••••••••">
+      <div class="secret-wrap"><input id="secret" type="password" dir="ltr" name="password" autocomplete="${signup?"new-password":"current-password"}" minlength="${signup?8:1}" required maxlength="128" placeholder="••••••••••">
       <button id="reveal" type="button">${L("إظهار","Show")}</button></div>
+      ${signup?`<div id="password-guide">
+        <div class="strength-label"><span>${L("قوة كلمة المرور","Password strength")}</span><strong id="strength" aria-live="polite"></strong></div>
+        <div class="strength-track" aria-hidden="true"><i></i><i></i><i></i></div>
+        <small class="field-hint">${L("8 أحرف على الأقل، تشمل أحرفًا كبيرة وصغيرة وأرقامًا ورموزًا.","At least 8 characters, including uppercase and lowercase letters, numbers, and symbols.")}</small>
+      </div>`:""}
+      ${signup?`<label for="confirm">${L("تأكيد كلمة المرور","Confirm password")}</label><input type="password" id="confirm" dir="ltr" required maxlength="128" autocomplete="new-password">`:""}
       <div role="alert" id="auth-error"></div>
-      <button class="primary-review" id="enter">${L("دخول إلى مساحة العمل","Enter workspace")} ←</button>
-      <small class="login-note">${L("استخدم كلمة مرور العرض فقط. تنتهي الجلسة بعد ساعة.","Use only the demo password. Sessions expire after one hour.")}</small>
+      <button class="primary-review" id="enter">${signup?L("إنشاء حساب والدخول","Create account and enter"):L("دخول إلى مساحة العمل","Enter workspace")} ${L("←","→")}</button>
+      <small class="login-note">${L("لا تستخدم كلمة مرور حقيقية. تنتهي الجلسة بعد ساعة.","Use a unique demo password. Sessions expire after one hour.")}</small>
     </form></section>`;
-  $("portal").querySelectorAll("[data-login]").forEach(b=>b.onclick=()=>{
-    chosenRole=b.dataset.login;
-    history.replaceState(null,"",loginUrl(chosenRole));
+  // Switching modes clears all password fields.
+  // تبديل طريقة الدخول يمسح كلمات المرور المكتوبة.
+  document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
+    accountMode=b.dataset.mode;
     signIn(L);
-    $("secret").focus();
+    $("identity").focus();
   });
+  // Only new accounts use these checks. The strength estimate is advisory.
+  // نطبق الشروط على الحسابات الجديدة فقط ومؤشر القوة تقديري.
+  if(signup){
+    const field=$("secret"), guide=$("password-guide");
+    field.setAttribute("aria-describedby","password-guide");
+    const updateStrength=()=>{
+      const value=field.value, size=Array.from(value).length;
+      const checks=[size>=8, /[A-Z]/.test(value), /[a-z]/.test(value), /[0-9]/.test(value), /[\p{P}\p{S}]/u.test(value)];
+      const valid=checks.every(Boolean);
+      field.setCustomValidity(valid||!size?"":L("أكمل شروط كلمة المرور.","Meet all password requirements."));
+      const level=!size?0:!valid||new Set(value).size<6?1:size<12||new Set(value).size<9?2:3;
+      guide.dataset.level=level;
+      $("strength").textContent=["—",L("ضعيفة","Weak"),L("متوسطة","Medium"),L("قوية","Strong")][level];
+    };
+    field.addEventListener("input",updateStrength);
+    field.addEventListener("change",updateStrength);
+    updateStrength();
+  }
   $("reveal").onclick=()=>{
     const show=$("secret").type==="password";
     $("secret").type=show?"text":"password";
     $("reveal").textContent=show?L("إخفاء","Hide"):L("إظهار","Show");
   };
+  // Show errors after leaving a field, then update them as the user corrects it.
+  // نوضح الخطأ عند مغادرة الحقل ونحدّث الرسالة أثناء التصحيح.
+  const fields=signup?["workspace-type","identity","secret","confirm"]:["identity","secret"];
+  const hints={
+    "workspace-type":L("تُفتح هذه اللوحة تلقائيًا عند الدخول.","This workspace opens automatically at sign-in."),
+    identity:L("استخدم اسم حسابك أو اسم حساب العرض مثل developer.","Use your username or a demo name such as developer."),
+    secret:L("اكتب كلمة المرور كما سجلتها، مع مراعاة الأحرف الكبيرة والصغيرة.","Passwords are case-sensitive."),
+    confirm:L("أعد كتابة كلمة المرور نفسها.","Enter the same password again.")
+  };
+  const showError=(id,message)=>{
+    $(id+"-error").textContent=message;
+    $(id).setAttribute("aria-invalid",String(Boolean(message)));
+  };
+  function check(id){
+    const input=$(id), value=input.value;
+    let message="";
+    if(id==="workspace-type"&&!value)message=L("اختر نوع المستخدم للمتابعة.","Select a user type.");
+    if(id==="identity"){
+      if(!value.trim())message=L("أدخل اسم المستخدم.","Enter your username.");
+      else if(signup&&/[^A-Za-z0-9_]/.test(value))message=L("استخدم أحرفًا إنجليزية وأرقامًا أو _ دون مسافات.","Use English letters, digits or _ without spaces.");
+      else if(signup&&value.length<3)message=L("أدخل 3 خانات على الأقل.","Enter at least 3 characters.");
+    }
+    if(id==="secret"){
+      if(!value)message=L("أدخل كلمة المرور.","Enter your password.");
+      else if(signup&&!input.validity.valid)message=L("كلمة المرور لا تستوفي الشروط الموضّحة أعلاه.","Your password does not meet the requirements above.");
+    }
+    if(id==="confirm"){
+      if(!value)message=L("أعد إدخال كلمة المرور.","Confirm your password.");
+      else if(value!==$("secret").value)message=L("كلمتا المرور غير متطابقتين. راجع الحقلين.","Passwords differ. Check both entries.");
+    }
+    showError(id,message);
+    return !message;
+  }
+  // Link each hint and error to its input for screen readers.
+  // نربط كل حقل بتلميحه ورسالة الخطأ لقارئات الشاشة.
+  for(const id of fields){
+    const input=$(id), anchor=id==="secret"?input.parentElement:input;
+    let hint=signup&&id==="secret"?$("password-guide"):$(id+"-hint");
+    if(!hint){
+      hint=document.createElement("small");
+      hint.id=id+"-hint"; hint.className="field-hint"; hint.textContent=hints[id];
+      anchor.after(hint);
+    }
+    const error=document.createElement("div");
+    error.id=id+"-error";error.className="field-error";error.setAttribute("aria-live","polite");
+    hint.after(error);
+    input.setAttribute("aria-describedby",hint.id+" "+error.id);
+    input.onblur=()=>check(id);
+    input.addEventListener("input",()=>{
+      $("auth-error").textContent="";
+      if(error.textContent||id==="confirm"||id==="workspace-type")check(id);
+      if(signup&&id==="secret"&&$("confirm").value)check("confirm");
+    });
+  }
   // Never persist passwords or put them into URLs.
   // لا نخزن كلمات المرور في المتصفح أو نضعها ضمن الروابط.
   $("credentials").onsubmit=async event=>{
     event.preventDefault();
     const form=event.currentTarget;
-    const role=chosenRole;
+
+    const invalid=fields.filter(id=>!check(id));
+    if(invalid.length){$(invalid[0]).focus();return;}
+    let registered=false;
     $("enter").disabled=true;
     $("auth-error").textContent="";
     try {
-      const res=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role,password:$("secret").value})});
-      if(res.status===204) {location.replace(loginUrl(role));return;}
+      // Registration creates a local member, then uses normal sign-in.
+      // ننشئ الحساب المحلي ثم نستخدم مسار الدخول المعتاد.
+      const password=$("secret").value, username=$("identity").value;
+      const post=(path,body)=>fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(signup){
+        if(password!==$("confirm").value){$("auth-error").textContent=L("كلمتا المرور غير متطابقتين.","Passwords do not match.");return;}
+        const created=await post("/api/register",{username,password,role:$("workspace-type").value});
+        if(!form.isConnected)return;
+        if(created.status===409){$("identity").focus();showError("identity",L("اسم المستخدم محجوز، اختر اسمًا آخر.","Username unavailable. Choose another."));return;}
+        if(created.status===400){$("auth-error").textContent=L("تحقق من الاسم وكلمة المرور.","Check your username and password.");return;}
+        if(created.status!==201)throw Error();
+        registered=true;
+      }
+      // Always route using the authenticated session, including demo usernames.
+      // نفتح اللوحة بناء على الجلسة المؤكدة حتى للحسابات التجريبية.
+      const res=await post("/api/login",{username,password});
+      if(res.status===204) {
+        const session=await fetch("/api/session",{cache:"no-store"}).then(r=>r.json());
+        const target=session.role==="admin"?"developer":session.role;
+        if(!Object.hasOwn(roles,target)) throw Error();
+        location.replace(loginUrl(target));
+        return;
+      }
       if(!form.isConnected) return;
-      if(res.status===401) $("auth-error").textContent=L("كلمة المرور غير صحيحة لهذا الدور.","Incorrect password for this role.");
+      if(registered) $("auth-error").textContent=L("تم إنشاء الحساب. جرّب تسجيل الدخول بعد دقيقة.","Account created. Sign in again in a minute.");
+      else if(res.status===401) $("auth-error").textContent=L("اسم المستخدم أو كلمة المرور غير صحيحة. تحقق من البيانات وحاول مجددًا.","Incorrect username or password. Check both and try again.");
       else if(res.status===429) $("auth-error").textContent=L("محاولات كثيرة. أعد المحاولة بعد دقيقة.","Too many attempts. Try again in one minute.");
       else throw Error();
       $("secret").select();
     } catch {
-      $("auth-error").textContent=L("تعذّر الاتصال بخادم الدخول.","Sign-in service unavailable.");
+      if(form.isConnected) $("auth-error").textContent=registered?
+        L("تم إنشاء الحساب. افتح تسجيل الدخول للمتابعة.","Account created. Sign in to continue."):
+        L("تعذّر إكمال الطلب. تأكد أن خادم يقظ يعمل ثم أعد المحاولة.","Could not complete the request. Check that Yaqidh is running and retry.");
     } finally {if(form.isConnected) $("enter").disabled=false;}
   };
 }
@@ -1030,7 +1186,12 @@ async function startPortal() {
   // لا نطلب بيانات العرض إلا بعد تحقق الخادم من جلسة الدور المختار.
   try {
     const session=await fetch("/api/session",{cache:"no-store"}).then(r=>r.json());
-    if(session.role===role) {
+    // The server independently checks the selected workspace on every data request.
+    // يتحقق الخادم من صلاحية اللوحة عند كل طلب للبيانات.
+    sessionRole=session.role;
+    canReadReports=role==="developer" && sessionRole==="developer" && !session.preview;
+    previewMode=!canReadReports;
+    if(sessionRole===role || sessionRole==="admin") {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.onload=resolve; script.onerror=reject;
@@ -1043,7 +1204,7 @@ async function startPortal() {
   } catch { /* Fail closed if the session cannot be verified.
                نعود للدخول عند تعذر التحقق من الجلسة. */ }
   page="login";
-  chosenRole=role;
+
   render();
 }
 function showPortal() {
@@ -1054,6 +1215,17 @@ function showPortal() {
   $("developer").hidden = !dev;
   $("portal").hidden = dev;
   $("repo").hidden = !dev;
+  // The admin switches views without impersonating an approval role.
+  // يتنقل المشرف بين اللوحات دون انتحال صلاحيات الاعتماد.
+  $("switch-space")?.remove();
+  if(sessionRole==="admin" && !home && !login){
+    const picker=document.createElement("select");
+    picker.id="switch-space";
+    picker.setAttribute("aria-label",L("تبديل لوحة المشرف","Switch admin workspace"));
+    for(const [key,item] of Object.entries(roles)) picker.add(new Option(L("مشرف · ","Admin · ")+local(item),key,false,key===page));
+    picker.onchange=()=>location.assign(loginUrl(picker.value));
+    $("access").before(picker);
+  }
   $("nav-inbox").parentElement.hidden = true;
   $("access").textContent = home ? L("تسجيل الدخول","Sign in") : login ? L("الرئيسية","Home") : L("تسجيل الخروج","Sign out");
   $("access").href = login ? "./" : "?role=login";

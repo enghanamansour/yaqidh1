@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0f1020">
   <title>لوحة المطوّر | يقظ</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="developer.css?v=24">
-  <script src="developer.js?v=24" defer></script>
+  <link rel="stylesheet" href="developer.css?v=30">
+  <script src="developer.js?v=30" defer></script>
 </head>
 <body>
   <header class="header">
@@ -27,6 +27,9 @@
     </section>
     <div class="data-source">
       <span id="demo" class="demo"></span>
+      <span id="connection" role="status"></span>
+      <button class="control" id="refresh-reports" hidden></button>
+      <button class="control" id="switch-source" hidden></button>
     </div>
 
     <div id="load" role="status"></div>

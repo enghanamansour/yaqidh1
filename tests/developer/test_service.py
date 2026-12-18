@@ -1,4 +1,4 @@
-# اختبارات خدمة المطوّر: إشعار GitHub، التعليق، حالة الـcommit، قرار المطوّر ورفع الإصلاح. GitHub هنا نسخة وهمية.
+# اختبارات خدمة المطوّر: إشعار GitHub، التعليق، حالة الـcommit، قرار المطوّر دون رفع الإصلاح. GitHub هنا نسخة وهمية.
 import hashlib
 import hmac
 import json
@@ -23,8 +23,8 @@ SECRET = "whsec"
 
 
 class FakeGitHub:
-    def __init__(self, head=SHA, fail=None):
-        self.comments, self.statuses, self.pushes, self.head, self.fail = [], [], [], head, fail
+    def __init__(self, head=SHA):
+        self.comments, self.statuses, self.head = [], [], head
 
     def post_comment(self, repo, pr, body, comment_id=""):
         self.comments.append((repo, pr, body, comment_id))
@@ -33,18 +33,12 @@ class FakeGitHub:
     def set_status(self, repo, sha, state, description, context):
         self.statuses.append((sha[:1], state))
 
-    def head_sha(self, repo, branch):
+    def head_sha(self, repo, pull_request):
         return self.head
 
     def fetch_source(self, repo, sha, dest):
         (dest / "app").mkdir()
         (dest / "app" / "books.py").write_text(f"def add(input):\n{BAD}\n        raise ValueError\n")
-
-    def push_fix(self, repo, branch, expected_head, diff, message):
-        if self.fail:
-            raise GitHubError(self.fail)
-        self.pushes.append((branch, expected_head, diff, message))
-        return "c" * 40
 
 
 class FakeQa:
@@ -107,6 +101,7 @@ def test_a_second_review_of_the_same_commit_does_nothing_and_a_new_commit_edits_
     svc.review(event())
     svc.review(event())
     assert len(gh.comments) == 1
+    gh.head = SHA2
     svc.review(event(SHA2))
     assert len(gh.comments) == 2 and gh.comments[1][3] == "77"  # عدّلنا نفس التعليق
     rec = svc.store.get(record_key(REPO, 5))
@@ -131,48 +126,40 @@ def test_a_qa_crash_is_recorded_without_leaking_its_message(tmp_path):
     assert rec.status == "error" and "ghp_" not in rec.model_dump_json() and gh.statuses[-1][1] == "error"
 
 
-def test_approving_pushes_the_proven_diff_to_the_pr_branch(tmp_path):
+# Approving leaves the PR untouched and blocked until a fresh revision passes.
+# قبول المقترح لا يغير الفرع ولا يفتح الدمج قبل فحص نسخة جديدة.
+def test_manual_approval_and_archive(tmp_path):
     svc, gh = make(tmp_path)
     svc.review(event())
-    rec = svc.decide(REPO, 5, "approved", "shaima\nforged: line")
-    branch, head, diff, message = gh.pushes[0]
-    assert branch == "feature" and head == SHA and GOOD in diff and "\n" not in rec.decided_by
-    assert rec.applied_commit == "c" * 40 and rec.decision == "approved"
-    assert "وافق المطوّر" in gh.comments[-1][2]
+    rec = svc.decide(REPO, 5, "approved", "developer", SHA)
+    assert rec.decision == "approved" and gh.statuses[-1][1] == "failure"
+    assert not hasattr(gh, "push_fix")
+    gh.head = SHA2
+    svc.review(event(SHA2))
+    latest = svc.store.get(record_key(REPO, 5))
+    assert latest.decision == "" and latest.previous[0].decision == "approved"
+    assert latest.previous[0].revision == SHA
 
 
 def test_a_decision_is_final_and_needs_a_proven_fix(tmp_path):
     from backend.developer.service import DeveloperError
     svc, gh = make(tmp_path)
     with pytest.raises(DeveloperError):
-        svc.decide(REPO, 5, "approved", "x")  # لا تقرير
+        svc.decide(REPO, 5, "approved", "x", SHA)  # لا تقرير
     svc.review(event())
-    svc.decide(REPO, 5, "rejected", "x")
+    svc.decide(REPO, 5, "rejected", "x", SHA)
     with pytest.raises(DeveloperError):
-        svc.decide(REPO, 5, "approved", "x")
-    assert gh.pushes == []
+        svc.decide(REPO, 5, "approved", "x", SHA)
 
 
-def test_nothing_is_pushed_if_the_branch_moved_after_the_proof(tmp_path):
+# Reject decisions made against a stale report.
+# نرفض القرارات المرسلة من تقرير قديم.
+def test_stale_decision(tmp_path):
     from backend.developer.service import DeveloperError
-    svc, gh = make(tmp_path, github=FakeGitHub(head=SHA2))
+    svc, _ = make(tmp_path)
     svc.review(event())
     with pytest.raises(DeveloperError):
-        svc.decide(REPO, 5, "approved", "x")
-    assert gh.pushes == [] and svc.store.get(record_key(REPO, 5)).decision == ""
-
-
-def test_fork_pull_requests_get_no_push_and_a_failed_push_leaves_the_decision_open(tmp_path):
-    from backend.developer.service import DeveloperError
-    svc, gh = make(tmp_path)
-    svc.review(event(same_repo=False))
-    with pytest.raises(DeveloperError):
-        svc.decide(REPO, 5, "approved", "x")
-    svc2, _ = make(tmp_path / "b", github=FakeGitHub(fail="رفض"))
-    svc2.review(event())
-    with pytest.raises(DeveloperError):
-        svc2.decide(REPO, 5, "approved", "x")
-    assert svc2.store.get(record_key(REPO, 5)).decision == ""
+        svc.decide(REPO, 5, "approved", "dev", SHA2)
 
 
 def test_the_short_comment_has_no_code(tmp_path):
@@ -233,9 +220,9 @@ def test_reports_need_a_login_and_only_a_developer_can_decide(api):
     assert c.get("/developer/reports/acme/shop/5", headers=dev).json()["status"] == "fix_ready_for_developer"
     assert c.get("/developer/reports/acme/shop/9", headers=dev).status_code == 404
     url = "/developer/reports/acme/shop/5/fix/decision"
-    assert c.post(url, json={"decision": "approved"}, headers=sec).status_code == 403
-    assert c.post(url, json={"decision": "approved"}, headers=dev).json()["applied_commit"] == "c" * 40
-    assert c.post(url, json={"decision": "rejected"}, headers=dev).status_code == 409
+    assert c.post(url, json={"revision": SHA, "decision": "approved"}, headers=sec).status_code == 403
+    assert c.post(url, json={"revision": SHA, "decision": "approved"}, headers=dev).json()["decision"] == "approved"
+    assert c.post(url, json={"revision": SHA, "decision": "rejected"}, headers=dev).status_code == 409
 
 
 def test_extract_skips_links_and_paths_that_escape(tmp_path):
@@ -252,25 +239,53 @@ def test_extract_skips_links_and_paths_that_escape(tmp_path):
     assert (tmp_path / "out" / "ok.txt").exists() and not (tmp_path / "evil.txt").exists() and not (tmp_path / "out" / "link").exists()
 
 
-def test_push_fix_really_commits_to_the_branch_of_a_local_repo(tmp_path):
-    import subprocess
+# A clean revision enters the human queue only after an independent rescan.
+# تدخل النسخة طابور الجودة البشرية بعد نجاح فحصها المستقل فقط.
+def test_dashboard_handoff_and_revision_history(api):
+    client, service = api
+    headers = {"Authorization": "Bearer tdev"}
+    def queue():
+        return client.get("/developer/reports?ready_for_qa=true", headers=headers).json()
+
+    assert client.get("/developer/connection", headers=headers).json()["qa"]
+    assert post_hook(client, payload()).status_code == 202
+    assert queue() == []
+    assert client.get("/developer/reports", headers=headers).json()[0]["fix"]["attempts"] == []
+    service.qa.check_revision = lambda submission: CheckRun(CheckStatus.PASSED)
+    service.github.head = SHA2
+    assert post_hook(client, payload("synchronize", SHA2)).status_code == 202
+    assert queue()[0]["revision"] == SHA2
+    assert queue()[0]["previous"][0]["revision"] == SHA
+    assert service.github.statuses[-1][1] == "pending"
+    assert queue()[0]["history"][-1]["kind"] == "qa_ready"
+
+
+# The built-in JS rule produces a reviewable patch without editing the checkout.
+# تنشئ قاعدة العنوان اقتراحًا دون تعديل الملف الأصلي.
+def test_default_rule_keeps_original(tmp_path):
+    from backend.developer.fix import DEFAULT_RULES
     from backend.developer.github import GitHubApi
+    assert not hasattr(GitHubApi, "push_fix")
+    source = tmp_path / "books.js"
+    original = "  if (!input.length) return false;\n"
+    source.write_text(original)
+    finding = problem("blank", file_path="books.js", line_number=1, check_id="blank-title-js")
+    proposal = RuleBasedFixProposer(DEFAULT_RULES).propose([finding], tmp_path, [])
+    assert "input.trim()" in proposal and source.read_text() == original
 
-    def run(*a, cwd=tmp_path):
-        return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
 
-    bare, work = tmp_path / "remote.git", tmp_path / "work"
-    run("init", "--bare", "-b", "feature", str(bare))
-    run("clone", str(bare), str(work))
-    (work / "a.txt").write_text("one\ntwo\n")
-    run("add", "-A", cwd=work)
-    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-m", "init", cwd=work)
-    run("push", "origin", "HEAD:feature", cwd=work)
-    head = run("rev-parse", "HEAD", cwd=work)
-    diff = "--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n"
-    api = GitHubApi("tok", remote=lambda repo: str(bare))
-    new = api.push_fix("acme/shop", "feature", head, diff, "fix")
-    assert run("rev-parse", "feature", cwd=bare) == new != head
-    assert run("show", "feature:a.txt", cwd=bare) == "one\nthree"
-    with pytest.raises(GitHubError):  # الفرع تحرّك: expected_head قديم
-        api.push_fix("acme/shop", "feature", head, diff, "fix")
+# Delayed events and changes during a scan must not result in handoff.
+# نمنع تسليم نتيجة قديمة عند تأخر الإشعار أو تغيّر النسخة أثناء الفحص.
+def test_revision_changes_while_scanning(tmp_path):
+    qa = FakeQa()
+    svc, gh = make(tmp_path, qa=qa)
+    def moved(submission):
+        gh.head = SHA2
+        return CheckRun(CheckStatus.PASSED)
+    qa.check_revision = moved
+    svc.review(event())
+    assert svc.store.get(record_key(REPO, 5)).status == "error"
+    svc.review(event(SHA2))
+    svc.review(event())
+    current = svc.store.get(record_key(REPO, 5))
+    assert current.status == "ready_for_qa_review" and current.revision == SHA2

@@ -1,8 +1,51 @@
 "use strict";
 
-// Replace this data source with the report API when it is available.
-// نقطة الربط: استبدل بيانات العرض باستدعاء واجهة التقارير عند توفرها.
-window.loadDeveloperReports = async function () {
+// Load stored reports only from this server. Never substitute sample rows on error.
+// نجلب التقارير من خادم يقظ فقط ولا نستبدلها ببيانات تجريبية عند الخطأ.
+window.loadDeveloperReports = async function (demo) {
+  if (!demo) {
+    const get = async path => {
+      const response = await fetch("/developer/"+path, {cache:"no-store"});
+      if(response.status===401) location.replace("?role=login");
+      if(!response.ok) throw Error("Reports unavailable");
+      return response.json();
+    };
+    const [records,connection]=await Promise.all([get("reports"),get("connection")]);
+    const categories=new Map();
+    const rows=[];
+    for(const current of records){
+      // Flatten saved revisions without combining their findings or decisions.
+      // نعزل أحداث ومشاكل كل نسخة داخل سجل الطلب.
+      for(const rec of [current,...(current.previous||[])]){
+        const {repository,pull_request,revision,fix,verification,history}=rec;
+        const events=history.map(({kind,at})=>({kind:kind==="review_started"?"opened":kind==="review_done"?"checked":kind,at}));
+        const findings=rec.findings.map(f=>{
+          categories.set(f.name,{id:f.name,label:f.name});
+          return {check_id:f.name,description:f.description||f.name,file_path:f.file,line_number:f.line,
+            expected:f.raw_report?.expected,actual:f.raw_report?.actual};
+        });
+        // The isolated result never changes the submitted revision's QA status.
+        // نجاح النسخة المعزولة لا يغيّر نتيجة فحص الطلب الأصلي.
+        const proven=rec.status==="fix_ready_for_developer" && fix?.proven && fix.commit===revision && verification==="passed" && fix.diff;
+        const status=rec.status==="error"?"check_error":rec.status==="fix_ready_for_developer"&&!proven?"needs_fix":rec.status;
+        const outcome=status==="ready_for_qa_review"?"passed":status==="check_error"?"error":"failed";
+        const unchecked=["running","qa_not_connected"].includes(status);
+        const details=[...(rec.details||[])];
+        if(rec.decision==="approved") details.push(["تم قبول الاقتراح. طبّقه يدويًا وارفع نسخة جديدة.","Accepted. Apply manually and push a new revision."]);
+        if(rec.decision==="rejected") details.push(["رُفض الاقتراح. عدّل الكود يدويًا.","Suggestion rejected. Make the correction manually."]);
+        if(status==="check_error"&&!details.length)details.push(["تعذّر إكمال الفحص. راجع سجل التشغيل.","Scan incomplete. Check the run log."]);
+        const checked=history.find(e=>e.kind==="review_done"||e.kind==="error")?.at;
+        rows.push({title:rec.branch||repository,status,submission:{repository,pull_request,revision},
+          updated_at:history.at(-1)?.at,checked_at:unchecked?null:checked,events,
+          original_check:unchecked?null:{status:outcome,findings,details},
+          proposal:proven?{patch:fix.diff,explanation:fix.explanation}:null,
+          verification:verification?{status:verification}:null,fix_attempts:rec.fix_attempts,decision:rec.decision});
+      }
+    }
+    return {rows,categories:[...categories.values()],demo:false,connection};
+  }
+  // Samples are available only in preview mode.
+  // هذه البيانات مخصصة لوضع العرض التجريبي فقط.
   const repos = ["demo/maktabati", "demo/yaqidh"];
   const labels = [
     ["التحقق من عنوان الكتاب", "Validate book title"],
