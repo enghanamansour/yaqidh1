@@ -154,6 +154,29 @@ def test_a_heal_trial_that_cannot_run_leaves_the_revision_result_as_it_is():
     assert search_finding(run).raw_report["heal_note"] == "تعذّر تشغيل تجربة إصلاح الاختبار"
 
 
+def test_approved_heals_apply_to_every_scan(tmp_path):
+    from backend.qa.store import HealOverride, HealRegistry
+    registry = HealRegistry(tmp_path / "heals.json")
+    registry.add([HealOverride(old=CARD, new=NEW, by="sara", at="t", repository="r/x", pull_request=1, commit="c", diff="")])
+    r = runner()
+    FakeServer.seen = []
+    service = QaService(fetcher(APP_FILES), app_module="app", checks=[SEARCH, HOME], server=FakeServer, runner=r,
+                        heals=registry)
+    assert service.check_revision(SUB).status is CheckStatus.PASSED  # المحدِّد الجديد من أول فحص
+    service.check_isolated_patch(SUB, "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
+    assert all(c["selectors"] == {CARD: NEW} for c in r.calls)
+
+
+def test_a_damaged_heals_file_does_not_stop_the_scan(tmp_path):
+    from backend.qa.store import HealRegistry
+    (tmp_path / "heals.json").write_text("{not json", encoding="utf-8")
+    r = runner()
+    FakeServer.seen = []
+    service = QaService(fetcher(APP_FILES), app_module="app", checks=[SEARCH, HOME], server=FakeServer, runner=r,
+                        heals=HealRegistry(tmp_path / "heals.json"))
+    assert service.check_revision(SUB).status is CheckStatus.FAILED and r.calls[0]["selectors"] is None
+
+
 def test_an_isolated_fix_trial_never_tries_to_heal_tests():
     r = runner()
     service = qa(r)

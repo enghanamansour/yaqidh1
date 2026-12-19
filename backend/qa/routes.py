@@ -1,1 +1,98 @@
 # مسارات مرحلة الجودة: الروابط اللي تكلمها الواجهة.
+# الدور يُعرف من التوكن أو جلسة اللوحة في السيرفر (shared/auth)، والاسم اللي ينسجّل هو اسم صاحبها، مو من الطلب.
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from backend.developer.github import GitHubError, check_repo
+from backend.shared.auth import Principal, require_role
+from backend.shared.models import QAStatus
+
+from .review import QaReview, QaReviewError
+
+router = APIRouter(prefix="/qa", tags=["qa"])
+
+
+def get_review(request: Request) -> QaReview:
+    return request.app.state.qa_review
+
+
+Review = Annotated[QaReview, Depends(get_review)]
+Anyone = Depends(require_role("developer", "qa", "security", "system"))
+Readers = Depends(require_role("qa", "security", "system"))
+Reviewer = Annotated[Principal, Depends(require_role("qa"))]  # القرار لمراجع QA بس، حتى النظام ما يوافق بداله
+
+
+def _repo(owner: str, name: str) -> str:
+    try:
+        return check_repo(f"{owner}/{name}")
+    except GitHubError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+def _pr(pull_request: int) -> int:
+    if not 0 < pull_request < 2**31:
+        raise HTTPException(status_code=400, detail="رقم الطلب غير صالح")
+    return pull_request
+
+
+class DecisionRequest(BaseModel):
+    revision: str = Field(min_length=7, max_length=64)
+    decision: Literal["approved", "rejected"]
+    reason: str = Field(default="", max_length=2000)
+
+
+class HealDecisionRequest(BaseModel):
+    revision: str = Field(min_length=7, max_length=64)
+    fingerprint: str = Field(min_length=1, max_length=64)
+    decision: Literal["approved", "rejected"]
+
+
+class RevokeRequest(BaseModel):
+    selector: str = Field(min_length=1, max_length=200)
+
+
+# The security gate takes this as body.qa (backend/security/routes.py: GateRequest.qa).
+# بوابة الأمن تستلم هذا كما هو في body.qa.
+@router.get("/status/{owner}/{name}/{pull_request}", dependencies=[Anyone])
+def status(owner: str, name: str, pull_request: int, review: Review) -> QAStatus:
+    return review.status(_repo(owner, name), _pr(pull_request))
+
+
+@router.get("/reports/{owner}/{name}/{pull_request}", dependencies=[Readers])
+def report(owner: str, name: str, pull_request: int, review: Review) -> dict:
+    return review.view(_repo(owner, name), _pr(pull_request))
+
+
+@router.post("/reports/{owner}/{name}/{pull_request}/decision")
+def decide(owner: str, name: str, pull_request: int, body: DecisionRequest, review: Review, who: Reviewer) -> QAStatus:
+    try:
+        return review.decide(_repo(owner, name), _pr(pull_request), body.revision, body.decision, who.name, body.reason)
+    except QaReviewError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+
+
+@router.post("/reports/{owner}/{name}/{pull_request}/heals/decision")
+def decide_heal(owner: str, name: str, pull_request: int, body: HealDecisionRequest, review: Review,
+                who: Reviewer) -> dict:
+    try:
+        return review.decide_heal(_repo(owner, name), _pr(pull_request), body.revision, body.fingerprint,
+                                  body.decision, who.name)
+    except QaReviewError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+
+
+@router.get("/heals", dependencies=[Readers])
+def heals(review: Review) -> dict:
+    """إصلاحات الاختبارات الموافق عليها، ومع كل واحد الـ diff اللي يثبّته في الكود."""
+    return {old: o.model_dump() for old, o in review.heals.all().items()}
+
+
+@router.post("/heals/revoke")
+def revoke(body: RevokeRequest, review: Review, _: Reviewer) -> dict:
+    if not review.revoke_heal(body.selector):
+        raise HTTPException(status_code=404, detail="ما فيه إصلاح اختبار بهذا المحدِّد")
+    return {"revoked": body.selector}

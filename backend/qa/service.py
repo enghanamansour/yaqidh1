@@ -17,6 +17,7 @@ from backend.shared.fix import SandboxError
 from .checks import CHECKS, RETRIES, AppServer, Check, PlaywrightRunner, QaScan, QaToolError
 from .checks.classify import APP, LABELS, TEST, UNCLEAR
 from .fix import copy_project, heal_diff, mutate, replace_value
+from .store import HealRegistry
 
 # fetch_source(repo, sha, dest): نفس دالة GitHub حقت مرحلة المطوّر (GitHub.fetch_source).
 FetchSource = Callable[[str, str, Path], None]
@@ -50,9 +51,11 @@ def to_check_run(scan: QaScan) -> CheckRun:
 class QaService:
     def __init__(self, fetch_source: FetchSource, *, app_module: str, checks: Sequence[Check] = CHECKS,
                  retries: int = RETRIES, startup_timeout: float = 30,
-                 server: Callable[..., AppServer] = AppServer, runner: Callable[..., PlaywrightRunner] = PlaywrightRunner):
+                 server: Callable[..., AppServer] = AppServer, runner: Callable[..., PlaywrightRunner] = PlaywrightRunner,
+                 heals: HealRegistry | None = None):
         self.fetch_source, self.app_module = fetch_source, app_module
         self.retries, self.startup_timeout = retries, startup_timeout
+        self.heals = heals  # إصلاحات الاختبارات اللي وافق عليها مراجع QA: تنطبق على كل فحص
         self._server = server
         self._runner = runner(checks)  # يتحقق من الفحوصات مرة وحدة: ما تكون فاضية ولا مكررة
 
@@ -83,19 +86,30 @@ class QaService:
                     # التعديل اللي ما ينطبق اقتراح غلط، مو تعطّل فحص: محرّك الإصلاح يعيد المحاولة مع هذا السبب.
                     return CheckRun(CheckStatus.FAILED, details=(str(e),))
             notes: tuple[str, ...] = ()
+            overrides = self._overrides()
             try:
                 with self._server(self.app_module, cwd=work, startup_timeout=self.startup_timeout) as url:
-                    scan = self._runner.scan(url, work, retries)
+                    scan = self._runner.scan(url, work, retries, selectors=overrides or None)
                 if heal:
-                    scan, notes = self._heal(work, scan, submission.revision)
+                    scan, notes = self._heal(work, scan, submission.revision, overrides)
             except QaToolError as e:
                 return CheckRun(CheckStatus.ERROR, details=(str(e),))
         run = to_check_run(scan)
         return replace(run, details=run.details + notes) if notes else run
 
+    def _overrides(self) -> dict[str, str]:
+        """المحدِّدات البديلة الموافق عليها. ملف تالف ما يوقف الفحص: نفحص بالمحدِّدات اللي في الكود."""
+        if self.heals is None:
+            return {}
+        try:
+            return self.heals.selectors()
+        except (OSError, ValueError):
+            return {}
+
     # --- إصلاح الاختبار المكسور ---
 
-    def _heal(self, work: Path, scan: QaScan, revision: str) -> tuple[QaScan, tuple[str, ...]]:
+    def _heal(self, work: Path, scan: QaScan, revision: str,
+              overrides: dict[str, str] | None = None) -> tuple[QaScan, tuple[str, ...]]:
         """يقترح إصلاح للاختبارات المكسورة ويثبته. ما يغيّر نتيجة الفحص: المشكلة تبقى لين يوافق مراجع QA."""
         mapping: dict[str, str] = {}
         for f in scan.findings:
@@ -115,7 +129,9 @@ class QaService:
         # لو تجربة إصلاح الاختبار ما اشتغلت، نتيجة فحص النسخة تبقى مثل ما هي، ونسجّل السبب بس.
         diff, after = "", {}
         try:
-            reason, after = self._prove_heal(work, scan, mapping, targets)
+            # The trial runs with the approved overrides too, exactly like the next real scan will.
+            # التجربة تشتغل مع الإصلاحات الموافق عليها من قبل، بالضبط مثل الفحص الجاي.
+            reason, after = self._prove_heal(work, scan, {**(overrides or {}), **mapping}, targets, set(mapping.values()))
             if not reason:
                 diff = heal_diff([c.fn for c in self._runner.checks], mapping)
                 reason = "" if diff else "ما لقينا المحدِّد في ملف الفحوصات"
@@ -142,8 +158,8 @@ class QaService:
             findings.append(f.model_copy(update={"raw_report": {**f.raw_report, **update}}))
         return QaScan(findings, scan.flaky, scan.versions, scan.checked), notes
 
-    def _prove_heal(self, work: Path, scan: QaScan, mapping: dict[str, str],
-                    targets: list[str]) -> tuple[str, dict[str, str]]:
+    def _prove_heal(self, work: Path, scan: QaScan, mapping: dict[str, str], targets: list[str],
+                    new_selectors: set[str]) -> tuple[str, dict[str, str]]:
         """الإثبات المزدوج. يرجّع (سبب الفشل أو نص فاضي لو ثبت، ونتيجة كل فحص بعد الإصلاح)."""
         # 1) Works now: every check with the new selectors, strict. A healed check no longer misses its element
         #    (it passes, or it fails on a real app defect), and nothing that passed breaks.
@@ -172,7 +188,7 @@ class QaService:
         # ٢) يفشل لو انكسر السلوك: نحذف العنصر الجديد من نسخة التطبيق، ولازم الفحص المعدّل ينتبه.
         with tempfile.TemporaryDirectory(prefix="yaqidh-qa-mut-", ignore_cleanup_errors=True) as tmp:
             broken = copy_project(work, Path(tmp) / "work")
-            if not all(mutate(broken, new) for new in mapping.values()):
+            if not all(mutate(broken, new) for new in new_selectors):
                 return "ما قدرنا نحذف العنصر الجديد من نسخة التطبيق عشان نجرّب", {}
             with self._server(self.app_module, cwd=broken, startup_timeout=self.startup_timeout) as broken_url:
                 failed = {f.name for f in self._runner.scan(broken_url, broken, 0, selectors=mapping, only=targets).findings}

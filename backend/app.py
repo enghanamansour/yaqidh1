@@ -15,6 +15,9 @@ from backend.developer.github import GitHubApi, NoGitHub
 from backend.developer.service import DeveloperService
 from backend.developer.store import DeveloperStore
 from backend.qa import QaService, QaSettings, load_qa_settings
+from backend.qa import routes as qa_routes
+from backend.qa.review import QaReview
+from backend.qa.store import HealRegistry, QaStore
 from backend.security import routes as security_routes
 from backend.security.fix import CodeProposer, openai_compatible
 from backend.security.policy import load_policy
@@ -50,15 +53,20 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
     github = GitHubApi(settings.github_token, settings.github_api_url) if settings.github_token else NoGitHub()
     # مرحلة الجودة توصل فقط لو QA_APP_MODULE مضبوط (تشغّل كود الطلب على هذا الجهاز). فاضي = غير موصولة مثل قبل.
     qa_settings = qa_settings or load_qa_settings()
+    heals = HealRegistry(data / "qa" / "heals.json")  # إصلاحات الاختبارات اللي وافق عليها مراجع QA
     qa = None
     if qa_settings.app_module:
-        qa = QaService(github.fetch_source, app_module=qa_settings.app_module, startup_timeout=qa_settings.startup_timeout)
+        qa = QaService(github.fetch_source, app_module=qa_settings.app_module, startup_timeout=qa_settings.startup_timeout,
+                       heals=heals)
     # Future provider hook: pass GeneratedFixProposer(generate) as fixer after configuring isolated QA.
     # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
     app.state.developer_service = DeveloperService(
         DeveloperStore(data / "developer"), github, qa=qa, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url)
+    # مراجعة QA البشرية وحالة QA للبوابة. تشتغل حتى لو الفحص غير موصول (تقرأ السجلات بس).
+    app.state.qa_review = QaReview(QaStore(data / "qa" / "records"), app.state.developer_service.store, github, heals)
     app.include_router(security_routes.router)
     app.include_router(developer_api.router)
+    app.include_router(qa_routes.router)
     app.include_router(web.router)  # آخر شي، لأن مساره /{name} يلتقط أي رابط من مقطع واحد
     return app
 
