@@ -14,6 +14,7 @@ from backend.developer.fix import DEFAULT_RULES, RuleBasedFixProposer
 from backend.developer.github import GitHubApi, NoGitHub
 from backend.developer.service import DeveloperService
 from backend.developer.store import DeveloperStore
+from backend.qa import QaService, QaSettings, load_qa_settings
 from backend.security import routes as security_routes
 from backend.security.fix import CodeProposer, openai_compatible
 from backend.security.policy import load_policy
@@ -25,7 +26,8 @@ from backend.shared.fix import Sandbox
 from backend.shared.settings import Settings, load_settings
 
 
-def create_app(settings: Settings | None = None, data_dir: Path | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, data_dir: Path | None = None,
+               qa_settings: QaSettings | None = None) -> FastAPI:
     settings = settings or load_settings()
     data = Path(data_dir or settings.data_dir)
     app = FastAPI(title="يقظ")
@@ -46,10 +48,15 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None) -
     # QA supplies check_revision and check_isolated_patch. Match its check IDs in DEFAULT_RULES.
     # يربط مسؤول الجودة فحص النسخة وفحص التعديل المعزول وتُطابق معرّفات الفحوص بالقواعد.
     github = GitHubApi(settings.github_token, settings.github_api_url) if settings.github_token else NoGitHub()
+    # مرحلة الجودة توصل فقط لو QA_APP_MODULE مضبوط (تشغّل كود الطلب على هذا الجهاز). فاضي = غير موصولة مثل قبل.
+    qa_settings = qa_settings or load_qa_settings()
+    qa = None
+    if qa_settings.app_module:
+        qa = QaService(github.fetch_source, app_module=qa_settings.app_module, startup_timeout=qa_settings.startup_timeout)
     # Future provider hook: pass GeneratedFixProposer(generate) as fixer after configuring isolated QA.
     # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
     app.state.developer_service = DeveloperService(
-        DeveloperStore(data / "developer"), github, qa=None, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url)
+        DeveloperStore(data / "developer"), github, qa=qa, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url)
     app.include_router(security_routes.router)
     app.include_router(developer_api.router)
     app.include_router(web.router)  # آخر شي، لأن مساره /{name} يلتقط أي رابط من مقطع واحد
