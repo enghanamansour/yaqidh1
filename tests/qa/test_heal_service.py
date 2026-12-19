@@ -3,8 +3,8 @@ from pathlib import Path
 
 from backend.developer import CheckStatus, Submission
 from backend.qa import QaService
-from backend.qa.checks import APP, TEST, Check, QaScan, QaToolError, need, to_findings
-from backend.qa.checks.runner import CheckResult
+from backend.qa.checks import APP, TEST, Check, CheckResult, QaScan, QaToolError, need, to_findings
+from backend.qa.store import HealOverride, HealRegistry
 from tests.qa.test_service import FakeServer, fetcher
 
 SUB = Submission("demo/maktabati", "b7d21f0", 9)
@@ -25,7 +25,7 @@ HOME = Check("home", home_check, "الرئيسية تفتح", "R-14")
 SQLI = Check("sqli", search_check, "البحث ما ينحقن", "R-03", "app/card.html")
 
 
-def runner(candidates=("book-item",), always_pass=False, breaks_other=False, kind=TEST):
+def runner(candidates=("book-item",), breaks_other=False, kind=TEST):
     """بدل المتصفح: البطاقة اسمها book-item في التطبيق. فحص البحث ينجح لو محدِّده يطابق اسمها في ملفات النسخة."""
 
     class HealRunner:
@@ -46,7 +46,7 @@ def runner(candidates=("book-item",), always_pass=False, breaks_other=False, kin
                 evidence = {"selector": CARD, "content": "Paulo Coelho", "candidates": list(candidates)}
                 found = f'data-testid="{value}"' in html
                 if c.name == "search_finds":
-                    ok = always_pass or found
+                    ok = found
                     results.append(CheckResult(c, ok, 1, "" if ok else "العنصر ما انلقى", "" if ok else kind,
                                                {} if ok else evidence))
                 elif c.name == "sqli":
@@ -57,14 +57,15 @@ def runner(candidates=("book-item",), always_pass=False, breaks_other=False, kin
                 else:
                     ok = not (selectors and breaks_other)
                     results.append(CheckResult(c, ok, 1, "" if ok else "انكسر", "" if ok else APP))
-            return QaScan(to_findings(results, project_dir), [], {})
+            return QaScan(to_findings(results, project_dir), [])
 
     return HealRunner
 
 
-def qa(run_cls, server=FakeServer, checks=(SEARCH, HOME)):
+def qa(run_cls, server=FakeServer, checks=(SEARCH, HOME), heals=None):
     FakeServer.seen = []
-    return QaService(fetcher(APP_FILES), app_module="app", checks=list(checks), server=server, runner=run_cls)
+    return QaService(fetcher(APP_FILES), app_module="app", checks=list(checks), server=server, runner=run_cls,
+                     heals=heals)
 
 
 def search_finding(run):
@@ -118,15 +119,13 @@ def test_two_possible_new_names_are_never_guessed():
 
 
 def test_a_heal_that_would_always_pass_is_refused():
-    run = qa(runner(always_pass=True)).check_revision(SUB)
-    # always_pass also makes the first scan pass, so break only the first scan by hand.
-    # هنا الفحص ينجح من البداية، فما فيه شي نصلحه أصلاً.
-    assert run.status is CheckStatus.PASSED
-
+    # With the new selector every check passes, even on the copy without the element.
+    # بالمحدِّد الجديد كل الفحوصات تنجح، حتى على النسخة اللي انحذف منها العنصر.
     class AlwaysAfterHeal(runner()):
         def scan(self, url, project_dir, retries, selectors=None, only=None):
             scan = super().scan(url, project_dir, retries, selectors, only)
-            return QaScan([], [], {}) if selectors else scan
+            return QaScan([], []) if selectors else scan
+
     run = qa(AlwaysAfterHeal).check_revision(SUB)
     f = search_finding(run)
     assert "heal" not in f.raw_report and "ينجح دايماً" in f.raw_report["heal_note"]
@@ -155,26 +154,20 @@ def test_a_heal_trial_that_cannot_run_leaves_the_revision_result_as_it_is():
 
 
 def test_approved_heals_apply_to_every_scan(tmp_path):
-    from backend.qa.store import HealOverride, HealRegistry
     registry = HealRegistry(tmp_path / "heals.json")
     registry.add([HealOverride(old=CARD, new=NEW, by="sara", at="t", repository="r/x", pull_request=1, commit="c", diff="")])
     r = runner()
-    FakeServer.seen = []
-    service = QaService(fetcher(APP_FILES), app_module="app", checks=[SEARCH, HOME], server=FakeServer, runner=r,
-                        heals=registry)
+    service = qa(r, heals=registry)
     assert service.check_revision(SUB).status is CheckStatus.PASSED  # المحدِّد الجديد من أول فحص
     service.check_isolated_patch(SUB, "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
     assert all(c["selectors"] == {CARD: NEW} for c in r.calls)
 
 
 def test_a_damaged_heals_file_does_not_stop_the_scan(tmp_path):
-    from backend.qa.store import HealRegistry
     (tmp_path / "heals.json").write_text("{not json", encoding="utf-8")
     r = runner()
-    FakeServer.seen = []
-    service = QaService(fetcher(APP_FILES), app_module="app", checks=[SEARCH, HOME], server=FakeServer, runner=r,
-                        heals=HealRegistry(tmp_path / "heals.json"))
-    assert service.check_revision(SUB).status is CheckStatus.FAILED and r.calls[0]["selectors"] is None
+    run = qa(r, heals=HealRegistry(tmp_path / "heals.json")).check_revision(SUB)
+    assert run.status is CheckStatus.FAILED and r.calls[0]["selectors"] is None
 
 
 def test_an_isolated_fix_trial_never_tries_to_heal_tests():

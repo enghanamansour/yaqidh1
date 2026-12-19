@@ -1,5 +1,4 @@
 # تشغيل التطبيق اللي ينفحص: نشغّله من مجلد النسخة على منفذ فاضي وقاعدة بيانات مؤقتة، وننتظره يرد، ونوقفه بعدها.
-# نُقل من يقظ الأصلي (src/tools/qa/app_server.py). الفرق: التطبيق ما يستلم متغيرات البيئة حقت يقظ (فيها مفاتيح).
 from __future__ import annotations
 
 import os
@@ -11,7 +10,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, suppress
 from pathlib import Path
 
 # Only what Python needs to start. Tokens and LLM keys of Yaqidh never reach the app under test.
@@ -78,19 +77,15 @@ class AppServer(AbstractContextManager):
         """يوقف التطبيق وأبناءه (وضع debug يشغّل ابن). ويندوز ما فيه مجموعات عمليات، فنستخدم taskkill."""
         if os.name == "nt":
             subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
-            try:
+            with suppress(subprocess.TimeoutExpired):
                 proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                pass
             return
         try:
             os.killpg(proc.pid, signal.SIGTERM)
             proc.wait(timeout=10)
         except (ProcessLookupError, subprocess.TimeoutExpired):
-            try:
+            with suppress(ProcessLookupError):
                 os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
 
     def __exit__(self, *exc):
         if self._proc and self._proc.poll() is None:

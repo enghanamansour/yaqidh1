@@ -1,5 +1,4 @@
 # اختبارات مشغّل فحوصات QA: الإعادة والتذبذب، وتحويل الفشل إلى Finding المشترك، ومكان الخطأ المتوقع.
-# نُقلت من يقظ الأصلي (tests/tools/qa/test_playwright_tool.py) وتعدّلت على الشكل المشترك.
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -13,15 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class Pages:
-    """يعطي صفحة وهمية جديدة في كل محاولة ويعدّها."""
+    """يعطي صفحة وهمية جديدة في كل محاولة ويحفظها."""
 
     def __init__(self):
-        self.opened = 0
         self.pages = []
 
     @contextmanager
     def __call__(self):
-        self.opened += 1
         page = object()
         self.pages.append(page)
         yield page
@@ -48,7 +45,7 @@ def run(check, tmp_path, retries=2):
 def test_passing_check_runs_once(tmp_path):
     pages = Pages()
     r = run_check(failing(0), pages, "http://x", tmp_path)
-    assert (r.passed, r.attempts, r.flaky) == (True, 1, False) and pages.opened == 1
+    assert (r.passed, r.attempts, r.flaky) == (True, 1, False) and len(pages.pages) == 1
 
 
 def test_check_that_passes_on_a_retry_is_flaky_not_a_failure(tmp_path):
@@ -57,16 +54,10 @@ def test_check_that_passes_on_a_retry_is_flaky_not_a_failure(tmp_path):
     assert to_findings([r], tmp_path) == []
 
 
-def test_check_that_fails_every_time_fails_after_two_retries(tmp_path):
+def test_check_that_fails_every_time_fails_after_two_retries_each_on_a_fresh_page(tmp_path):
     pages = Pages()
     r = run_check(failing(99), pages, "http://x", tmp_path)
-    assert (r.passed, r.attempts) == (False, 3) and pages.opened == 3
-    assert r.detail == "expected X, got Y"
-
-
-def test_every_attempt_gets_a_fresh_page(tmp_path):
-    pages = Pages()
-    run_check(failing(99), pages, "http://x", tmp_path)
+    assert (r.passed, r.attempts, r.detail) == (False, 3, "expected X, got Y")
     assert len({id(p) for p in pages.pages}) == 3
 
 
@@ -143,9 +134,8 @@ def test_unreachable_app_is_an_error_not_a_pile_of_findings(tmp_path):
 
 def test_app_that_does_not_start_is_an_error(tmp_path):
     (tmp_path / "broken.py").write_text("raise SystemExit('boom')\n", encoding="utf-8")
-    with pytest.raises(QaToolError, match="ما اشتغل"):
-        with AppServer("broken", cwd=tmp_path, startup_timeout=5):
-            pass
+    with pytest.raises(QaToolError, match="ما اشتغل"), AppServer("broken", cwd=tmp_path, startup_timeout=5):
+        pass
 
 
 def test_the_app_under_test_does_not_receive_yaqidh_secrets(tmp_path, monkeypatch):

@@ -93,24 +93,14 @@ def copy_project(src: Path, dest: Path) -> Path:
 
 
 def heal_diff(check_functions: Iterable, mapping: Mapping[str, str]) -> str:
-    """diff على ملفات الفحوصات في يقظ: يبدّل نص المحدِّد القديم بالجديد، وما يغيّر أي شي ثاني.
-
-    نتأكد بعد البناء إن كل سطر تغيّر هو نفس السطر القديم مع تبديل المحدِّد فقط.
-    """
+    """diff على ملفات الفحوصات في يقظ: يبدّل نص المحدِّد القديم (بين علامتي تنصيص) بالجديد، وما يغيّر أي شي ثاني."""
     files = sorted({Path(inspect.getsourcefile(fn)).resolve() for fn in check_functions})
     parts = []
     for path in files:
-        before = path.read_bytes().decode("utf-8").replace("\r\n", "\n")
-        after = before
-        for old, new in mapping.items():
-            for q in ('"', "'"):
-                after = after.replace(f"{q}{old}{q}", f"{q}{new}{q}")
-        if after == before:
+        old_lines = path.read_bytes().decode("utf-8").replace("\r\n", "\n").splitlines(keepends=True)
+        new_lines = [_swap(line, mapping) for line in old_lines]
+        if new_lines == old_lines:
             continue
-        old_lines, new_lines = before.splitlines(keepends=True), after.splitlines(keepends=True)
-        for a, b in zip(old_lines, new_lines):
-            if a != b and _swap(a, mapping) != b:
-                raise ValueError("التعديل غيّر أكثر من المحدِّد")
         rel = path.relative_to(ROOT).as_posix() if ROOT in path.parents else path.name
         parts.append("".join(unified_diff(old_lines, new_lines, f"a/{rel}", f"b/{rel}")))
     return "".join(parts)

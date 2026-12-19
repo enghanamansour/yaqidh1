@@ -1,5 +1,5 @@
 # اختبارات خدمة الجودة: الدالتين اللي تنتظرها مرحلة المطوّر، وربطها بمُصلح محمد ومحرّك الإصلاح المشترك.
-from contextlib import contextmanager
+from difflib import unified_diff
 from pathlib import Path
 
 import pytest
@@ -10,8 +10,7 @@ from backend.developer.fix import LineFixRule, RuleBasedFixProposer
 from backend.developer.github import GitHubError
 from backend.developer.routes import DeveloperStatus, review_submission
 from backend.qa import QaService, QaSettings, load_qa_settings
-from backend.qa.checks import Check, QaScan, QaToolError, to_findings
-from backend.qa.checks.runner import CheckResult
+from backend.qa.checks import Check, CheckResult, QaScan, QaToolError, to_findings
 from backend.shared.settings import Settings
 
 SUB = Submission("demo/maktabati", "a4c91e8", 7)
@@ -65,7 +64,7 @@ class FakeRunner:
         text = (Path(project_dir) / "demo_app/app.py").read_text(encoding="utf-8")
         failed = "debug=True" in text
         result = CheckResult(LEAK, not failed, 1, "صفحة الخطأ تكشف Traceback" if failed else "")
-        return QaScan(findings=to_findings([result], project_dir), flaky=[], versions={})
+        return QaScan(findings=to_findings([result], project_dir), flaky=[])
 
 
 def service(files=None, **kw):
@@ -77,7 +76,6 @@ def service(files=None, **kw):
 def patch(old=BAD, new=GOOD):
     before = source_tree(old)["demo_app/app.py"].splitlines(keepends=True)
     after = source_tree(new)["demo_app/app.py"].splitlines(keepends=True)
-    from difflib import unified_diff
     return "".join(unified_diff(before, after, "a/demo_app/app.py", "b/demo_app/app.py"))
 
 
@@ -106,7 +104,7 @@ def test_the_revision_check_fetches_that_exact_commit_and_uses_retries():
 
 def test_flaky_checks_are_listed_but_do_not_fail_the_revision():
     qa = service(source_tree(GOOD))
-    qa._runner.scan = lambda url, d, r, **kw: QaScan(findings=[], flaky=["home_page_loads_fast"], versions={})
+    qa._runner.scan = lambda url, d, r, **kw: QaScan(findings=[], flaky=["home_page_loads_fast"])
     run = qa.check_revision(SUB)
     assert run.status is CheckStatus.PASSED and run.details == ("فحص متذبذب (نجح بعد إعادة): home_page_loads_fast",)
 
@@ -145,7 +143,6 @@ def test_the_patch_is_checked_strictly_on_the_patched_copy():
 def test_a_patch_that_changes_an_arabic_line_applies_on_lf_source():
     # Regression: sending the diff as text on Windows broke CRLF and Arabic, so no fix ever applied.
     # كان الـ diff ينرسل نص، وعلى ويندوز تخترب نهايات الأسطر والعربي فما ينطبق أي إصلاح.
-    from difflib import unified_diff
     before = source_tree()["demo_app/app.py"]
     after = source_tree(GOOD)["demo_app/app.py"].replace("# تطبيق تجريبي", "# تطبيق تجريبي مصلّح")
     diff = "".join(unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True),

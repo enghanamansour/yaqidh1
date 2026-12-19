@@ -1,5 +1,4 @@
 # المشغّل: يشغّل فحوصات QA في متصفح حقيقي (Playwright)، ويحوّل الفحص الفاشل إلى Finding المشترك.
-# نُقل من يقظ الأصلي (src/tools/qa/playwright_tool.py) بنفس القواعد:
 #   الفحص الفاشل ينعاد (مرتين افتراضياً). نجح بعد إعادة = متذبذب: ينسجل بس ما يصير مشكلة. فشل كل مرة = مشكلة high.
 #   البصمة من اسم الفحص ومكانه، مو من رسالة الخطأ، فنفس المشكلة تاخذ نفس البصمة بين الفحوصات.
 from __future__ import annotations
@@ -40,8 +39,6 @@ class CheckResult:
 class QaScan:
     findings: list[Finding]
     flaky: list[str]
-    versions: dict[str, str]
-    checked: list[str] = field(default_factory=list)
 
 
 def _message(error: BaseException) -> str:
@@ -86,8 +83,6 @@ def to_findings(results: Sequence[CheckResult], project_dir: Path) -> list[Findi
 
 
 class PlaywrightRunner:
-    name = TOOL
-
     def __init__(self, checks: Sequence[Check]):
         names = [c.name for c in checks]
         if not checks:
@@ -121,26 +116,15 @@ class PlaywrightRunner:
             with sync_playwright() as p:
                 browser = p.chromium.launch()
                 try:
-                    from importlib.metadata import version
-
-                    versions = {"playwright": version("playwright"), "chromium": browser.version}
-
-                    def new_page():
-                        return _Page(browser, selectors)
-
-                    results = [run_check(c, new_page, base_url, Path(project_dir), retries) for c in checks]
+                    results = [run_check(c, lambda: _Page(browser, selectors), base_url, Path(project_dir), retries)
+                               for c in checks]
                 finally:
                     browser.close()
         except QaToolError:
             raise
         except Exception as e:  # noqa: BLE001 - المتصفح نفسه ما اشتغل: خطأ تشغيل، مو نتيجة فحص
             raise QaToolError(f"Playwright ما قدر يشتغل: {type(e).__name__}") from e
-        return QaScan(
-            findings=to_findings(results, Path(project_dir)),
-            flaky=sorted(r.check.name for r in results if r.flaky),
-            versions=versions,
-            checked=sorted(r.check.name for r in results),
-        )
+        return QaScan(to_findings(results, Path(project_dir)), sorted(r.check.name for r in results if r.flaky))
 
 
 class _Page(AbstractContextManager):

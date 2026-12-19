@@ -14,8 +14,7 @@ from backend.developer import CheckRun, CheckStatus, Submission
 from backend.developer.github import GitHubError
 from backend.shared.fix import SandboxError
 
-from .checks import CHECKS, RETRIES, AppServer, Check, PlaywrightRunner, QaScan, QaToolError
-from .checks.classify import APP, LABELS, TEST, UNCLEAR
+from .checks import APP, CHECKS, LABELS, RETRIES, TEST, UNCLEAR, AppServer, Check, PlaywrightRunner, QaScan, QaToolError
 from .fix import copy_project, heal_diff, mutate, replace_value
 from .store import HealRegistry
 
@@ -108,8 +107,7 @@ class QaService:
 
     # --- إصلاح الاختبار المكسور ---
 
-    def _heal(self, work: Path, scan: QaScan, revision: str,
-              overrides: dict[str, str] | None = None) -> tuple[QaScan, tuple[str, ...]]:
+    def _heal(self, work: Path, scan: QaScan, revision: str, overrides: dict[str, str]) -> tuple[QaScan, tuple[str, ...]]:
         """يقترح إصلاح للاختبارات المكسورة ويثبته. ما يغيّر نتيجة الفحص: المشكلة تبقى لين يوافق مراجع QA."""
         mapping: dict[str, str] = {}
         for f in scan.findings:
@@ -131,14 +129,12 @@ class QaService:
         try:
             # The trial runs with the approved overrides too, exactly like the next real scan will.
             # التجربة تشتغل مع الإصلاحات الموافق عليها من قبل، بالضبط مثل الفحص الجاي.
-            reason, after = self._prove_heal(work, scan, {**(overrides or {}), **mapping}, targets, set(mapping.values()))
+            reason, after = self._prove_heal(work, scan, {**overrides, **mapping}, targets, set(mapping.values()))
             if not reason:
                 diff = heal_diff([c.fn for c in self._runner.checks], mapping)
                 reason = "" if diff else "ما لقينا المحدِّد في ملف الفحوصات"
         except QaToolError:
             reason = "تعذّر تشغيل تجربة إصلاح الاختبار"
-        except ValueError as e:
-            reason = str(e)
         change = "، ".join(f"{old} ← {new}" for old, new in mapping.items())
         findings = []
         for f in scan.findings:
@@ -156,7 +152,7 @@ class QaService:
                 notes += (f"إصلاح اختبار مقترح لـ {f.name} ({change}): ثبت إنه يشتغل الحين ويفشل لو انكسر السلوك. "
                           f"بعد الإصلاح: {after[f.name]}. ينتظر موافقة مراجع QA.",)
             findings.append(f.model_copy(update={"raw_report": {**f.raw_report, **update}}))
-        return QaScan(findings, scan.flaky, scan.versions, scan.checked), notes
+        return QaScan(findings, scan.flaky), notes
 
     def _prove_heal(self, work: Path, scan: QaScan, mapping: dict[str, str], targets: list[str],
                     new_selectors: set[str]) -> tuple[str, dict[str, str]]:

@@ -1,9 +1,8 @@
 # اختبارات تصنيف الفشل: خطأ في التطبيق، أو اختبار مكسور، أو غير واضح. بصفحة وهمية بدون متصفح.
-from pathlib import Path
 
 import pytest
 
-from backend.developer import CheckRun, CheckStatus
+from backend.developer import CheckStatus
 from backend.qa import to_check_run
 from backend.qa.checks import APP, TEST, UNCLEAR, Check, MissingElement, QaScan, classify, need, run_check, to_findings
 
@@ -118,6 +117,6 @@ def test_the_classification_does_not_change_the_fingerprint(tmp_path):
 
 def test_the_developer_report_shows_the_classification(tmp_path):
     f = _finding(lambda page, url, d: need(page, CARD, "Paulo Coelho"), tmp_path)
-    run = to_check_run(QaScan(findings=[f], flaky=[], versions={}))
+    run = to_check_run(QaScan(findings=[f], flaky=[]))
     assert run.status is CheckStatus.FAILED
     assert run.details == ("تصنيف search_finds: اختبار مكسور: العنصر تغيّر والمحتوى موجود",)
