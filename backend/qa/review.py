@@ -23,6 +23,9 @@ MAX_REASON = 500
 # A recheck still "running" after this was cut off (the server restarted): a new one may start.
 # إعادة فحص "شغالة" أكثر من كذا انقطعت (السيرفر رجع اشتغل)، فنسمح بوحدة جديدة.
 STALE_RECHECK = timedelta(minutes=15)
+# Repeating a recheck until it passes by luck is not a proof.
+# تكرار إعادة الفحص لين تنجح بالصدفة مو إثبات.
+MAX_RECHECKS = 3
 
 
 class QaReviewError(Exception):
@@ -39,12 +42,17 @@ def _summary(findings: list[Finding]) -> list[dict]:
             for f in findings]
 
 
-def _scan_passed(dev: DeveloperRecord, rec: QaRecord) -> bool:
-    """نتيجة فحص النسخة: إعادة فحص QA المكتملة لو فيه، وإلا فحص مرحلة المطوّر."""
+def _scan_passed(dev: DeveloperRecord, rec: QaRecord, approved: dict[str, str]) -> bool:
+    """نتيجة فحص النسخة: إعادة فحص QA المكتملة لو فيه، وإلا فحص مرحلة المطوّر.
+    إعادة الفحص ما تنحسب لو انلغى أي إصلاح اشتغلت به، لأن نتيجتها كانت مبنية عليه."""
     check = rec.recheck_for(dev.revision)
-    if check is not None and check.status in ("passed", "failed"):
+    if check is not None and check.status in ("passed", "failed") and check.selectors.items() <= approved.items():
         return check.status == "passed"
     return dev.status == "ready_for_qa_review"
+
+
+class QaDataError(QaReviewError):
+    """ملف بيانات QA ما ينقرأ. مو خطأ من المراجع، فيرجع 503."""
 
 
 class QaReview:
@@ -62,6 +70,15 @@ class QaReview:
         rec.repository, rec.pull_request = repository, pull_request
         return self.developer.get(key), rec
 
+    def approved_heals(self) -> dict[str, HealOverride]:
+        try:
+            return self.heals.all()
+        except (OSError, ValueError) as e:
+            raise QaDataError("ملف إصلاحات الاختبارات المعتمدة ما ينقرأ، راجع مسؤول النظام") from e
+
+    def _approved(self) -> dict[str, str]:
+        return {old: o.new for old, o in self.approved_heals().items()}
+
     # --- حالة QA للبوابة ---
 
     def status(self, repository: str, pull_request: int) -> QAStatus:
@@ -71,7 +88,11 @@ class QaReview:
             return QAStatus()
         decision = rec.decision_for(dev.revision)
         rejected = decision is not None and decision.decision == "rejected"
-        passed = _scan_passed(dev, rec) and not rejected
+        try:
+            approved = self._approved()
+        except QaDataError:
+            approved = {}  # ما نقدر نتأكد من الإصلاحات: إعادة الفحص ما تنحسب
+        passed = _scan_passed(dev, rec, approved) and not rejected
         approved = decision is not None and decision.decision == "approved" and passed
         return QAStatus(scanned_commit=dev.revision, passed=passed, approved_commit=dev.revision if approved else "")
 
@@ -98,7 +119,7 @@ class QaReview:
             if rec.decision_for(revision):
                 raise QaReviewError("فيه قرار على هذي النسخة من قبل")
             reason = _clean(reason, MAX_REASON)
-            if decision == "approved" and not _scan_passed(dev, rec):
+            if decision == "approved" and not _scan_passed(dev, rec, self._approved()):
                 raise QaReviewError("ما نقدر نوافق: فحص QA لهذي النسخة ما نجح")
             if decision == "rejected":
                 if dev.status not in SCANNED:
@@ -121,6 +142,7 @@ class QaReview:
                 raise QaReviewError("ما فيه اقتراح إصلاح اختبار مثبت بانتظار قرارك")
             who = _clean(by, 80)
             if decision == "approved":
+                self.approved_heals()  # ملف تالف ما ينكتب فوقه
                 self.heals.add([HealOverride(old=old, new=new, by=who, at=now(), repository=repository,
                                              pull_request=pull_request, commit=revision, diff=heal["diff"])
                                 for old, new in heal["selectors"].items()])
@@ -131,6 +153,7 @@ class QaReview:
 
     def revoke_heal(self, selector: str) -> bool:
         """يلغي إصلاح اختبار موافق عليه. الفحوصات الجاية ترجع تستخدم المحدِّد اللي في الكود."""
+        self.approved_heals()
         return self.heals.remove(selector)
 
     # --- إعادة الفحص بعد اعتماد إصلاح اختبار ---
@@ -148,6 +171,10 @@ class QaReview:
                 raise QaReviewError("فيه قرار على هذي النسخة من قبل")
             if not any(d.revision == revision and d.decision == "approved" for d in rec.heal_decisions):
                 raise QaReviewError("إعادة الفحص تكون بعد اعتماد إصلاح اختبار على هذي النسخة")
+            if not self._approved():
+                raise QaReviewError("ما فيه إصلاح اختبار معتمد ينطبق، انلغى بعد اعتماده")
+            if sum(r.revision == revision for r in rec.rechecks) >= MAX_RECHECKS:
+                raise QaReviewError(f"وصلت حد إعادة الفحص ({MAX_RECHECKS}) لهذي النسخة")
             last = rec.recheck_for(revision)
             if last and last.status == "running" and datetime.now(UTC) - datetime.fromisoformat(last.at) < STALE_RECHECK:
                 raise QaReviewError("إعادة الفحص شغالة، انتظر نتيجتها")
@@ -158,11 +185,15 @@ class QaReview:
 
     def run_recheck(self, repository: str, pull_request: int, revision: str) -> None:
         """يفحص النسخة من جديد بالإصلاحات المعتمدة، ويحفظ النتيجة لو النسخة ما تغيّرت أثناء الفحص."""
+        selectors: dict[str, str] = {}
         try:
+            selectors = self._approved()
             run = self.qa.check_revision(Submission(repository, revision, pull_request), heal=False)
             status = {CheckStatus.PASSED: "passed", CheckStatus.FAILED: "failed"}.get(run.status, "error")
             details, findings = list(run.details), list(run.findings)
-            if self.github.head_sha(repository, pull_request) != revision:
+            if self._approved() != selectors:
+                status, details, findings = "error", ["تغيّرت الإصلاحات المعتمدة أثناء إعادة الفحص"], []
+            elif self.github.head_sha(repository, pull_request) != revision:
                 status, details, findings = "error", ["تغيّر طلب الدمج أثناء إعادة الفحص"], []
         except Exception as e:  # noqa: BLE001 - نسجّل نوع الخطأ فقط (الرسالة قد تحمل أسرار)
             status, details, findings = "error", [f"تعذّرت إعادة الفحص ({type(e).__name__})"], []
@@ -173,7 +204,7 @@ class QaReview:
                 return
             if dev.revision != revision:
                 status, details, findings = "error", ["تغيّرت النسخة أثناء إعادة الفحص"], []
-            check.status, check.details, check.findings = status, details, findings
+            check.status, check.selectors, check.details, check.findings = status, selectors, details, findings
             self.store.save(rec)
 
     def _pending_heals(self, dev: DeveloperRecord, rec: QaRecord) -> list[dict]:

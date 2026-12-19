@@ -1,4 +1,6 @@
 # اختبارات مراجعة QA: الموافقة والرفض على commit محدد، وحالة QA للبوابة، وقرارات إصلاح الاختبارات.
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -10,7 +12,7 @@ from backend.developer import CheckRun, CheckStatus, Submission, problem
 from backend.developer.github import GitHubError
 from backend.developer.store import DeveloperRecord, record_key
 from backend.qa import QaSettings
-from backend.qa.review import STALE_RECHECK, QaReviewError
+from backend.qa.review import MAX_RECHECKS, STALE_RECHECK, QaReviewError
 from backend.security.gate import GateState
 from backend.security.gate.gate import GateInput, check_gate
 from backend.shared.models import QAStatus
@@ -314,3 +316,72 @@ def test_a_recheck_of_an_old_commit_does_not_count_for_the_new_one(app, client):
     recheck(client)
     seed(app, "needs_fix", revision="b7d21f0")
     assert qa_status(client) == QAStatus(scanned_commit="b7d21f0", passed=False)
+
+
+def test_revoking_the_heal_drops_the_recheck_that_used_it(app, client):
+    approved_heal(app, client)
+    recheck(client)
+    assert qa_status(client).passed is True
+    assert client.post("/qa/heals/revoke", json={"selector": CARD}, headers=QA).status_code == 200
+    assert qa_status(client).passed is False and decide(client).status_code == 409
+
+
+def test_a_recheck_needs_the_heal_to_still_be_approved(app, client):
+    approved_heal(app, client)
+    client.post("/qa/heals/revoke", json={"selector": CARD}, headers=QA)
+    r = recheck(client)
+    assert r.status_code == 409 and "انلغى" in r.json()["detail"]
+
+
+def test_heals_that_change_during_the_recheck_make_it_an_error(app, client):
+    approved_heal(app, client)
+
+    class RevokedDuringScan(FakeQa):
+        def check_revision(self, submission, *, heal=True):
+            app.state.qa_review.heals.remove(CARD)
+            return super().check_revision(submission, heal=heal)
+    app.state.qa_review.qa = RevokedDuringScan(CheckRun(CheckStatus.PASSED))
+    recheck(client)
+    assert client.get(URL, headers=QA).json()["recheck"]["status"] == "error"
+
+
+def test_rechecks_are_limited_per_revision(app, client):
+    approved_heal(app, client, CheckRun(CheckStatus.FAILED))
+    for _ in range(MAX_RECHECKS):
+        assert recheck(client).status_code == 202
+    r = recheck(client)
+    assert r.status_code == 409 and "حد إعادة الفحص" in r.json()["detail"]
+
+
+def test_a_damaged_heals_file_is_a_clear_server_error_and_never_counts_a_recheck(app, client):
+    approved_heal(app, client)
+    recheck(client)
+    app.state.qa_review.heals.path.write_text("{not json", encoding="utf-8")
+    assert client.get("/qa/heals", headers=QA).status_code == 503
+    assert client.post("/qa/heals/revoke", json={"selector": CARD}, headers=QA).status_code == 503
+    assert decide(client).status_code == 503
+    assert qa_status(client).passed is False  # الحالة تنقرأ، بس إعادة الفحص ما تنحسب
+    assert client.get(URL, headers=QA).status_code == 200
+
+
+def test_two_reviewers_deciding_at_the_same_moment_record_one_decision(app):
+    seed(app)
+    review = app.state.qa_review
+    slow = FakeGitHub()
+    slow.head_sha = lambda repo, pr: (time.sleep(0.05), REV)[1]  # يوسّع نافذة السباق
+    review.github = slow
+    results = []
+
+    def attempt(decision, reason):
+        try:
+            review.decide(REPO, PR, REV, decision, "sara", reason)
+            results.append("ok")
+        except QaReviewError:
+            results.append("refused")
+    threads = [threading.Thread(target=attempt, args=a) for a in [("approved", ""), ("rejected", "سبب")] * 3]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(results) == ["ok"] + ["refused"] * 5
+    assert len(review.store.get(record_key(REPO, PR)).decisions) == 1

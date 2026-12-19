@@ -48,6 +48,7 @@ class Recheck(BaseModel):
     by: str
     revision: str
     status: Literal["running", "passed", "failed", "error"] = "running"
+    selectors: dict[str, str] = Field(default_factory=dict)  # الإصلاحات المعتمدة اللي انفحص بها
     details: list[str] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
 

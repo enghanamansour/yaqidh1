@@ -11,7 +11,7 @@ from backend.developer.github import GitHubError, check_repo
 from backend.shared.auth import Principal, require_role
 from backend.shared.models import QAStatus
 
-from .review import QaReview, QaReviewError
+from .review import QaDataError, QaReview, QaReviewError
 
 router = APIRouter(prefix="/qa", tags=["qa"])
 
@@ -31,6 +31,10 @@ def _repo(owner: str, name: str) -> str:
         return check_repo(f"{owner}/{name}")
     except GitHubError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+
+
+def _refused(e: QaReviewError) -> HTTPException:
+    return HTTPException(status_code=503 if isinstance(e, QaDataError) else 409, detail=str(e))
 
 
 def _pr(pull_request: int) -> int:
@@ -76,7 +80,7 @@ def decide(owner: str, name: str, pull_request: int, body: DecisionRequest, revi
     try:
         return review.decide(_repo(owner, name), _pr(pull_request), body.revision, body.decision, who.name, body.reason)
     except QaReviewError as e:
-        raise HTTPException(status_code=409, detail=str(e)) from e
+        raise _refused(e) from e
 
 
 @router.post("/reports/{owner}/{name}/{pull_request}/heals/decision")
@@ -86,7 +90,7 @@ def decide_heal(owner: str, name: str, pull_request: int, body: HealDecisionRequ
         return review.decide_heal(_repo(owner, name), _pr(pull_request), body.revision, body.fingerprint,
                                   body.decision, who.name)
     except QaReviewError as e:
-        raise HTTPException(status_code=409, detail=str(e)) from e
+        raise _refused(e) from e
 
 
 @router.post("/reports/{owner}/{name}/{pull_request}/recheck", status_code=202)
@@ -96,7 +100,7 @@ def recheck(owner: str, name: str, pull_request: int, body: RecheckRequest, back
     try:
         check = review.start_recheck(repository, pr, body.revision, who.name)
     except QaReviewError as e:
-        raise HTTPException(status_code=409, detail=str(e)) from e
+        raise _refused(e) from e
     background.add_task(review.run_recheck, repository, pr, body.revision)  # الفحص طويل: نرد أول
     return check.model_dump()
 
@@ -104,11 +108,18 @@ def recheck(owner: str, name: str, pull_request: int, body: RecheckRequest, back
 @router.get("/heals", dependencies=[Readers])
 def heals(review: Review) -> dict:
     """إصلاحات الاختبارات الموافق عليها، ومع كل واحد الـ diff اللي يثبّته في الكود."""
-    return {old: o.model_dump() for old, o in review.heals.all().items()}
+    try:
+        return {old: o.model_dump() for old, o in review.approved_heals().items()}
+    except QaReviewError as e:
+        raise _refused(e) from e
 
 
 @router.post("/heals/revoke")
 def revoke(body: RevokeRequest, review: Review, _: Reviewer) -> dict:
-    if not review.revoke_heal(body.selector):
+    try:
+        revoked = review.revoke_heal(body.selector)
+    except QaReviewError as e:
+        raise _refused(e) from e
+    if not revoked:
         raise HTTPException(status_code=404, detail="ما فيه إصلاح اختبار بهذا المحدِّد")
     return {"revoked": body.selector}
