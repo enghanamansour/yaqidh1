@@ -225,6 +225,7 @@ class QaReview:
             seen.add(key)
             out.append({"fingerprint": f.fingerprint, "name": f.name, "selectors": dict(selectors),
                         "diff": heal.get("diff", ""), "after": heal.get("after", ""),
+                        "chosen_by": heal.get("chosen_by", "rules"),
                         "checks": sorted(g.name for g in dev.findings
                                          if (g.raw_report.get("heal") or {}).get("selectors") == selectors)})
         return out

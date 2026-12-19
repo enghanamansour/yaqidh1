@@ -13,9 +13,11 @@ from pathlib import Path
 from backend.developer import CheckRun, CheckStatus, Submission
 from backend.developer.github import GitHubError
 from backend.shared.fix import SandboxError
+from backend.shared.models import Finding
 
 from .checks import APP, CHECKS, LABELS, RETRIES, TEST, UNCLEAR, AppServer, Check, PlaywrightRunner, QaScan, QaToolError
 from .fix import copy_project, heal_diff, mutate, replace_value
+from .fix.choose import Choose
 from .store import HealRegistry
 
 # fetch_source(repo, sha, dest): نفس دالة GitHub حقت مرحلة المطوّر (GitHub.fetch_source).
@@ -51,10 +53,11 @@ class QaService:
     def __init__(self, fetch_source: FetchSource, *, app_module: str, checks: Sequence[Check] = CHECKS,
                  retries: int = RETRIES, startup_timeout: float = 30,
                  server: Callable[..., AppServer] = AppServer, runner: Callable[..., PlaywrightRunner] = PlaywrightRunner,
-                 heals: HealRegistry | None = None):
+                 heals: HealRegistry | None = None, choose: Choose | None = None):
         self.fetch_source, self.app_module = fetch_source, app_module
         self.retries, self.startup_timeout = retries, startup_timeout
         self.heals = heals  # إصلاحات الاختبارات اللي وافق عليها مراجع QA: تنطبق على كل فحص
+        self.choose = choose  # النموذج يختار بين أكثر من بديل. None = القواعد بس (الافتراضي)
         self._server = server
         self._runner = runner(checks)  # يتحقق من الفحوصات مرة وحدة: ما تكون فاضية ولا مكررة
 
@@ -112,16 +115,20 @@ class QaService:
     def _heal(self, work: Path, scan: QaScan, revision: str, overrides: dict[str, str]) -> tuple[QaScan, tuple[str, ...]]:
         """يقترح إصلاح للاختبارات المكسورة ويثبته. ما يغيّر نتيجة الفحص: المشكلة تبقى لين يوافق مراجع QA."""
         mapping: dict[str, str] = {}
+        chosen_by = "rules"
         for f in scan.findings:
             r = f.raw_report
-            if r.get("kind") == TEST and len(r.get("candidates") or []) == 1:
-                new = replace_value(r.get("selector", ""), r["candidates"][0])
-                if new and mapping.setdefault(r["selector"], new) != new:
-                    return scan, ("ما اقترحنا إصلاح اختبار: نفس العنصر له اسمين بديلين",)
+            value = self._pick(f) if r.get("kind") == TEST else None
+            if value is None:
+                continue
+            if len(r["candidates"]) > 1:
+                chosen_by = "llm"
+            new = replace_value(r.get("selector", ""), value)
+            if new and mapping.setdefault(r["selector"], new) != new:
+                return scan, ("ما اقترحنا إصلاح اختبار: نفس العنصر له اسمين بديلين",)
         targets = sorted(f.name for f in scan.findings if f.raw_report.get("selector") in mapping
                          and f.raw_report.get("kind") == TEST)
-        notes = tuple(f"ما اقترحنا إصلاح اختبار لـ {f.name}: " + ("أكثر من عنصر بديل، ما نخمّن"
-                      if len(f.raw_report.get("candidates") or []) > 1 else "ما لقينا العنصر باسم جديد")
+        notes = tuple(f"ما اقترحنا إصلاح اختبار لـ {f.name}: " + self._unhealed(f)
                       for f in scan.findings if f.raw_report.get("kind") == TEST and f.name not in targets)
         if not targets:
             return scan, notes
@@ -150,11 +157,30 @@ class QaService:
                 # after: what the healed check says about the app now. It may reveal an app defect the broken test hid.
                 # after: نتيجة الفحص بعد الإصلاح. ممكن يكشف خطأ في التطبيق كان الاختبار المكسور مخبّيه.
                 update = {"heal": {"selectors": mapping, "diff": diff, "commit": revision, "proven": True,
-                                   "after": after[f.name]}}
+                                   "after": after[f.name], "chosen_by": chosen_by}}
                 notes += (f"إصلاح اختبار مقترح لـ {f.name} ({change}): ثبت إنه يشتغل الحين ويفشل لو انكسر السلوك. "
                           f"بعد الإصلاح: {after[f.name]}. ينتظر موافقة مراجع QA.",)
             findings.append(f.model_copy(update={"raw_report": {**f.raw_report, **update}}))
         return QaScan(findings, scan.flaky), notes
+
+    def _pick(self, f: Finding) -> str | None:
+        """البديل الوحيد، أو اختيار النموذج لو فيه أكثر من واحد والنموذج مفعّل. غير كذا ما نخمّن."""
+        r = f.raw_report
+        found = r.get("candidates") or []
+        if len(found) == 1:
+            return found[0]
+        if len(found) < 2 or self.choose is None:
+            return None
+        try:
+            return self.choose(r.get("expected", ""), r.get("selector", ""), r.get("content", ""), found)
+        except Exception:  # noqa: BLE001 - النموذج ما رد أو رد غلط: نرجع للقواعد، ما نوقف الفحص
+            return None
+
+    def _unhealed(self, f: Finding) -> str:
+        found = f.raw_report.get("candidates") or []
+        if len(found) < 2:
+            return "ما لقينا العنصر باسم جديد"
+        return "النموذج ما اختار بديل صالح" if self.choose else "أكثر من عنصر بديل، ما نخمّن"
 
     def _prove_heal(self, work: Path, scan: QaScan, mapping: dict[str, str], targets: list[str],
                     new_selectors: set[str]) -> tuple[str, dict[str, str]]:

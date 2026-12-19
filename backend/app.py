@@ -16,6 +16,7 @@ from backend.developer.service import DeveloperService
 from backend.developer.store import DeveloperStore
 from backend.qa import QaService, QaSettings, load_qa_settings
 from backend.qa import routes as qa_routes
+from backend.qa.fix.choose import chooser
 from backend.qa.review import QaReview
 from backend.qa.store import HealRegistry, QaStore
 from backend.security import routes as security_routes
@@ -57,7 +58,7 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
     qa = None
     if qa_settings.app_module:
         qa = QaService(github.fetch_source, app_module=qa_settings.app_module, startup_timeout=qa_settings.startup_timeout,
-                       heals=heals)
+                       heals=heals, choose=chooser(qa_settings))
     # Future provider hook: pass GeneratedFixProposer(generate) as fixer after configuring isolated QA.
     # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
     app.state.developer_service = DeveloperService(

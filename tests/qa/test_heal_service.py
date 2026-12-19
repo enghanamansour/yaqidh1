@@ -1,6 +1,8 @@
 # اختبارات إصلاح الاختبار داخل خدمة الجودة: الإثبات المزدوج، ومتى نرفض الاقتراح، وإنه ما يغيّر نتيجة الفحص.
 from pathlib import Path
 
+import pytest
+
 from backend.developer import CheckStatus, Submission
 from backend.qa import QaService
 from backend.qa.checks import APP, TEST, Check, CheckResult, QaScan, QaToolError, need, to_findings
@@ -182,3 +184,37 @@ def test_the_qa_recheck_confirms_approved_heals_without_proposing_new_ones():
     run = qa(r).check_revision(SUB, heal=False)
     assert run.status is CheckStatus.FAILED and len(r.calls) == 1
     assert "heal" not in search_finding(run).raw_report
+
+
+def test_with_the_model_on_two_candidates_get_a_proven_heal_marked_as_chosen_by_the_model():
+    r = runner(candidates=("book-tile", "book-item"))
+    asked = []
+    service = qa(r)
+    service.choose = lambda req, sel, content, found: asked.append(found) or "book-item"
+    heal = search_finding(service.check_revision(SUB)).raw_report["heal"]
+    assert asked == [["book-tile", "book-item"]]
+    assert heal["proven"] and heal["selectors"] == {CARD: NEW} and heal["chosen_by"] == "llm"
+
+
+def test_a_wrong_choice_by_the_model_fails_the_double_proof():
+    r = runner(candidates=("book-tile", "book-item"))
+    service = qa(r)
+    service.choose = lambda *a: "book-tile"
+    f = search_finding(service.check_revision(SUB))
+    assert "heal" not in f.raw_report and f.raw_report["heal_note"]
+
+
+@pytest.mark.parametrize("choose", [lambda *a: None, lambda *a: (_ for _ in ()).throw(TimeoutError())])
+def test_no_answer_from_the_model_means_no_heal_and_the_scan_goes_on(choose):
+    r = runner(candidates=("book-tile", "book-item"))
+    service = qa(r)
+    service.choose = choose
+    run = service.check_revision(SUB)
+    assert run.status is CheckStatus.FAILED and len(r.calls) == 1
+    assert any("النموذج ما اختار بديل صالح" in d for d in run.details)
+
+
+def test_a_single_candidate_never_asks_the_model():
+    service = qa(runner())
+    service.choose = lambda *a: pytest.fail("ما نسأل النموذج لما البديل واحد")
+    assert search_finding(service.check_revision(SUB)).raw_report["heal"]["chosen_by"] == "rules"
