@@ -1,1 +1,62 @@
-# زر التشغيل: يشغّل الـ API ويجمع مسارات المراحل الثلاث.
+# زر التشغيل: يشغّل الـ API ويجمع مسارات المراحل.
+# تشغيل:  python -m backend.app   (يشغّل اللوحة والـAPI على http://127.0.0.1:8766)
+# أو:  uvicorn backend.app:create_app --factory   (يقرأ الإعدادات من .env)
+# مسارات QA تنضاف هنا بنفس الطريقة (app.include_router) لما تجهز.
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI
+
+from backend import web
+from backend.developer import api as developer_api
+from backend.developer.fix import DEFAULT_RULES, RuleBasedFixProposer
+from backend.developer.github import GitHubApi, NoGitHub
+from backend.developer.service import DeveloperService
+from backend.developer.store import DeveloperStore
+from backend.security import routes as security_routes
+from backend.security.fix import CodeProposer, openai_compatible
+from backend.security.policy import load_policy
+from backend.security.scanners import SemgrepTool, TrivyTool
+from backend.security.service import SecurityService
+from backend.security.store import SecurityStore
+from backend.shared.auth import Authenticator, demo_session, parse_users
+from backend.shared.fix import Sandbox
+from backend.shared.settings import Settings, load_settings
+
+
+def create_app(settings: Settings | None = None, data_dir: Path | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    data = Path(data_dir or settings.data_dir)
+    app = FastAPI(title="يقظ")
+    rules = Path(settings.semgrep_rules_dir or "config/semgrep-rules")
+    complete = None
+    if settings.llm_api_key and settings.llm_model:
+        complete = openai_compatible(settings.llm_base_url, settings.llm_api_key, settings.llm_model)
+
+    app.state.settings = settings
+    demo_session.configure(data / "sessions.db")  # جلسات اللوحة في ملف، مو في الذاكرة
+    # الدور يُعرف من التوكن في السيرفر. هذا مكان مؤقت للدخول حتى تجهز مرحلة المطوّر (shared/auth).
+    app.state.auth = Authenticator(parse_users(settings.users), settings.api_token)
+    app.state.security_service = SecurityService(
+        SecurityStore(data / "security"), load_policy(Path(settings.policy_path)),
+        trivy=TrivyTool(), semgrep=SemgrepTool(rules), sandbox=Sandbox(settings.sandbox_image), rules_dir=rules,
+        code_proposer=CodeProposer(complete) if complete else None, max_attempts=settings.max_fix_attempts)
+    # مرحلة المطوّر: فحص الجودة (qa) توصله صاحبة مرحلة QA: app.state.developer_service.qa = ...
+    # QA supplies check_revision and check_isolated_patch. Match its check IDs in DEFAULT_RULES.
+    # يربط مسؤول الجودة فحص النسخة وفحص التعديل المعزول وتُطابق معرّفات الفحوص بالقواعد.
+    github = GitHubApi(settings.github_token, settings.github_api_url) if settings.github_token else NoGitHub()
+    # Future provider hook: pass GeneratedFixProposer(generate) as fixer after configuring isolated QA.
+    # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
+    app.state.developer_service = DeveloperService(
+        DeveloperStore(data / "developer"), github, qa=None, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url)
+    app.include_router(security_routes.router)
+    app.include_router(developer_api.router)
+    app.include_router(web.router)  # آخر شي، لأن مساره /{name} يلتقط أي رابط من مقطع واحد
+    return app
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(create_app(), host="127.0.0.1", port=8766)

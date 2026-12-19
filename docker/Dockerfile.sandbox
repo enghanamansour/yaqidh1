@@ -1,0 +1,20 @@
+# صورة النسخة المعزولة: Python وSemgrep وTrivy (ومعها قاعدة ثغرات Trivy جاهزة) واختبارات pytest.
+# نبنيها مرة وحدة:  docker build -f docker/Dockerfile.sandbox -t yaqidh-sandbox .
+# وقت التشغيل ما فيها إنترنت، فقاعدة Trivy لازم تنزل هنا وقت البناء. (جدّدوا الصورة بين فترة وفترة.)
+FROM python:3.12-slim
+
+# نسخ الأدوات مثبّتة، ولازم تطابق النسخ اللي تفحص قبل الإصلاح، عشان المقارنة تكون عادلة.
+ARG TRIVY_VERSION=v0.76.2
+ARG SEMGREP_VERSION=1.184.0
+
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10 HOME=/tmp TRIVY_CACHE_DIR=/opt/trivy-cache
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git \
+    && curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin "$TRIVY_VERSION" \
+    && trivy fs --download-db-only --quiet \
+    && chmod -R a+rX /opt/trivy-cache \
+    && apt-get purge -y curl && rm -rf /var/lib/apt/lists/*
+
+RUN pip install "semgrep==$SEMGREP_VERSION" pytest
+
+WORKDIR /work
