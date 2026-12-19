@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.developer.github import GitHubError, check_repo
@@ -51,6 +51,10 @@ class HealDecisionRequest(BaseModel):
     decision: Literal["approved", "rejected"]
 
 
+class RecheckRequest(BaseModel):
+    revision: str = Field(min_length=7, max_length=64)
+
+
 class RevokeRequest(BaseModel):
     selector: str = Field(min_length=1, max_length=200)
 
@@ -83,6 +87,18 @@ def decide_heal(owner: str, name: str, pull_request: int, body: HealDecisionRequ
                                   body.decision, who.name)
     except QaReviewError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
+
+
+@router.post("/reports/{owner}/{name}/{pull_request}/recheck", status_code=202)
+def recheck(owner: str, name: str, pull_request: int, body: RecheckRequest, background: BackgroundTasks,
+            review: Review, who: Reviewer) -> dict:
+    repository, pr = _repo(owner, name), _pr(pull_request)
+    try:
+        check = review.start_recheck(repository, pr, body.revision, who.name)
+    except QaReviewError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    background.add_task(review.run_recheck, repository, pr, body.revision)  # الفحص طويل: نرد أول
+    return check.model_dump()
 
 
 @router.get("/heals", dependencies=[Readers])

@@ -8,6 +8,7 @@ import pytest
 
 from backend.developer import CheckStatus, Submission
 from backend.qa import QaService
+from backend.qa.store import HealOverride, HealRegistry
 
 ROOT = Path(__file__).resolve().parents[2]
 SUB = Submission("demo/maktabati", "a4c91e8", 7)
@@ -93,3 +94,16 @@ def test_real_isolated_trial_sees_the_patched_code(qa):
     run = qa.check_isolated_patch(SUB, diff)
     assert run.status is CheckStatus.FAILED  # باقي خللين ما انصلحوا
     assert {f.name for f in run.findings} == PLANTED - {"errors_do_not_leak_internals"}
+
+
+def test_real_recheck_with_the_approved_heal_sees_only_the_app_defects(tmp_path):
+    # After the reviewer approves the heal, the renamed card no longer breaks any check: only the planted defects stay.
+    # بعد ما يعتمد المراجع الإصلاح، تغيير اسم البطاقة ما يكسر أي فحص، ويبقى الخلل المزروع بس.
+    heals = HealRegistry(tmp_path / "heals.json")
+    heals.add([HealOverride(old="[data-testid=book-card]", new="[data-testid=book-item]", by="sara", at="t",
+                            repository=SUB.repository, pull_request=SUB.pull_request, commit=SUB.revision, diff="")])
+    change = ("demo_app/templates/_card.html", 'data-testid="book-card"', 'data-testid="book-item"')
+    qa = QaService(lambda r, s, d: fetch(r, s, d, change), app_module="demo_app.app", heals=heals)
+    run = qa.check_revision(SUB, heal=False)
+    assert {f.name for f in run.findings} == PLANTED
+    assert {f.raw_report["kind"] for f in run.findings} == {"app"}

@@ -175,3 +175,10 @@ def test_an_isolated_fix_trial_never_tries_to_heal_tests():
     service = qa(r)
     service.check_isolated_patch(SUB, "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
     assert all(c["selectors"] is None for c in r.calls)
+
+
+def test_the_qa_recheck_confirms_approved_heals_without_proposing_new_ones():
+    r = runner()
+    run = qa(r).check_revision(SUB, heal=False)
+    assert run.status is CheckStatus.FAILED and len(r.calls) == 1
+    assert "heal" not in search_finding(run).raw_report

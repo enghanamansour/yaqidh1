@@ -1,14 +1,16 @@
 # اختبارات مراجعة QA: الموافقة والرفض على commit محدد، وحالة QA للبوابة، وقرارات إصلاح الاختبارات.
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import create_app
-from backend.developer import problem
+from backend.developer import CheckRun, CheckStatus, Submission, problem
 from backend.developer.github import GitHubError
 from backend.developer.store import DeveloperRecord, record_key
 from backend.qa import QaSettings
+from backend.qa.review import STALE_RECHECK, QaReviewError
 from backend.security.gate import GateState
 from backend.security.gate.gate import GateInput, check_gate
 from backend.shared.models import QAStatus
@@ -204,3 +206,111 @@ def test_only_a_qa_reviewer_approves_a_heal_and_it_can_be_revoked(app, client):
 def test_bad_repository_names_are_refused(client):
     assert client.get("/qa/status/../x/7", headers=DEV).status_code in (400, 404)
     assert client.get("/qa/status/a/b/0", headers=DEV).status_code == 400
+
+
+# --- إعادة الفحص بعد اعتماد إصلاح اختبار ---
+
+class FakeQa:
+    """بدل خدمة الفحص: يرجّع نتيجة جاهزة، أو يرمي الخطأ."""
+
+    def __init__(self, result):
+        self.result, self.calls = result, []
+
+    def check_revision(self, submission, *, heal=True):
+        self.calls.append((submission, heal))
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+def approved_heal(app, client, result=CheckRun(CheckStatus.PASSED)):
+    f = healed_finding("search_finds")
+    seed(app, "needs_fix", findings=[f])
+    app.state.qa_review.qa = FakeQa(result)
+    assert heal_decision(client, f.fingerprint).status_code == 200
+
+
+def recheck(client, revision=REV, headers=QA):
+    return client.post(f"{URL}/recheck", json={"revision": revision}, headers=headers)
+
+
+def test_a_passing_recheck_after_an_approved_heal_lets_the_reviewer_approve(app, client):
+    approved_heal(app, client)
+    assert qa_status(client).passed is False
+    r = recheck(client)
+    assert r.status_code == 202 and r.json()["status"] == "running"
+    assert app.state.qa_review.qa.calls == [(Submission(REPO, REV, PR), False)]
+    assert client.get(URL, headers=QA).json()["recheck"]["status"] == "passed"
+    assert qa_status(client) == QAStatus(scanned_commit=REV, passed=True)
+    assert decide(client).status_code == 200
+    assert gate(qa_status(client)).state is GateState.SCANNING  # QA خلص، دور الأمن
+
+
+def test_a_failing_recheck_keeps_qa_failed_and_shows_what_still_fails(app, client):
+    left = problem("ما تحقق المتطلب: الجلسة", check_id="session_expires_after_inactivity")
+    approved_heal(app, client, CheckRun(CheckStatus.FAILED, findings=(left,)))
+    recheck(client)
+    body = client.get(URL, headers=QA).json()
+    assert body["recheck"]["status"] == "failed"
+    assert [f["name"] for f in body["recheck"]["findings"]] == ["session_expires_after_inactivity"]
+    assert qa_status(client).passed is False and decide(client).status_code == 409
+
+
+@pytest.mark.parametrize("result", [CheckRun(CheckStatus.ERROR, details=("التطبيق ما اشتغل",)), RuntimeError("boom")])
+def test_a_recheck_that_cannot_run_changes_nothing(app, client, result):
+    approved_heal(app, client, result)
+    recheck(client)
+    assert client.get(URL, headers=QA).json()["recheck"]["status"] == "error"
+    assert qa_status(client).passed is False
+
+
+def test_a_recheck_whose_pr_moved_meanwhile_is_not_counted(app, client):
+    approved_heal(app, client)
+
+    class MovesDuringScan(FakeQa):
+        def check_revision(self, submission, *, heal=True):
+            app.state.qa_review.github.head = "b7d21f0"
+            return super().check_revision(submission, heal=heal)
+    app.state.qa_review.qa = MovesDuringScan(CheckRun(CheckStatus.PASSED))
+    recheck(client)
+    assert client.get(URL, headers=QA).json()["recheck"]["status"] == "error"
+    assert qa_status(client).passed is False
+
+
+def test_a_recheck_needs_an_approved_heal_on_this_revision(app, client):
+    seed(app, "needs_fix", findings=[healed_finding("search_finds")])
+    app.state.qa_review.qa = FakeQa(CheckRun(CheckStatus.PASSED))
+    r = recheck(client)
+    assert r.status_code == 409 and "اعتماد إصلاح اختبار" in r.json()["detail"]
+
+
+def test_a_recheck_needs_qa_to_be_connected(app, client):
+    approved_heal(app, client)
+    app.state.qa_review.qa = None
+    assert recheck(client).status_code == 409
+
+
+def test_only_a_qa_reviewer_starts_a_recheck_on_the_current_revision(app, client):
+    approved_heal(app, client)
+    assert recheck(client, headers=DEV).status_code == 403
+    assert recheck(client, revision="0000000").status_code == 409
+    assert app.state.qa_review.qa.calls == []
+
+
+def test_one_running_recheck_at_a_time_unless_it_was_cut_off(app, client):
+    approved_heal(app, client)
+    review = app.state.qa_review
+    review.start_recheck(REPO, PR, REV, "sara")
+    with pytest.raises(QaReviewError, match="شغالة"):
+        review.start_recheck(REPO, PR, REV, "sara")
+    rec = review.store.get(record_key(REPO, PR))
+    rec.rechecks[-1].at = (datetime.now(UTC) - STALE_RECHECK - timedelta(minutes=1)).isoformat(timespec="seconds")
+    review.store.save(rec)
+    assert review.start_recheck(REPO, PR, REV, "sara").status == "running"
+
+
+def test_a_recheck_of_an_old_commit_does_not_count_for_the_new_one(app, client):
+    approved_heal(app, client)
+    recheck(client)
+    seed(app, "needs_fix", revision="b7d21f0")
+    assert qa_status(client) == QAStatus(scanned_commit="b7d21f0", passed=False)

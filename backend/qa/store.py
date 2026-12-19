@@ -12,6 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
+from backend.shared.models import Finding
 from backend.shared.store import RecordStore
 
 
@@ -40,16 +41,32 @@ class HealDecision(BaseModel):
     selectors: dict[str, str] = Field(default_factory=dict)
 
 
+class Recheck(BaseModel):
+    """إعادة فحص نفس النسخة بعد اعتماد إصلاح اختبار. لما تخلص، نتيجتها تحل محل فحص مرحلة المطوّر لهذي النسخة."""
+
+    at: str
+    by: str
+    revision: str
+    status: Literal["running", "passed", "failed", "error"] = "running"
+    details: list[str] = Field(default_factory=list)
+    findings: list[Finding] = Field(default_factory=list)
+
+
 class QaRecord(BaseModel):
     release_id: str  # نفس مفتاح سجل مرحلة المطوّر (record_key)
     repository: str = ""
     pull_request: int = 0
     decisions: list[Decision] = Field(default_factory=list)
     heal_decisions: list[HealDecision] = Field(default_factory=list)
+    rechecks: list[Recheck] = Field(default_factory=list)
 
     def decision_for(self, revision: str) -> Decision | None:
         """آخر قرار على هذي النسخة بالذات. قرار نسخة قديمة ما ينحسب."""
         found = [d for d in self.decisions if d.revision == revision]
+        return found[-1] if found else None
+
+    def recheck_for(self, revision: str) -> Recheck | None:
+        found = [r for r in self.rechecks if r.revision == revision]
         return found[-1] if found else None
 
 

@@ -60,8 +60,10 @@ class QaService:
 
     # Run the QA checks against the submitted revision.
     # فحص النسخة كما رفعها المطوّر: الفحص الفاشل ينعاد، والمتذبذب ينسجل بس.
-    def check_revision(self, submission: Submission) -> CheckRun:
-        return self._check(submission, "", self.retries, heal=True)
+    # heal=False for the QA recheck: it only confirms the approved heals, no new proposals.
+    # إعادة فحص QA تمرر heal=False: تتأكد من الإصلاحات المعتمدة بس، وما تقترح جديد.
+    def check_revision(self, submission: Submission, *, heal: bool = True) -> CheckRun:
+        return self._check(submission, "", self.retries, heal=heal)
 
     # Verify a draft patch on a disposable copy. No retries: a fix that passes only by luck is not proven.
     # تجربة الإصلاح: بدون إعادة، لازم كل الفحوصات تنجح من أول محاولة عشان ينحسب الإصلاح ناجح.

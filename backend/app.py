@@ -63,7 +63,8 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
     app.state.developer_service = DeveloperService(
         DeveloperStore(data / "developer"), github, qa=qa, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url)
     # مراجعة QA البشرية وحالة QA للبوابة. تشتغل حتى لو الفحص غير موصول (تقرأ السجلات بس).
-    app.state.qa_review = QaReview(QaStore(data / "qa" / "records"), app.state.developer_service.store, github, heals)
+    app.state.qa_review = QaReview(QaStore(data / "qa" / "records"), app.state.developer_service.store, github, heals,
+                                   qa=qa)
     app.include_router(security_routes.router)
     app.include_router(developer_api.router)
     app.include_router(qa_routes.router)
