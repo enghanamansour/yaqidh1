@@ -32,6 +32,10 @@ class QaReviewError(Exception):
     """طلب غير صالح في الحالة الحالية. يتحول لرد واضح للمراجع."""
 
 
+class QaDataError(QaReviewError):
+    """ملف بيانات QA ما ينقرأ. مو خطأ من المراجع، فيرجع 503."""
+
+
 def _clean(text: str, limit: int) -> str:
     return re.sub(r"[\r\n]+", " ", text or "").strip()[:limit]
 
@@ -49,10 +53,6 @@ def _scan_passed(dev: DeveloperRecord, rec: QaRecord, approved: dict[str, str]) 
     if check is not None and check.status in ("passed", "failed") and check.selectors.items() <= approved.items():
         return check.status == "passed"
     return dev.status == "ready_for_qa_review"
-
-
-class QaDataError(QaReviewError):
-    """ملف بيانات QA ما ينقرأ. مو خطأ من المراجع، فيرجع 503."""
 
 
 class QaReview:
