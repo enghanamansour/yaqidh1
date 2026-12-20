@@ -269,7 +269,7 @@ function dashboard() {
   const kinds = tally(findingsAll, kindOf).slice(0, 5), files = tally(findingsAll, f => f.file).slice(0, 5);
   const kpi = (label, n, tone, tab) => `<button type="button" class="dv-kpi ${n ? tone : ""}" data-act="tab" data-id="${tab}" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></button>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
-  return `<div class="dv-kpis">${kpi("جاهزة للموافقة", awaiting, "good", "awaiting")}${kpi("موقوفة بثغرات", stopped, "bad", "open")}${kpi("إصلاحات تنتظر المطوّر", fixWait, "wait", "open")}${kpi("فحص غير مكتمل", incomplete, "wait", "open")}</div><!--split-->
+  return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
     ${card("الثغرات في كل طلب", "اضغط على الطلب لفتحه", stacked(perReq) + `<div class="dv-legend"><span><i class="bad"></i>موقِفة</span><span><i class="good"></i>تمر</span></div>`, "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
@@ -290,7 +290,7 @@ function overview() {
     const [tone, text] = g === "closed" ? [r.approved ? "good" : "bad", r.approved ? "تمت الموافقة عليه" : "تم رفضه"]
       : r.tools_not_run.length ? ["wait", "الفحص غير مكتمل: " + r.tools_not_run.map(safe).join("، ") + " لم تعمل"]
       : n ? ["bad", "موقوف: " + vuln(n, "خطيرة")]
-      : ["good", "جاهز للموافقة"];
+      : ["good", "جاهز للاعتماد"];
     const order = g === "closed" ? 3 : n ? 0 : r.tools_not_run.length ? 1 : 2;
     const top = (rec?.findings || []).filter(f => (rec.decision?.blocking || []).includes(f.fingerprint)).map(f => safe(f.name));
     const names = top.length ? top.slice(0, 3).map(n => `<span>${n}</span>`).join("") + (top.length > 3 ? `<span class="muted">+${top.length - 3} أخرى</span>` : "") : "";

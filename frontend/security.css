@@ -180,3 +180,5 @@
 .dv-kpi.bad{background:color-mix(in srgb,var(--bad) 7%,var(--card,#fff))!important}
 .dv-kpi.wait{background:color-mix(in srgb,#c08a2b 9%,var(--card,#fff))!important}
 .dv-kpi:hover{transform:translateY(-2px)}
+
+.sx-sec-first{margin:4px 0 12px}
