@@ -78,15 +78,13 @@ function verdict() {
     : rec.rejected_commit === rec.commit ? ["bad", "تم رفض هذا الـcommit", safe(rec.reject_reason)]
     : rec.decision?.result === "fail" ? ["bad", "يوجد " + vuln(blocking) + " توقف الإطلاق", fixWaiting ? "يوجد إصلاح مقترح بانتظار قرار المطوّر" : ""]
     : ["wait", "بانتظار موافقتك", "لا توجد ثغرات موقِفة"];
-  const stoppers = rec.findings.filter(f => (rec.decision?.blocking || []).includes(f.fingerprint));
   const headline = rec.tools_not_run.length ? "لا يمكن الموافقة الآن: الفحص غير مكتمل"
     : done ? stateText
     : blocking ? `لا يمكن الموافقة الآن: يوجد ${vuln(blocking, "خطيرة")}`
     : rec.scanned_commit ? "يمكن الموافقة: لا توجد ثغرات موقِفة" : stateText;
-  const list = !done && stoppers.length ? `<ul class="sx-list sx-stop">${stoppers.map(f => `<li><b>${safe(f.name)}</b> · <span class="muted">${safe(f.file)}${f.line ? ":" + f.line : ""}</span></li>`).join("")}</ul>` : "";
   const err = st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
   return `<section class="qa-card qa-verdict qa-solo ${stateTone}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
-    <div class="sx-why"><h2 class="sx-headline ${stateTone}">${headline}</h2>${why && !done ? `<small class="muted">${why}</small>` : ""}${list}</div>${ring}
+    <div class="sx-why"><h2 class="sx-headline ${stateTone}">${headline}</h2>${why && !done ? `<small class="muted">${why}</small>` : ""}</div>${ring}
     <small class="ring-cap">الثغرات التي لا توقف الإطلاق من الإجمالي</small>
     <div class="sx-gate"><small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small></div>${err}</section>`;
 }

@@ -17,7 +17,6 @@
 .sx-why{display:grid;gap:8px}
 .sx-headline{margin:0;font-size:22px;line-height:1.4;font-weight:700}
 .sx-headline.bad{color:var(--bad)}.sx-headline.good{color:var(--good)}.sx-headline.wait{color:var(--text)}
-.sx-stop{padding:10px 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--bad) 8%,transparent)}
 
 /* الجوال: التبويبات (تنتظر موافقتك / مفتوحة / مغلقة) وقائمة مختصرة بتمرير داخلي، عشان سبب الإيقاف يبقى قريب من أول الشاشة. */
 .sx-jump{display:none}
@@ -32,7 +31,6 @@
   .qa-page .qa-verdict{padding:18px 16px;gap:14px}
   .qa-page .qa-verdict .qa-ring{width:104px;height:104px}
   .sx-headline{font-size:18px}
-  .sx-stop{padding:8px 12px}
   .metric-row.five{grid-template-columns:repeat(2,minmax(0,1fr))}
   .metric-row.five .metric{padding:14px 12px}
   .actions button,.qa-page button,.qa-page select{min-height:44px}
