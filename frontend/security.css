@@ -208,3 +208,7 @@
 .dv-main .sx-pick{max-width:360px;margin-bottom:4px}
 @media (max-width:700px){.dv-main .sx-pick{max-width:none}}
 .dv-hint{margin:6px 0;padding:14px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+
+.dv-one i.grey,.dv-key i.grey{background:color-mix(in srgb,var(--text) 28%,transparent)}
+.dv-sum{margin:0 0 10px;font-size:16px}.dv-sum b{font-size:20px}
+.dv-seg.grey{stroke:color-mix(in srgb,var(--text) 28%,transparent)}
