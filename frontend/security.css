@@ -118,3 +118,20 @@
   .dv-card{padding:16px}
   .dv-bars li{grid-template-columns:minmax(96px,38%) 1fr 24px}
 }
+
+/* الداشبورد المقوّى */
+.dv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.dv-kpi{display:grid;gap:2px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card,#fff);border-top:4px solid var(--line)}
+.dv-kpi strong{font-size:34px;line-height:1.3;font-weight:800;color:var(--muted,#6b6580)}
+.dv-kpi span{font-size:13px}
+.dv-kpi.good{border-top-color:var(--good)}.dv-kpi.good strong{color:var(--good)}
+.dv-kpi.bad{border-top-color:var(--bad)}.dv-kpi.bad strong{color:var(--bad)}
+.dv-kpi.wait{border-top-color:#c08a2b}.dv-kpi.wait strong{color:#b27a14}
+.dv-stack .dv-t2{display:flex;gap:2px;background:none;height:12px}
+.dv-stack .dv-t2 i{height:100%;border-radius:4px}
+.dv-bars i.wait,.dv-key i.wait,.dv-one i.wait{background:#c08a2b}
+.dv-one{display:flex;gap:2px;height:30px}
+.dv-one i{display:grid;place-items:center;min-width:26px;border-radius:6px;color:#fff;font-style:normal;font-size:13px;font-weight:700}
+.dv-one i.good{background:var(--good)}.dv-one i.bad{background:var(--bad)}
+.dv-big{gap:10px;font-size:15px}.dv-big b{font-size:22px}
+@media (max-width:700px){.dv-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dv-kpi strong{font-size:30px}}

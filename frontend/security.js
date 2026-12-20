@@ -225,27 +225,59 @@ function lineChart(series) {
   const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"><title>${d(p.t)}: ${vuln(p.v)} موقِفة</title></circle>`).join("");
   return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-ax" x="${L}" y="${H - 6}">${d(t0)}</text><text class="dv-ax" x="${W - R}" y="${H - 6}" text-anchor="end">${d(t1)}</text></svg>`;
 }
+function stacked(rows) {
+  const max = Math.max(1, ...rows.map(r => r[1].reduce((n, p) => n + p.n, 0)));
+  return `<ul class="dv-bars dv-stack">${rows.map(([label, parts, id]) => {
+    const tot = parts.reduce((n, p) => n + p.n, 0);
+    const segs = parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="width:${p.n / max * 100}%" title="${safe(p.label)}: ${p.n}"></i>`).join("");
+    return `<li${id ? ` data-act="open" data-id="${safe(id)}" tabindex="0" role="button"` : ""} title="${safe(label)}: ${tot}"><span class="dv-l">${safe(label)}</span><span class="dv-t dv-t2">${segs}</span><b>${tot}</b></li>`;
+  }).join("")}</ul>`;
+}
+function oneBar(parts) {
+  const tot = parts.reduce((n, p) => n + p.n, 0);
+  if (!tot) return `<p class="muted">لا توجد ثغرات موقِفة.</p>`;
+  return `<div class="dv-one" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}">${parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="flex:${p.n}" title="${safe(p.label)}: ${p.n}">${p.n}</i>`).join("")}</div>
+    <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
+}
 function dashboard() {
   const active = st.list.filter(r => group(r) !== "closed");
+  const all = st.list.map(r => st.recs[r.release_id]).filter(Boolean);
   const recs = active.map(r => st.recs[r.release_id]).filter(Boolean);
   const blocking = active.reduce((n, r) => n + r.blocking, 0), pass = active.reduce((n, r) => n + r.findings - r.blocking, 0);
   const incomplete = active.filter(r => r.tools_not_run.length).length, awaiting = active.filter(r => group(r) === "awaiting").length;
-  const level = blocking ? ["bad", "موقوف"] : incomplete ? ["wait", "غير مكتمل"] : awaiting ? ["good", "جاهز للموافقة"] : ["good", "لا يوجد ما يوقف"];
+  const stopped = active.filter(r => r.blocking).length, fixWait = active.reduce((n, r) => n + r.fixes_waiting, 0);
   const prev = recs.reduce((n, r) => n + (r.scans.length > 1 ? r.scans[r.scans.length - 2].blocking : r.decision?.blocking?.length || 0), 0);
   const diff = blocking - prev;
-  const delta = diff < 0 ? `<span class="dv-delta good">↓ نزلت ${vuln(-diff)} عن الفحص السابق</span>` : diff > 0 ? `<span class="dv-delta bad">↑ زادت ${vuln(diff)} عن الفحص السابق</span>` : `<span class="dv-delta">بدون تغيير عن الفحص السابق</span>`;
-  const why = [blocking ? vuln(blocking, "خطيرة") + " موقِفة" : "", incomplete ? incomplete + " فحص غير مكتمل" : "", awaiting ? awaiting + " تنتظر موافقتك" : ""].filter(Boolean).join(" · ");
+  const delta = diff < 0 ? `نزلت ${vuln(-diff)} عن الفحص السابق` : diff > 0 ? `زادت ${vuln(diff)} عن الفحص السابق` : "بدون تغيير عن الفحص السابق";
+  // جاهزية الإصلاح للثغرات الموقِفة: من نتائج الفحص ومحاولات الإصلاح المحفوظة
+  let proven = 0, upgrade = 0, none = 0;
+  recs.forEach(r => (r.decision?.blocking || []).forEach(fp => {
+    const f = r.findings.find(x => x.fingerprint === fp);
+    if (Object.values(r.fixes).some(x => x.proven && x.commit === r.commit && x.fingerprints.includes(fp))) proven++;
+    else if (f?.fixed_version) upgrade++; else none++;
+  }));
+  // مصير الإصلاحات المثبتة + عدد محاولات الإثبات
+  let fwait = 0, fok = 0, fno = 0, tries = [];
+  all.forEach(r => Object.entries(r.fixes).filter(([, f]) => f.proven && f.commit === r.commit).forEach(([k, f]) => {
+    const d = r.fix_decisions[k]; d === "approved" ? fok++ : d === "rejected" ? fno++ : fwait++; tries.push(f.attempts.length);
+  }));
+  const avgTries = tries.length ? (tries.reduce((n, x) => n + x, 0) / tries.length).toFixed(1) : null;
+  const approved = st.list.filter(r => r.approved).length, rejected = st.list.filter(r => r.rejected).length;
+  const exceptions = all.reduce((n, r) => n + Object.keys(r.exceptions).length, 0);
   const findingsAll = recs.flatMap(r => r.findings.map(f => ({ ...f, release: r.release_id })));
-  const perReq = active.map(r => [r.release_id, r.findings, r.release_id]).sort((a, b) => b[1] - a[1]);
-  const kinds = tally(findingsAll, kindOf).slice(0, 5);
-  const files = tally(findingsAll, f => f.file).slice(0, 5);
+  const perReq = active.map(r => [r.release_id, [{ n: r.blocking, tone: "bad", label: "موقِفة" }, { n: r.findings - r.blocking, tone: "good", label: "تمر" }], r.release_id]).sort((a, b) => b[1][0].n - a[1][0].n || b[1][1].n - a[1][1].n);
+  const kinds = tally(findingsAll, kindOf).slice(0, 5), files = tally(findingsAll, f => f.file).slice(0, 5);
+  const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}"><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
-  return `<div class="dv-grid-wrap">
-    ${card("حالة الإطلاق", "حسب قرار السياسة للطلبات المفتوحة", `<div class="dv-hero ${level[0]}"><strong>${level[1]}</strong>${delta}<small class="muted">${why || "لا توجد طلبات مفتوحة"}</small></div>`, "dv-risk")}
-    ${card("الثغرات حسب الخطورة", "موقِفة مقابل اللي تمر", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
-    ${card("أكثر الطلبات ثغرات", "اضغطي على الطلب لفتحه", bars(perReq, "brand"))}
-    ${card("أنواع الثغرات", "النمط المتكرر", bars(kinds, "brand"))}
-    ${card("اتجاه الثغرات الموقِفة", "مجموع الطلبات المفتوحة عبر الفحوص", lineChart(trendSeries(active)), "dv-wide")}
+  return `<div class="dv-kpis">${kpi("جاهزة للموافقة", awaiting, "good")}${kpi("موقوفة بثغرات", stopped, "bad")}${kpi("إصلاحات تنتظر المطوّر", fixWait, "wait")}${kpi("فحص غير مكتمل", incomplete, "wait")}</div>
+  <div class="dv-grid-wrap">
+    ${card("الثغرات في كل طلب", "موقِفة وتمر. اضغطي على الطلب لفتحه", stacked(perReq), "dv-wide")}
+    ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
+    ${card("جاهزية إصلاح الثغرات الموقِفة", "من محاولات الإصلاح وبيانات الأداة", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
+    ${card("مصير الإصلاحات المقترحة", avgTries ? "متوسط محاولات الإثبات: " + avgTries : "", oneBar([{ n: fwait, tone: "wait", label: "تنتظر المطوّر" }, { n: fok, tone: "good", label: "وافق المطوّر" }, { n: fno, tone: "bad", label: "رفضها المطوّر" }]))}
+    ${card("قراراتك", "على كل الطلبات", `<ul class="dv-key dv-big"><li><i class="good"></i>وافقتِ على <b>${approved}</b></li><li><i class="bad"></i>رفضتِ <b>${rejected}</b></li><li><i class="wait"></i>استثناءات ممنوحة <b>${exceptions}</b></li></ul>`)}
+    ${card("أنواع الثغرات", "حسب CWE أو الأداة", bars(kinds, "brand"))}
+    ${card("اتجاه الثغرات الموقِفة", "مجموع الطلبات المفتوحة. " + delta, lineChart(trendSeries(active)), "dv-wide")}
     ${card("أكثر الملفات ثغرات", "وين تتركز المشكلة", bars(files, "brand"))}
   </div>`;
 }
