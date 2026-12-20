@@ -311,7 +311,7 @@ function overview() {
   const count = g => st.list.filter(r => group(r) === g).length;
   const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
   const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
-  const pick = `<label class="sx-pick"><span>حالة الطلبات</span><select class="request-pick" data-act="filter">${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>اختيار الطلب</span><select class="request-pick" data-act="filter">${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
   st.pickHtml = pick;
   const [kpis, analysis] = dashboard().split("<!--split-->");
   return kpis + analysis;
