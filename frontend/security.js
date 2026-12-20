@@ -301,8 +301,6 @@ function dashboard() {
     const d = r.fix_decisions[k]; d === "approved" ? fok++ : d === "rejected" ? fno++ : fwait++; tries.push(f.attempts.length);
   }));
   const avgTries = tries.length ? (tries.reduce((n, x) => n + x, 0) / tries.length).toFixed(1) : null;
-  const approved = st.list.filter(r => r.approved).length, rejected = st.list.filter(r => r.rejected).length;
-  const exceptions = all.reduce((n, r) => n + Object.keys(r.exceptions).length, 0);
   const findingsAll = recs.flatMap(r => r.findings.map(f => ({ ...f, release: r.release_id })));
   const perReq = active.map(r => [r.release_id, [{ n: r.blocking, tone: "bad", label: "موقِفة" }, { n: r.findings - r.blocking, tone: "good", label: "تمر" }], r.release_id]).sort((a, b) => b[1][0].n - a[1][0].n || b[1][1].n - a[1][1].n);
   const kinds = tally(findingsAll, kindOf).slice(0, 5), files = tally(findingsAll, f => f.file).slice(0, 5);
@@ -312,14 +310,13 @@ function dashboard() {
   <div class="dv-grid-wrap">
     ${card("الطلبات وثغراتها", "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
     <section class="qa-card dv-card dv-pair"><small class="muted">كل الطلبات المفتوحة</small><div class="dv-pair-grid">
-      <div><h3 class="card-title">الثغرات حسب الخطورة</h3><div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div></div>
+      <div><h3 class="card-title">الثغرات حسب الخطورة</h3><div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div><small class="muted dv-exc">استثناءات ممنوحة: <b>${recs.reduce((n, r) => n + Object.keys(r.exceptions).length, 0)}</b></small></div>
       <div><h3 class="card-title">جاهزية إصلاح الثغرات الموقِفة</h3>${proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`}</div>
     </div>
     <div class="dv-pair-fate"><h3 class="card-title">مصير الإصلاحات المقترحة</h3>${avgTries ? `<small class="muted">متوسط محاولات الإثبات: ${avgTries}</small>` : ""}${oneBar([{ n: fwait, tone: "wait", label: "تنتظر المطوّر" }, { n: fok, tone: "good", label: "وافق المطوّر" }, { n: fno, tone: "bad", label: "رفضها المطوّر" }])}</div></section>
     ${card("الثغرات الموقِفة عبر الأيام", trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
   </div>
   <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
-    ${card("قراراتك", "على كل الطلبات", `<ul class="dv-key dv-big"><li><i class="good"></i>الموافقات <b>${approved}</b></li><li><i class="bad"></i>الرفض <b>${rejected}</b></li><li><i class="wait"></i>استثناءات ممنوحة <b>${exceptions}</b></li></ul>`)}
     ${card("أنواع الثغرات", "حسب CWE أو الأداة", bars(kinds, "brand"))}
     ${card("أكثر الملفات ثغرات", "", bars(files, "brand"))}
   </div></details>`;

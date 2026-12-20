@@ -230,3 +230,4 @@
 @media (min-width:700px){.dv-pair-grid>div+div{border-top:0;padding-top:0;border-inline-start:1px solid color-mix(in srgb,var(--text) 10%,transparent);padding-inline-start:24px}}
 .dv-pair-fate{margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
 .dv-pair-fate small{display:block;margin-bottom:8px}
+.dv-exc{display:block;margin-top:10px}
