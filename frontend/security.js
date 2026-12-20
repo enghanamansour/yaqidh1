@@ -4,7 +4,7 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -184,16 +184,43 @@ function watchDecision() {
   new IntersectionObserver(([e]) => j.classList.toggle("hide", e.isIntersecting)).observe(d);
 }
 
+function overview() {
+  const rows = st.list.map(r => {
+    const rec = st.recs[r.release_id], g = group(r), n = r.blocking;
+    const [tone, text] = g === "closed" ? [r.approved ? "good" : "bad", r.approved ? "وافقتِ عليه" : "رفضتِه"]
+      : r.tools_not_run.length ? ["wait", "الفحص غير مكتمل: " + r.tools_not_run.map(safe).join("، ") + " ما اشتغلت"]
+      : n ? ["bad", "موقوف: " + vuln(n, "خطيرة")]
+      : ["good", "جاهز، تقدرين توافقين"];
+    const order = g === "closed" ? 3 : n ? 0 : r.tools_not_run.length ? 1 : 2;
+    const top = (rec?.findings || []).filter(f => (rec.decision?.blocking || []).includes(f.fingerprint)).map(f => safe(f.name));
+    const names = top.length ? top.slice(0, 3).map(n => `<span>${n}</span>`).join("") + (top.length > 3 ? `<span class="muted">+${top.length - 3} أخرى</span>` : "") : "";
+    const meta = [(r.findings ? vuln(r.findings) : "بدون ثغرات") + (r.findings ? " بالمجموع" : ""), r.fixes_waiting ? (r.fixes_waiting === 1 ? "إصلاح مقترح" : r.fixes_waiting === 2 ? "إصلاحان مقترحان" : r.fixes_waiting + " إصلاحات مقترحة") : ""].filter(Boolean).join(" · ");
+    return { order, html: `<button type="button" class="qa-card sx-ov ${tone}" data-act="open" data-id="${safe(r.release_id)}"><div class="sx-ov-top"><b>${safe(r.release_id)}</b><span class="pill ${tone}">${text}</span></div>${names ? `<div class="sx-ov-names">${names}</div>` : ""}<small class="muted">${meta} · commit ${short(r.commit)}</small></button>` };
+  }).sort((a, b) => a.order - b.order).map(x => x.html).join("");
+  const awaiting = st.list.filter(r => group(r) === "awaiting").length;
+  const stopped = st.list.filter(r => group(r) !== "closed" && r.blocking).length;
+  const vulns = st.list.filter(r => group(r) !== "closed").reduce((n, r) => n + r.blocking, 0);
+  const incomplete = st.list.filter(r => group(r) !== "closed" && r.tools_not_run.length).length;
+  const m = (label, v, t) => `<div class="metric ${t}"><strong>${v}</strong><span>${label}</span></div>`;
+  return `<div class="metric-row five sx-metrics m4">${m("تنتظر موافقتك", awaiting, awaiting ? "wait" : "")}${m("طلبات موقوفة", stopped, stopped ? "bad" : "good")}${m("ثغرات خطيرة مفتوحة", vulns, vulns ? "bad" : "good")}${m("فحص غير مكتمل", incomplete, incomplete ? "wait" : "good")}</div>
+    <section class="sx-ovlist"><h3 class="card-title">كل الطلبات، الأهم أول</h3>${rows || '<p class="muted">لا توجد طلبات بعد.</p>'}</section>`;
+}
+
 function draw() {
+  if (st.view === "overview") {
+    $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>${overview()}${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّبي الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}</div></main></div>`;
+    wire();
+    return;
+  }
   const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
-  $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
+  $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّبي الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
   watchDecision();
 }
 
 async function openRelease(id) {
-  st.id = id; st.error = ""; st.form = ""; st.rec = null;
+  st.id = id; st.error = ""; st.form = ""; st.rec = null; st.view = "detail";
   if (id) {
     st.rec = await api("/security/" + encodeURIComponent(id));
     history.replaceState(null, "", "#" + encodeURIComponent(id));
@@ -209,10 +236,14 @@ async function load(keep) {
     if (session.role !== "security") { location.replace("/?role=security"); return; }
     st.list = await api("/security");
     st.demo = (await api("/security/demo")).enabled;
-    let id = keep || decodeURIComponent(location.hash.slice(1));
-    if (!st.list.some(r => r.release_id === id)) id = (st.list.find(r => group(r) === "awaiting") || st.list[0])?.release_id || "";
-    st.tab = st.tab || "awaiting";
-    await openRelease(id);
+    const id = keep || decodeURIComponent(location.hash.slice(1));
+    if (id && st.list.some(r => r.release_id === id)) { st.tab = st.tab || "awaiting"; await openRelease(id); return; }
+    // أول ما تفتح الصفحة: الصورة الكاملة لكل الطلبات
+    const all = await Promise.all(st.list.map(r => api("/security/" + encodeURIComponent(r.release_id)).catch(() => null)));
+    st.recs = Object.fromEntries(all.filter(Boolean).map(r => [r.release_id, r]));
+    st.view = "overview"; st.id = ""; st.rec = null; st.form = "";
+    history.replaceState(null, "", location.pathname + location.search);
+    draw();
   } catch (e) {
     $("app").innerHTML = `<main><p class="sx-err" role="alert">${safe(e.message)}</p></main>`;
   }
@@ -235,7 +266,8 @@ function wire() {
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
-      demoreset: async () => { try { await api("/security/demo/reset", {}); st.id = ""; st.rec = null; st.tab = ""; st.error = ""; await load(); } catch (e) { st.error = e.message; draw(); } },
+      demoreset: async () => { try { await api("/security/demo/reset", {}); st.tab = ""; st.error = ""; history.replaceState(null, "", location.pathname + location.search); await load(); } catch (e) { st.error = e.message; draw(); } },
+      overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
       jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
       rejectform: () => { st.form = "reject"; draw(); },
