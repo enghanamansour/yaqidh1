@@ -239,6 +239,16 @@ function oneBar(parts) {
   return `<div class="dv-one" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}">${parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="flex:${p.n}" title="${safe(p.label)}: ${p.n}">${p.n}</i>`).join("")}</div>
     <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
 }
+function reqCards(active) {
+  const rows = [...active].sort((a, b) => b.blocking - a.blocking || b.findings - a.findings || a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
+  return `<div class="dv-reqs">${rows.map(r => {
+    const [tone, text] = r.tools_not_run.length ? ["wait", "فحص غير مكتمل"] : r.blocking ? ["bad", "موقوف"] : ["good", "جاهز للاعتماد"];
+    const pass = r.findings - r.blocking;
+    const bar = r.findings ? `<i class="bad" style="flex:${r.blocking}"></i><i class="good" style="flex:${pass}"></i>` : `<i class="none" style="flex:1"></i>`;
+    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(r.release_id)}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} موقِفة</span> · <span class="${pass ? "t-good" : ""}">${pass} تمر</span></small></button>`;
+  }).join("")}</div>`;
+}
+
 function dashboard() {
   const active = st.list.filter(r => group(r) !== "closed");
   const all = st.list.map(r => st.recs[r.release_id]).filter(Boolean);
@@ -271,7 +281,7 @@ function dashboard() {
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
-    ${card("الثغرات في كل طلب", "اضغط على الطلب لفتحه", stacked(perReq) + `<div class="dv-legend"><span><i class="bad"></i>موقِفة</span><span><i class="good"></i>تمر</span></div>`, "dv-wide dv-main")}
+    ${card("الثغرات في كل طلب", "اضغط على الطلب لفتحه", reqCards(active), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
     ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
   </div>

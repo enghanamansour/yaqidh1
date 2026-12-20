@@ -192,3 +192,15 @@
 .sx-count b{font-size:22px;color:var(--text)}
 
 .dv-kpi{cursor:default}.dv-kpi:hover{transform:none}
+
+/* الثغرات في كل طلب: بطاقة لكل طلب */
+.dv-reqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.dv-req{display:grid;gap:10px;text-align:start;font:inherit;color:var(--text);padding:14px 16px;border:1px solid color-mix(in srgb,var(--text) 10%,transparent);border-radius:14px;background:var(--card,#fff);cursor:pointer}
+.dv-req:hover{border-color:var(--brand,#7c5cff)}
+.dv-req-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dv-req-top b{font-size:16px}
+.dv-req-bar{display:flex;gap:2px;height:10px}
+.dv-req-bar i{display:block;height:100%;border-radius:4px}
+.dv-req-bar i.bad{background:var(--bad)}.dv-req-bar i.good{background:var(--good)}.dv-req-bar i.none{background:color-mix(in srgb,var(--text) 10%,transparent)}
+.dv-req small{font-size:13px;color:var(--muted,#6b6580)}
+.dv-req .t-bad{color:var(--bad);font-weight:600}.dv-req .t-good{color:var(--good);font-weight:600}
