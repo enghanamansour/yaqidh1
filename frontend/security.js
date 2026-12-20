@@ -98,7 +98,7 @@ function decisionBlock(rec) {
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>`;
   } else {
-    body = `<p class="muted">بعد مراجعة الثغرات والإصلاح: هذا هو القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
+    body = `<p class="muted">هذا هو القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
   }
   return `<div id="decision">${section("قرارك", done ? "تم" : "", true, `<div class="sx-body">${body}${err}</div>`)}</div>`;
 }
@@ -125,17 +125,6 @@ function diffHtml(d) {
   return d.split("\n").map(l => `<span class="${l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : l.startsWith("@@") ? "hunk" : ""}">${safe(l)}</span>`).join("\n");
 }
 
-
-function historyBlock(rec) {
-  const rows = [...rec.history].reverse().slice(0, 30).map(e => `<li><b>${safe(EVENT[e.kind] || e.kind)}</b> · ${safe(e.by)} · <bdi>${safe(e.at.slice(0, 16).replace("T", " "))}</bdi>${e.detail ? " · " + safe(e.detail) : ""}</li>`).join("");
-  return section("سجل الأحداث", rec.history.length, false, `<div class="sx-body"><ul class="sx-list muted">${rows}</ul></div>`);
-}
-
-function watchDecision() {
-  const d = document.getElementById("decision"), j = document.querySelector(".sx-jump");
-  if (!d || !j || !("IntersectionObserver" in window)) return;
-  new IntersectionObserver(([e]) => j.classList.toggle("hide", e.isIntersecting)).observe(d);
-}
 
 
 /* ===== الداشبورد: رسوم تجاوب على أسئلة محددة ===== */
@@ -277,11 +266,12 @@ function draw() {
     wire();
     return;
   }
-  const below = st.rec ? tools() + decisionBlock(st.rec) + historyBlock(st.rec) : tools();
+  const row = st.rec && st.list.find(r => r.release_id === st.rec.release_id);
+  const decide = row && st.tab === "awaiting" && group(row) === "awaiting" ? decisionBlock(st.rec) : "";
+  const below = decide + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
   wire();
-  watchDecision();
 }
 
 async function openRelease(id) {
@@ -342,7 +332,6 @@ function wire() {
         a.href = url; a.download = `${st.rec.release_id}-${id}-report.json`; a.click(); URL.revokeObjectURL(url);
       },
       overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
-      jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
       rejectform: () => { st.form = "reject"; draw(); },
       excform: () => { st.form = "exc:" + id; draw(); },
