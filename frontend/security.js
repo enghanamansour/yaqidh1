@@ -305,9 +305,10 @@ function overview() {
     const l2 = st.list.filter(r => group(r) === g);
     return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}">${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select></label>`;
-  const tabs = `<div class="rail-tabs sx-tabs" role="tablist">${groups.map(([g, l]) => `<button type="button" role="tab" aria-selected="${g === tab}" class="${g === tab ? "on" : ""}" data-act="tab" data-id="${g}">${l}<b>${count(g)}</b></button>`).join("")}</div>`;
+  // صندوق للعرض فقط: أعداد الطلبات حسب الحالة، بدون ضغط وبدون قائمة طلبات تحته
+  const counts = `<div class="sx-counts" role="group" aria-label="أعداد الطلبات حسب الحالة">${groups.map(([g, l]) => `<div class="sx-count"><span>${l}</span><b>${count(g)}</b></div>`).join("")}</div>`;
   const [kpis, analysis] = dashboard().split("<!--split-->");
-  return kpis + `<section class="sx-ovlist"><div class="sx-nav"><h3 class="card-title">الطلبات</h3>${pick}</div>${tabs}${shown || '<p class="muted sx-empty">لا توجد طلبات في هذا التبويب.</p>'}</section>
+  return kpis + `<section class="sx-ovlist"><div class="sx-nav"><h3 class="card-title">الطلبات</h3>${pick}</div>${counts}</section>
     <h3 class="sx-sec">ملخص وتحليل</h3>` + analysis;
 }
 
