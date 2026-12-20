@@ -223,7 +223,7 @@ function lineChart(series) {
   const grid = [0, Math.round(maxV / 2), maxV].map(v => `<line class="dv-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="dv-ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
   const d = t => { const x = new Date(t); return x.getDate() + "/" + (x.getMonth() + 1); };
   const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"><title>${d(p.t)}: ${vuln(p.v)} موقِفة</title></circle>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-ax" x="${L}" y="${H - 6}">${d(t0)}</text><text class="dv-ax" x="${W - R}" y="${H - 6}" text-anchor="end">${d(t1)}</text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-last" x="${x(t1).toFixed(1)}" y="${(y(series[series.length - 1].v) - 10).toFixed(1)}" text-anchor="end">${series[series.length - 1].v} الآن</text><text class="dv-ax" x="${L}" y="${H - 6}">${d(t0)}</text><text class="dv-ax" x="${W - R}" y="${H - 6}" text-anchor="end">${d(t1)}</text></svg>`;
 }
 function stacked(rows) {
   const max = Math.max(1, ...rows.map(r => r[1].reduce((n, p) => n + p.n, 0)));
@@ -283,7 +283,7 @@ function dashboard() {
   <div class="dv-grid-wrap">
     ${card("الطلبات وثغراتها", "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`)}
-    ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
+    ${card("الثغرات الموقِفة عبر الأيام", "عدد الثغرات الموقِفة في كل الطلبات المفتوحة، بحسب آخر فحص في كل يوم. " + delta, lineChart(trendSeries(active)))}
   </div>
   <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
     ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}

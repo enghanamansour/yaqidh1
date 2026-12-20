@@ -212,3 +212,4 @@
 .dv-one i.grey,.dv-key i.grey{background:color-mix(in srgb,var(--text) 28%,transparent)}
 .dv-sum{margin:0 0 10px;font-size:16px}.dv-sum b{font-size:20px}
 .dv-seg.grey{stroke:color-mix(in srgb,var(--text) 28%,transparent)}
+.dv-last{font-size:13px;font-weight:700;fill:var(--bad)}
