@@ -225,3 +225,6 @@
 .dv-range-l span.on{color:var(--text);font-weight:700}
 .dv-scope{max-width:260px;margin:8px 0 4px}
 @media (max-width:700px){.dv-scope{max-width:none}}
+.dv-pair-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 28px;margin-top:8px}
+.dv-pair-grid>div+div{border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent);padding-top:16px}
+@media (min-width:700px){.dv-pair-grid>div+div{border-top:0;padding-top:0;border-inline-start:1px solid color-mix(in srgb,var(--text) 10%,transparent);padding-inline-start:24px}}
