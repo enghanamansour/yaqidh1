@@ -4,7 +4,7 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { ovFilter: "", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { ovFilter: "open", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -281,7 +281,7 @@ function dashboard() {
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
-    ${card("الثغرات في كل طلب", "", (st.pickHtml || "") + (st.ovFilter ? reqCards(st.list.filter(r => group(r) === st.ovFilter)) : ""), "dv-wide dv-main")}
+    ${card("الطلبات وثغراتها", "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
     ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
   </div>
@@ -311,7 +311,7 @@ function overview() {
   const count = g => st.list.filter(r => group(r) === g).length;
   const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
   const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
-  const pick = `<label class="sx-pick"><span>حالة الطلبات</span><select class="request-pick" data-act="filter"><option value="">اختر…</option>${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>حالة الطلبات</span><select class="request-pick" data-act="filter">${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
   st.pickHtml = pick;
   const [kpis, analysis] = dashboard().split("<!--split-->");
   return kpis + analysis;
