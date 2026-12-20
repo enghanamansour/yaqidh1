@@ -106,9 +106,11 @@ function decisionBlock(rec) {
 }
 
 function metrics() {
-  const sum = fn => st.list.reduce((n, r) => n + fn(r), 0);
-  const m = (label, value, t) => `<div class="metric ${t}"><strong>${value}</strong><span>${label}</span></div>`;
-  return `<div class="metric-row five">${m("ثغرات عالية الخطورة موقِفة", sum(r => r.blocking), sum(r => r.blocking) ? "bad" : "")}${m("ثغرات تمر ولا توقف", sum(r => r.findings - r.blocking), "good")}${m("إصلاحات تنتظر قرار المطوّر", sum(r => r.fixes_waiting), sum(r => r.fixes_waiting) ? "wait" : "")}${m("طلبات تنتظر موافقتك", st.list.filter(r => group(r) === "awaiting").length, st.list.some(r => group(r) === "awaiting") ? "wait" : "")}</div>`;
+  const r = st.rec;  // أرقام الطلب المفتوح فقط
+  const blocking = r?.decision?.blocking?.length || 0;
+  const waiting = r ? Object.entries(r.fixes).filter(([k, f]) => f.proven && f.commit === r.commit && !r.fix_decisions[k]).length : 0;
+  const m = (label, value, t) => `<div class="metric ${t}"><strong>${r ? value : "—"}</strong><span>${label}</span></div>`;
+  return `<div class="metric-row five sx-metrics">${m("ثغرات موقِفة", blocking, blocking ? "bad" : "good")}${m("ثغرات تمر", r ? r.findings.length - blocking : 0, "good")}${m("إصلاحات تنتظر المطوّر", waiting, waiting ? "wait" : "")}</div>`;
 }
 
 function tools() {
