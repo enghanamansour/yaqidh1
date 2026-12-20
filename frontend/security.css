@@ -250,3 +250,8 @@
 .sx-rep:first-of-type{border-top:0}
 .sx-rep>div{display:grid;gap:2px;flex:1}
 .sx-rep .btn{margin-inline-start:auto}
+.sx-decide{display:grid;gap:10px;text-align:start}
+.sx-decide .sx-body{display:grid;gap:12px;justify-items:start}
+.sx-decide .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-start}
+.qa-page .qa-app{align-items:stretch}
+.qa-page .qa-main .qa-solo.qa-verdict{height:100%;align-content:center}

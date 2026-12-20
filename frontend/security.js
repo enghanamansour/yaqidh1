@@ -100,7 +100,7 @@ function decisionBlock(rec) {
   } else {
     body = `<p class="muted">هذا هو القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
   }
-  return `<div id="decision">${section("قرارك", done ? "تم" : "", true, `<div class="sx-body">${body}${err}</div>`)}</div>`;
+  return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">قرارك</h3><div class="sx-body">${body}${err}</div></section>`;
 }
 
 
