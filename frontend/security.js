@@ -102,7 +102,7 @@ function decisionBlock(rec) {
   } else {
     body = `<p class="muted">راجعتِ الثغرات والإصلاح؟ هذا القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
   }
-  return section("قرارك", done ? "تم" : "", true, `<div class="sx-body">${body}${err}</div>`);
+  return `<div id="decision">${section("قرارك", done ? "تم" : "", true, `<div class="sx-body">${body}${err}</div>`)}</div>`;
 }
 
 function metrics() {
@@ -173,7 +173,7 @@ function historyBlock(rec) {
 function draw() {
   const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
 }
 
@@ -219,6 +219,7 @@ function wire() {
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
+      jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
       rejectform: () => { st.form = "reject"; draw(); },
       excform: () => { st.form = "exc:" + id; draw(); },

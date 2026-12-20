@@ -18,3 +18,26 @@
 .sx-headline{margin:0;font-size:22px;line-height:1.4;font-weight:700}
 .sx-headline.bad{color:var(--bad)}.sx-headline.good{color:var(--good)}.sx-headline.wait{color:var(--text)}
 .sx-stop{padding:10px 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--bad) 8%,transparent)}
+
+/* الجوال: أول شاشة = اختيار الطلب + سبب الإيقاف. قائمة الطلبات الطويلة والتبويبات تختفي (القائمة المنسدلة تكفي). */
+.sx-jump{display:none}
+@media (max-width:700px){
+  .qa-page{gap:14px}
+  .qa-page .greet-title{font-size:26px}
+  .qa-page .greet-hi{font-size:13px}
+  .qa-rail .rail-tabs,.qa-rail .rail-list,.qa-rail .eyebrow{display:none}
+  .qa-page .qa-card{border-radius:18px}
+  .qa-page .qa-verdict{padding:18px 16px;gap:14px}
+  .qa-page .qa-verdict .qa-ring{width:104px;height:104px}
+  .sx-headline{font-size:18px}
+  .sx-stop{padding:8px 12px}
+  .metric-row.five{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric-row.five .metric{padding:14px 12px}
+  .actions button,.qa-page button,.qa-page select{min-height:44px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .sx-find>summary{flex-wrap:wrap}
+  .sx-kv{grid-template-columns:1fr}
+  .sx-kv dt{margin-top:6px}
+  .sx-jump{display:flex;position:sticky;bottom:12px;z-index:5;justify-content:center;margin:6px 0 0}
+  .sx-jump a{min-height:46px;display:inline-flex;align-items:center;padding:0 22px;border-radius:999px;background:var(--brand,#7c5cff);color:#fff;font-weight:600;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+}
