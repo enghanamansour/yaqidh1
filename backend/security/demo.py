@@ -24,26 +24,64 @@ def _record(release: str, commit: str, findings: list, decision: dict, **extra) 
     return rec
 
 
+def _c(prefix: str) -> str:
+    return prefix + "0" * (40 - len(prefix))
+
+
+def _fix(fps, commit, file, old, new, why, attempts=1):
+    diff = f"--- a/{file}\n+++ b/{file}\n@@ -1,1 +1,1 @@\n-{old}\n+{new}\n"
+    tries = [{"number": i + 1, "ok": i == attempts - 1, "diff": "", "failures": [] if i == attempts - 1 else ["ظهرت ثغرة جديدة بعد الإصلاح"]}
+             for i in range(attempts)]
+    return {"fingerprints": fps, "commit": commit, "proven": True, "diff": diff, "attempts": tries, "explanation": why}
+
+
 def build() -> list[SecurityRecord]:
-    sql = _finding("semgrep", "sql-injection", "demo_app/app.py", 42, "high", "error",
+    sql = _finding("semgrep", "sql-injection", "app/books.py", 42, "high", "error",
                    "بناء استعلام SQL من مدخل المستخدم مباشرة.", "D-sql01", cwe="CWE-89")
-    cve = _finding("trivy", "CVE-2023-30861", "requirements.txt", None, "high", "high",
-                   "ثغرة في مكتبة Flask تسرّب الجلسات.", "D-cve01", package="flask", installed_version="2.2.2", fixed_version="2.3.2")
-    low = _finding("semgrep", "missing-security-headers", "demo_app/app.py", 8, "low", "warning",
-                   "ترويسات الأمان غير مفعّلة.", "D-hdr01")
-    blocked = _record("demo-maktabati-128", "a4c91e80" + "0" * 32, [sql, cve, low],
-                      {"result": "fail", "blocking": ["D-sql01", "D-cve01"], "reasons": ["ثغرتان high"]},
-                      fixes={"fix1": {"fingerprints": ["D-sql01"], "commit": "a4c91e80" + "0" * 32, "proven": True,
-                                      "diff": "--- a/demo_app/app.py\n+++ b/demo_app/app.py\n@@ -42,1 +42,1 @@\n-    cur.execute(\"SELECT * FROM books WHERE t='\"+t+\"'\")\n+    cur.execute(\"SELECT * FROM books WHERE t=?\", (t,))\n",
-                                      "attempts": [{"number": 1, "ok": True, "diff": "", "failures": []}],
-                                      "explanation": "استعلام بمعاملات بدل دمج النص."}})
-    clean = _record("demo-nadhif-130", "c7d2f410" + "0" * 32, [low],
-                    {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات high"]})
-    closed = _record("demo-yaqidh-120", "9b01e3aa" + "0" * 32, [],
-                     {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات"]},
-                     approved_commit="9b01e3aa" + "0" * 32)
-    closed.log("approval", by="مراجع الأمن")
-    return [blocked, clean, closed]
+    xss = _finding("semgrep", "reflected-xss", "app/templates/search.py", 17, "high", "error",
+                   "عرض مدخل المستخدم في الصفحة بدون ترميز.", "D-xss01", cwe="CWE-79")
+    cmd = _finding("semgrep", "os-command-injection", "app/export.py", 63, "high", "error",
+                   "تنفيذ أمر نظام مبني من مدخل المستخدم.", "D-cmd01", cwe="CWE-78")
+    jwt = _finding("semgrep", "hardcoded-jwt-secret", "app/auth.py", 11, "high", "error",
+                   "مفتاح توقيع JWT مكتوب داخل الكود.", "D-jwt01", cwe="CWE-798")
+    hdr = _finding("semgrep", "missing-security-headers", "app/main.py", 8, "low", "warning",
+                   "ترويسات الأمان (CSP, HSTS) غير مفعّلة.", "D-hdr01")
+    dbg = _finding("semgrep", "flask-debug-enabled", "app/main.py", 31, "low", "warning",
+                   "وضع التصحيح مفعّل، ولا يجب أن يبقى في الإنتاج.", "D-dbg01", cwe="CWE-489")
+    cve1 = _finding("trivy", "CVE-2023-30861", "requirements.txt", None, "high", "high",
+                    "ثغرة في Flask تسرّب ملفات تعريف الارتباط بين المستخدمين.", "D-cve01",
+                    package="flask", installed_version="2.2.2", fixed_version="2.3.2")
+    cve2 = _finding("trivy", "CVE-2024-35195", "requirements.txt", None, "high", "high",
+                    "مكتبة requests تتجاهل التحقق من الشهادة بعد أول طلب.", "D-cve02",
+                    package="requests", installed_version="2.31.0", fixed_version="2.32.0")
+    cve3 = _finding("trivy", "CVE-2024-6345", "requirements.txt", None, "low", "medium",
+                    "ثغرة متوسطة في setuptools عند تنزيل حزم من روابط.", "D-cve03",
+                    package="setuptools", installed_version="65.5.0", fixed_version="70.0.0")
+    cve4 = _finding("trivy", "CVE-2024-22195", "requirements.txt", None, "low", "medium",
+                    "حقن سمات HTML في قوالب Jinja2.", "D-cve04",
+                    package="jinja2", installed_version="3.1.2", fixed_version="3.1.3")
+
+    def blocked(fps):
+        return {"result": "fail", "blocking": fps, "reasons": [f"{len(fps)} ثغرات high"]}
+
+    ok = {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات high"]}
+    maktabati = _record("maktabati-128", _c("a4c91e80"), [sql, xss, cve1, cve3, hdr], blocked(["D-sql01", "D-xss01", "D-cve01"]),
+        fixes={"fix1": _fix(["D-sql01"], _c("a4c91e80"), "app/books.py",
+                            "    cur.execute(\"SELECT * FROM books WHERE t='\"+t+\"'\")", "    cur.execute(\"SELECT * FROM books WHERE t=?\", (t,))",
+                            "استعلام بمعاملات بدل دمج النص.", attempts=2),
+               "fix2": _fix(["D-cve01"], _c("a4c91e80"), "requirements.txt", "flask==2.2.2", "flask==2.3.2", "ترقية Flask للنسخة المصححة.")})
+    yaqidh = _record("yaqidh-131", _c("b72d5e19"), [cmd, jwt, cve2, dbg], blocked(["D-cmd01", "D-jwt01", "D-cve02"]),
+        fixes={"fix1": _fix(["D-jwt01"], _c("b72d5e19"), "app/auth.py", "SECRET = \"change-me-123\"", "SECRET = os.environ[\"JWT_SECRET\"]",
+                            "قراءة المفتاح من متغير بيئة بدل كتابته بالكود.")})
+    notrun = _record("tamween-127", _c("e51a0c33"), [hdr], ok, tools_not_run=["trivy"])
+    clean = _record("nadhif-130", _c("c7d2f410"), [hdr, dbg, cve4], ok)
+    tijari = _record("tijari-129", _c("d3f84a77"), [dbg], ok)
+    closed_ok = _record("khidma-120", _c("9b01e3aa"), [hdr], ok, approved_commit=_c("9b01e3aa"))
+    closed_ok.log("approval", by="مراجع الأمن")
+    closed_no = _record("sijil-118", _c("1f6b9d02"), [sql, cve1], blocked(["D-sql01", "D-cve01"]),
+                        rejected_commit=_c("1f6b9d02"), reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
+    closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
+    return [maktabati, yaqidh, notrun, clean, tijari, closed_ok, closed_no]
 
 
 def seed(store: SecurityStore) -> None:

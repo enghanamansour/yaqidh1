@@ -55,6 +55,12 @@ function rail() {
     <div class="rail-list">${rows.length ? rows.map(r => `<div class="rail-item"><button type="button" class="rail-row ${tone(r)}${r.release_id === st.id ? " on" : ""}" data-act="open" data-id="${safe(r.release_id)}"><i></i><span class="rail-name">${safe(r.release_id)}</span><small>commit ${short(r.commit)}</small></button></div>`).join("") : '<p class="muted rail-empty">لا توجد طلبات هنا.</p>'}</div></aside>`;
 }
 
+// العدد مع المعدود بالعربي: ١ ثغرة، ٢ ثغرتين، ٣-١٠ ثغرات، أكثر ثغرة
+function vuln(n, adj = "") {
+  const [one, two, few, many] = adj ? ["ثغرة " + adj, "ثغرتين " + adj.replace(/ة$/, "تين"), "ثغرات " + adj, "ثغرة " + adj] : ["ثغرة", "ثغرتين", "ثغرات", "ثغرة"];
+  return n === 1 ? one : n === 2 ? two : n <= 10 ? n + " " + few : n + " " + many;
+}
+
 function verdict() {
   const rec = st.rec;
   if (!rec) return `<section class="qa-card qa-verdict qa-solo wait"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
@@ -70,12 +76,12 @@ function verdict() {
     : !rec.scanned_commit ? ["wait", "لم يُفحص بعد", ""]
     : rec.approved_commit === rec.commit ? ["good", "وافقتِ على هذا الـcommit", ""]
     : rec.rejected_commit === rec.commit ? ["bad", "رفضتِ هذا الـcommit", safe(rec.reject_reason)]
-    : rec.decision?.result === "fail" ? ["bad", "فيه " + blocking + " ثغرة توقف الإطلاق", fixWaiting ? "فيه إصلاح مقترح بانتظار قرار المطوّر" : ""]
+    : rec.decision?.result === "fail" ? ["bad", "فيه " + vuln(blocking) + " توقف الإطلاق", fixWaiting ? "فيه إصلاح مقترح بانتظار قرار المطوّر" : ""]
     : ["wait", "بانتظار موافقتك", "لا توجد ثغرات موقِفة"];
   const stoppers = rec.findings.filter(f => (rec.decision?.blocking || []).includes(f.fingerprint));
   const headline = rec.tools_not_run.length ? "ما تقدرين توافقين الحين: الفحص غير مكتمل"
     : done ? stateText
-    : blocking ? `ما تقدرين توافقين الحين: فيه ${blocking} ثغرة خطيرة`
+    : blocking ? `ما تقدرين توافقين الحين: فيه ${vuln(blocking, "خطيرة")}`
     : rec.scanned_commit ? "تقدرين توافقين: لا توجد ثغرات موقِفة" : stateText;
   const list = !done && stoppers.length ? `<ul class="sx-list sx-stop">${stoppers.map(f => `<li><b>${safe(f.name)}</b> · <span class="muted">${safe(f.file)}${f.line ? ":" + f.line : ""}</span></li>`).join("")}</ul>` : "";
   const err = st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
