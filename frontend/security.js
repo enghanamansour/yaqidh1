@@ -103,13 +103,6 @@ function decisionBlock(rec) {
   return `<div id="decision">${section("قرارك", done ? "تم" : "", true, `<div class="sx-body">${body}${err}</div>`)}</div>`;
 }
 
-function metrics() {
-  const r = st.rec;  // أرقام الطلب المفتوح فقط
-  const blocking = r?.decision?.blocking?.length || 0;
-  const waiting = r ? Object.entries(r.fixes).filter(([k, f]) => f.proven && f.commit === r.commit && !r.fix_decisions[k]).length : 0;
-  const m = (label, value, t) => `<div class="metric ${t}"><strong>${r ? value : "—"}</strong><span>${label}</span></div>`;
-  return `<div class="metric-row five sx-metrics">${m("ثغرات موقِفة", blocking, blocking ? "bad" : "good")}${m("ثغرات تمر", r ? r.findings.length - blocking : 0, "good")}${m("إصلاحات معلّقة", waiting, waiting ? "wait" : "")}</div>`;
-}
 
 function tools() {
   const rec = st.rec;
@@ -316,7 +309,7 @@ function draw() {
     wire();
     return;
   }
-  const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
+  const below = st.rec ? tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();

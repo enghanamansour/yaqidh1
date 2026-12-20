@@ -236,3 +236,5 @@
 .dv-pair-fate .dv-pills{margin-top:8px}
 .qa-rail .rail-pick{display:grid;gap:6px;margin-top:12px}
 .qa-rail .rail-pick span{font-size:13px;color:var(--muted,#6b6580)}
+.qa-page .qa-app{align-items:start}
+.qa-page .qa-main .qa-verdict{height:auto}
