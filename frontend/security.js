@@ -4,13 +4,12 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { list: [], id: "", rec: null, gate: null, tab: "", form: "", error: "" };
+const st = { list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
 
 const EVENT = { scan: "فحص", exception: "استثناء", fix_proposed: "اقتراح إصلاح", fix_decision: "قرار على إصلاح", approval: "موافقة", rejection: "رفض", new_commit: "commit جديد" };
-const WAITING = { developer: "المطوّر", qa: "فريق الجودة", security: "مراجع الأمن" };
 const TOOLS = [["semgrep", "Semgrep", "فحص الكود", "⌗"], ["trivy", "Trivy", "المكتبات والأسرار", "◫"]];
 
 function savedTheme() { try { return localStorage.getItem("yaqidh-theme") || "dark"; } catch { return "dark"; } }
@@ -64,18 +63,20 @@ function verdict() {
   const total = rec.findings.length, blocking = rec.decision?.blocking?.length || 0, ok = total - blocking;
   const pct = total ? Math.round(ok / total * 100) : 100;
   const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
-  const t = rec.tools_not_run.length ? "bad" : rec.decision?.result === "pass" ? "good" : rec.decision?.result === "fail" ? "bad" : "wait";
-  const waiting = st.gate.waiting_on ? " · بانتظار " + (WAITING[st.gate.waiting_on] || safe(st.gate.waiting_on)) : "";
-  const ring = `<div class="qa-ring-wrap"><svg viewBox="0 0 108 108" class="chart-donut qa-ring" role="img" aria-label="${ok} / ${total}"><circle class="qa-ring-track" cx="54" cy="54" r="39" pathLength="100"/><circle class="qa-ring-ok" cx="54" cy="54" r="39" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pct}"/><text x="54" y="60">${ok}/${total}</text></svg></div>`;
+    const ring = `<div class="qa-ring-wrap"><svg viewBox="0 0 108 108" class="chart-donut qa-ring" role="img" aria-label="${ok} / ${total}"><circle class="qa-ring-track" cx="54" cy="54" r="39" pathLength="100"/><circle class="qa-ring-ok" cx="54" cy="54" r="39" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pct}"/><text x="54" y="60">${ok}/${total}</text></svg></div>`;
   const buttons = done ? "" : `<button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approve">موافقة</button>`;
-  const decided = done ? `<span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? "وافقتِ على هذا الـcommit" : "رفضتِ: " + safe(rec.reject_reason)}</span>` : "";
   const reject = st.form === "reject" ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>` : "";
-  const reasons = st.gate.reasons.map(safe).join(" · ");
-  const lbl = { scanning: "جاري الفحص", waiting: "بانتظار موافقة", rejected: "مرفوض", ready: "جاهز للإطلاق" }[st.gate.state] || safe(st.gate.state);
-  const qaWait = st.gate.reasons.some(r => r.includes("الجودة"));
-  return `<section class="qa-card qa-verdict qa-solo ${t}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span>${buttons ? `<div class="actions">${buttons}</div>` : ""}</div>${ring}
+  const fixWaiting = Object.entries(rec.fixes).some(([k, f]) => f.proven && f.commit === rec.commit && !rec.fix_decisions[k]);
+  const [stateTone, stateText, why] =
+    rec.tools_not_run.length ? ["bad", "الفحص غير مكتمل", rec.tools_not_run.map(safe).join("، ") + " ما اشتغلت"]
+    : !rec.scanned_commit ? ["wait", "لم يُفحص بعد", ""]
+    : rec.approved_commit === rec.commit ? ["good", "وافقتِ على هذا الـcommit", ""]
+    : rec.rejected_commit === rec.commit ? ["bad", "رفضتِ هذا الـcommit", safe(rec.reject_reason)]
+    : rec.decision?.result === "fail" ? ["bad", "فيه " + blocking + " ثغرة توقف الإطلاق", fixWaiting ? "فيه إصلاح مقترح بانتظار قرار المطوّر" : ""]
+    : ["wait", "بانتظار موافقتك", "لا توجد ثغرات موقِفة"];
+  return `<section class="qa-card qa-verdict qa-solo ${stateTone}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span>${buttons ? `<div class="actions">${buttons}</div>` : ""}</div>${ring}
     <small class="ring-cap">ثغرات لا توقف الإطلاق من الإجمالي</small>
-    <div class="sx-gate"><span class="pill ${st.gate.state === "ready" ? "good" : st.gate.state === "rejected" ? "bad" : "wait"}">${qaWait ? "بانتظار فحص الجودة" : lbl}</span><small class="muted">${reasons}${waiting}</small><small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small>${decided}</div>${reject}
+    <div class="sx-gate"><span class="pill ${stateTone}">${stateText}</span>${why ? `<small class="muted">${why}</small>` : ""}<small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small></div>${reject}
     ${st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : ""}</section>`;
 }
 
@@ -152,11 +153,9 @@ function draw() {
 }
 
 async function openRelease(id) {
-  st.id = id; st.error = ""; st.form = ""; st.rec = st.gate = null;
+  st.id = id; st.error = ""; st.form = ""; st.rec = null;
   if (id) {
     st.rec = await api("/security/" + encodeURIComponent(id));
-    // فحص الجودة غير موصول: نرسل حالة فاضية، فالبوابة تقول إنها تنتظره.
-    st.gate = await api("/security/" + encodeURIComponent(id) + "/gate", { head_commit: st.rec.commit, qa: {} });
     history.replaceState(null, "", "#" + encodeURIComponent(id));
     const r = st.list.find(x => x.release_id === id);
     if (r) st.tab = group(r);
