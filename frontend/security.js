@@ -227,7 +227,7 @@ function lineChart(series) {
   const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"/><circle class="dv-hit" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="14" data-tip="${vuln(p.v)} موقِفة بتاريخ ${d(p.t)}"/>`).join("");
   const step = Math.max(1, Math.ceil(series.length / 4));
   const dates = series.map((p, i) => (series.length - 1 - i) % step === 0 ? `<text class="dv-ax" x="${x(p.t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === series.length - 1 ? "end" : "middle"}">${d(p.t)}</text>` : "").join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-last" x="${x(t1).toFixed(1)}" y="${(y(series[series.length - 1].v) - 10).toFixed(1)}" text-anchor="end">${series[series.length - 1].v} الآن</text>${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
 }
 function stacked(rows) {
   const max = Math.max(1, ...rows.map(r => r[1].reduce((n, p) => n + p.n, 0)));
@@ -405,10 +405,14 @@ function wire() {
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 load();
 
-document.addEventListener("click", e => {
+const showTip = e => {
   const h = e.target.closest?.(".dv-hit");
   if (!h) return;
-  const svg = h.ownerSVGElement, tip = svg.querySelector(".dv-tip");
-  tip.textContent = h.dataset.tip;
-  svg.classList.add("tipped");
+  h.ownerSVGElement.querySelector(".dv-tip").textContent = h.dataset.tip;
+};
+document.addEventListener("click", showTip);
+document.addEventListener("mouseover", showTip);
+document.addEventListener("mouseout", e => {
+  const h = e.target.closest?.(".dv-hit");
+  if (h) h.ownerSVGElement.querySelector(".dv-tip").textContent = "";
 });
