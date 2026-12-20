@@ -236,7 +236,7 @@ function stacked(rows) {
 function oneBar(parts) {
   const tot = parts.reduce((n, p) => n + p.n, 0);
   if (!tot) return `<p class="muted">لا توجد ثغرات موقِفة.</p>`;
-  return `<div class="dv-one" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}">${parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="flex:${p.n}" title="${safe(p.label)}: ${p.n}">${p.n}</i>`).join("")}</div>
+  return `<div class="dv-one" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}">${parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="flex:${p.n}" title="${safe(p.label)}: ${p.n}"></i>`).join("")}</div>
     <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
 }
 function reqCards(active) {
@@ -281,7 +281,7 @@ function dashboard() {
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
-    ${card("الثغرات في كل طلب", "اختر الحالة لعرض طلباتها، ثم اضغط على الطلب لفتحه", (st.pickHtml || "") + (st.ovFilter ? reqCards(st.list.filter(r => group(r) === st.ovFilter)) : `<p class="muted dv-hint">اختر حالة من القائمة لعرض طلباتها.</p>`), "dv-wide dv-main")}
+    ${card("الثغرات في كل طلب", "", (st.pickHtml || "") + (st.ovFilter ? reqCards(st.list.filter(r => group(r) === st.ovFilter)) : ""), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
     ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
   </div>
@@ -311,7 +311,7 @@ function overview() {
   const count = g => st.list.filter(r => group(r) === g).length;
   const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
   const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
-  const pick = `<label class="sx-pick"><span>اختيار حالة الطلبات</span><select class="request-pick" data-act="filter"><option value="">اختر من القائمة…</option>${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>حالة الطلبات</span><select class="request-pick" data-act="filter"><option value="">اختر…</option>${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
   st.pickHtml = pick;
   const [kpis, analysis] = dashboard().split("<!--split-->");
   return kpis + analysis;
