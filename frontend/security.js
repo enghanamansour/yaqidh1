@@ -125,19 +125,6 @@ function diffHtml(d) {
   return d.split("\n").map(l => `<span class="${l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : l.startsWith("@@") ? "hunk" : ""}">${safe(l)}</span>`).join("\n");
 }
 
-function fixes(rec) {
-  const entries = Object.entries(rec.fixes);
-  const body = entries.length ? entries.map(([id, fx]) => {
-    const dec = rec.fix_decisions[id], stale = fx.commit !== rec.commit;
-    const pill = stale ? ["bad", "قديم: الكود تغيّر"] : fx.proven ? ["good", "ثبت في Docker"] : ["bad", "ما ثبت"];
-    const who = dec ? (dec === "approved" ? "وافق المطوّر" : "رفض المطوّر") : fx.proven && !stale ? "بانتظار قرار المطوّر" : "";
-    return `<div class="sx-body"><div class="actions"><span class="pill ${pill[0]}">${pill[1]}</span><small class="muted">${fx.attempts.length} محاولة · ${safe(who)}</small></div>
-      ${fx.explanation ? `<p>${safe(fx.explanation)}</p>` : ""}${fx.note ? `<small class="muted">${safe(fx.note)}</small>` : ""}
-      ${fx.proven && fx.diff ? `<pre class="sx-diff">${diffHtml(fx.diff)}</pre>` : ""}
-      <ul class="sx-list">${fx.attempts.map(a => `<li>المحاولة ${a.number}: <span class="pill ${a.ok ? "good" : "bad"}">${a.ok ? "نجحت" : "فشلت"}</span>${a.failures.length ? " · " + a.failures.map(safe).join(" · ") : ""}</li>`).join("")}</ul></div>`;
-  }).join("") : '<p class="rep-note muted">لا يوجد إصلاح مقترح. يبدأ من مرحلة المطوّر.</p>';
-  return section("الإصلاح المقترح", entries.length, entries.length > 0, body);
-}
 
 function historyBlock(rec) {
   const rows = [...rec.history].reverse().slice(0, 30).map(e => `<li><b>${safe(EVENT[e.kind] || e.kind)}</b> · ${safe(e.by)} · <bdi>${safe(e.at.slice(0, 16).replace("T", " "))}</bdi>${e.detail ? " · " + safe(e.detail) : ""}</li>`).join("");
@@ -290,7 +277,7 @@ function draw() {
     wire();
     return;
   }
-  const below = st.rec ? tools() + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : tools();
+  const below = st.rec ? tools() + decisionBlock(st.rec) + historyBlock(st.rec) : tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
