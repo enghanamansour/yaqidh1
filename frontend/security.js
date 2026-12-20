@@ -64,8 +64,6 @@ function verdict() {
   const pct = total ? Math.round(ok / total * 100) : 100;
   const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
     const ring = `<div class="qa-ring-wrap"><svg viewBox="0 0 108 108" class="chart-donut qa-ring" role="img" aria-label="${ok} / ${total}"><circle class="qa-ring-track" cx="54" cy="54" r="39" pathLength="100"/><circle class="qa-ring-ok" cx="54" cy="54" r="39" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pct}"/><text x="54" y="60">${ok}/${total}</text></svg></div>`;
-  const buttons = done ? "" : `<button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approve">موافقة</button>`;
-  const reject = st.form === "reject" ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>` : "";
   const fixWaiting = Object.entries(rec.fixes).some(([k, f]) => f.proven && f.commit === rec.commit && !rec.fix_decisions[k]);
   const [stateTone, stateText, why] =
     rec.tools_not_run.length ? ["bad", "الفحص غير مكتمل", rec.tools_not_run.map(safe).join("، ") + " ما اشتغلت"]
@@ -74,10 +72,37 @@ function verdict() {
     : rec.rejected_commit === rec.commit ? ["bad", "رفضتِ هذا الـcommit", safe(rec.reject_reason)]
     : rec.decision?.result === "fail" ? ["bad", "فيه " + blocking + " ثغرة توقف الإطلاق", fixWaiting ? "فيه إصلاح مقترح بانتظار قرار المطوّر" : ""]
     : ["wait", "بانتظار موافقتك", "لا توجد ثغرات موقِفة"];
-  return `<section class="qa-card qa-verdict qa-solo ${stateTone}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span>${buttons ? `<div class="actions">${buttons}</div>` : ""}</div>${ring}
+  const stoppers = rec.findings.filter(f => (rec.decision?.blocking || []).includes(f.fingerprint));
+  const headline = rec.tools_not_run.length ? "ما تقدرين توافقين الحين: الفحص غير مكتمل"
+    : done ? stateText
+    : blocking ? `ما تقدرين توافقين الحين: فيه ${blocking} ثغرة خطيرة`
+    : rec.scanned_commit ? "تقدرين توافقين: لا توجد ثغرات موقِفة" : stateText;
+  const list = !done && stoppers.length ? `<ul class="sx-list sx-stop">${stoppers.map(f => `<li><b>${safe(f.name)}</b> · <span class="muted">${safe(f.file)}${f.line ? ":" + f.line : ""}</span></li>`).join("")}</ul>` : "";
+  const err = st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
+  return `<section class="qa-card qa-verdict qa-solo ${stateTone}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
+    <div class="sx-why"><h2 class="sx-headline ${stateTone}">${headline}</h2>${why && !done ? `<small class="muted">${why}</small>` : ""}${list}</div>${ring}
     <small class="ring-cap">ثغرات لا توقف الإطلاق من الإجمالي</small>
-    <div class="sx-gate"><span class="pill ${stateTone}">${stateText}</span>${why ? `<small class="muted">${why}</small>` : ""}<small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small></div>${reject}
-    ${st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : ""}</section>`;
+    <div class="sx-gate"><small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small></div>${err}</section>`;
+}
+
+// قرارك: بعد الثغرات والإصلاح، ومعه تأكيد قبل الموافقة.
+function decisionBlock(rec) {
+  const total = rec.findings.length, blocking = rec.decision?.blocking?.length || 0;
+  const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
+  const err = !st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
+  let body;
+  if (done) {
+    body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? "وافقتِ على هذا الـcommit" : "رفضتِ: " + safe(rec.reject_reason)}</span></p>`;
+  } else if (st.form === "approve") {
+    body = `<div class="sx-card"><p>توافقين على <b>commit ${short(rec.commit)}</b> في <b>${safe(rec.release_id)}</b>؟</p>
+      <ul class="sx-list"><li>الثغرات: ${total}${blocking ? ` (منها <b>${blocking}</b> موقِفة)` : ""}</li><li>القرار يُسجَّل باسمك وبهذا الـcommit، وأي commit جديد يلغيه.</li></ul>
+      <div class="actions"><button type="button" class="primary" data-act="approve">تأكيد الموافقة</button><button type="button" data-act="cancel">إلغاء</button></div></div>`;
+  } else if (st.form === "reject") {
+    body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>`;
+  } else {
+    body = `<p class="muted">راجعتِ الثغرات والإصلاح؟ هذا القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
+  }
+  return section("قرارك", done ? "تم" : "", true, `<div class="sx-body">${body}${err}</div>`);
 }
 
 function metrics() {
@@ -146,7 +171,7 @@ function historyBlock(rec) {
 }
 
 function draw() {
-  const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + historyBlock(st.rec) : metrics() + tools();
+  const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
   wire();
@@ -194,6 +219,7 @@ function wire() {
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
+      approveform: () => { st.form = "approve"; st.error = ""; draw(); },
       rejectform: () => { st.form = "reject"; draw(); },
       excform: () => { st.form = "exc:" + id; draw(); },
       cancel: () => { st.form = ""; draw(); },

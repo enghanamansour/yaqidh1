@@ -13,3 +13,8 @@
 .sx-err{color:var(--bad);font-size:14px;margin:6px 0 0}
 .sx-gate{display:grid;gap:6px;justify-items:start}
 .sx-card{display:grid;gap:12px}
+
+.sx-why{display:grid;gap:8px}
+.sx-headline{margin:0;font-size:22px;line-height:1.4;font-weight:700}
+.sx-headline.bad{color:var(--bad)}.sx-headline.good{color:var(--good)}.sx-headline.wait{color:var(--text)}
+.sx-stop{padding:10px 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--bad) 8%,transparent)}
