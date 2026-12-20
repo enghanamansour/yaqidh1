@@ -238,3 +238,11 @@
 .qa-rail .rail-pick span{font-size:13px;color:var(--muted,#6b6580)}
 .qa-page .qa-app{align-items:start}
 .qa-page .qa-main .qa-verdict{height:auto}
+/* بطاقة النتيجة: الدائرة يمينًا والكلام يسارًا */
+.qa-page .qa-main .qa-solo.qa-verdict{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-items:stretch;gap:10px 20px;text-align:start}
+.qa-page .qa-main .qa-solo.qa-verdict .verdict-top{grid-column:1/-1}
+.qa-page .qa-main .qa-solo.qa-verdict .qa-ring-wrap{grid-column:1;grid-row:2}
+.qa-page .qa-main .qa-solo.qa-verdict .qa-ring{width:112px;height:112px}
+.qa-page .qa-main .qa-solo.qa-verdict .sx-why{grid-column:2;grid-row:2;text-align:start}
+.qa-page .qa-main .qa-solo.qa-verdict .sx-headline{font-size:20px}
+@media (max-width:520px){.qa-page .qa-main .qa-solo.qa-verdict .qa-ring{width:92px;height:92px}.qa-page .qa-main .qa-solo.qa-verdict .sx-headline{font-size:17px}}
