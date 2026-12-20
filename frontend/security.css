@@ -246,3 +246,7 @@
 .qa-page .qa-main .qa-solo.qa-verdict .sx-why{grid-column:2;grid-row:2;text-align:start}
 .qa-page .qa-main .qa-solo.qa-verdict .sx-headline{font-size:20px}
 @media (max-width:520px){.qa-page .qa-main .qa-solo.qa-verdict .qa-ring{width:92px;height:92px}.qa-page .qa-main .qa-solo.qa-verdict .sx-headline{font-size:17px}}
+.sx-rep{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+.sx-rep:first-of-type{border-top:0}
+.sx-rep>div{display:grid;gap:2px;flex:1}
+.sx-rep .btn{margin-inline-start:auto}

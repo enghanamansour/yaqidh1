@@ -106,14 +106,14 @@ function decisionBlock(rec) {
 
 function tools() {
   const rec = st.rec;
-  const cards = TOOLS.map(([id, name, what, icon]) => {
-    const mine = rec ? rec.findings.filter(f => f.tool === id) : [];
-    const missing = rec && rec.tools_not_run.includes(id);
-    const ver = rec ? Object.entries(rec.versions).filter(([k]) => k.startsWith(id)).map(([k, v]) => safe(k + " " + String(v).slice(0, 12))).join(" · ") : "";
-    return `<div class="qa-card rep-card"><span class="rep-ico">${icon}</span><div class="rep-body"><b>${name}</b><small>${what} · ${rec ? (missing ? "لم تعمل" : mine.length + " ثغرة") : "—"}${ver ? " · " + ver : ""}</small></div>${missing ? '<span class="pill bad">ما اشتغلت</span>' : rec ? '<span class="pill good">تم</span>' : ""}</div>`;
+  const rows = TOOLS.map(([id, name, what]) => {
+    const missing = rec && rec.tools_not_run.includes(id), has = rec && rec.reports?.[id];
+    const status = !rec ? "" : missing ? '<span class="pill bad">لم تعمل</span>' : '<span class="pill good">تم</span>';
+    const btn = has ? `<button type="button" class="btn ghost" data-act="report" data-id="${id}">تنزيل التقرير</button>` : rec ? '<small class="muted">لا يوجد تقرير</small>' : "";
+    return `<div class="sx-rep"><div><b>${name}</b><small class="muted">${what}</small></div>${status}${btn}</div>`;
   }).join("");
   const warn = rec?.tools_not_run.length ? `<p class="sx-err">النتيجة غير كاملة: «٠ ثغرات» هنا لا تعني السلامة، لأن ${rec.tools_not_run.map(safe).join("، ")} لم تعمل.</p>` : "";
-  return `<section class="rep-section"><div class="rep-head"><h3 class="card-title">نتائج أدوات الأمن السيبراني</h3><small>التقرير كما أصدرته الأداة، بدون تعديل.</small></div>${cards}${warn}</section>`;
+  return `<section class="qa-card dv-card"><h3 class="card-title">تقارير الأدوات</h3>${rows}${warn}</section>`;
 }
 
 function section(title, count, open, body) {
@@ -368,6 +368,11 @@ function wire() {
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
       filter: () => { st.ovFilter = el.value; draw(); },
+      report: () => {
+        const text = st.rec?.reports?.[id]; if (!text) return;
+        const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a");
+        a.href = url; a.download = `${st.rec.release_id}-${id}-report.json`; a.click(); URL.revokeObjectURL(url);
+      },
       overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
       jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },

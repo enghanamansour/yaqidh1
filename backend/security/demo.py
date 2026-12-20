@@ -2,6 +2,7 @@
 # تشتغل فقط لما YAQIDH_DEMO_MODE=1. كلها بيانات وهمية، ما فيه فحص حقيقي.
 from __future__ import annotations
 
+import json
 import os
 from datetime import datetime, timedelta, timezone
 
@@ -21,6 +22,11 @@ def _record(release: str, commit: str, findings: list, decision: dict, **extra) 
     rec = SecurityRecord.model_validate({
         "release_id": release, "commit": commit, "scanned_commit": commit, "findings": findings,
         "versions": {"trivy": "demo", "semgrep": "demo"}, "decision": decision, **extra})
+    for tool in ("semgrep", "trivy"):  # تقرير تجريبي لكل أداة اشتغلت، مبني من نفس الثغرات الوهمية
+        if tool not in rec.tools_not_run and tool not in rec.reports:
+            rec.reports[tool] = json.dumps({"tool": tool, "demo": True, "results": [
+                {"id": f.name, "path": f.file, "line": f.line, "severity": f.original_severity}
+                for f in rec.findings if f.tool == tool]}, ensure_ascii=False, indent=2)
     rec.log("scan", detail="فحص تجريبي")
     return rec
 
