@@ -17,6 +17,14 @@ class Event(BaseModel):
     detail: str = ""
 
 
+class ScanPoint(BaseModel):
+    """نقطة في تاريخ الفحوص: تُستخدم لرسم اتجاه الثغرات عبر الزمن."""
+    at: str
+    commit: str
+    total: int
+    blocking: int
+
+
 class SecurityRecord(BaseModel):
     release_id: str
     commit: str = ""  # آخر commit انفحص. أي commit جديد يصفّر الموافقات
@@ -34,6 +42,7 @@ class SecurityRecord(BaseModel):
     rejected_commit: str = ""
     reject_reason: str = ""
     history: list[Event] = Field(default_factory=list)
+    scans: list[ScanPoint] = Field(default_factory=list)  # تاريخ الفحوص، الأقدم أول
 
     def log(self, kind: str, by: str = "system", detail: str = "") -> None:
         self.history.append(Event(at=datetime.now(timezone.utc).isoformat(), kind=kind, by=by, detail=detail[:500]))

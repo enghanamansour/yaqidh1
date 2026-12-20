@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timedelta, timezone
 
 from backend.security.store import SecurityRecord, SecurityStore
 
@@ -21,6 +22,15 @@ def _record(release: str, commit: str, findings: list, decision: dict, **extra) 
         "release_id": release, "commit": commit, "scanned_commit": commit, "findings": findings,
         "versions": {"trivy": "demo", "semgrep": "demo"}, "decision": decision, **extra})
     rec.log("scan", detail="فحص تجريبي")
+    return rec
+
+
+def _history(rec: SecurityRecord, points: list[tuple[int, int, int]]) -> SecurityRecord:
+    """points: (قبل كم يوم، عدد الثغرات، الموقِفة). آخر نقطة هي الحالية."""
+    now = datetime.now(timezone.utc)
+    rec.scans = [{"at": (now - timedelta(days=d)).isoformat(), "commit": rec.commit, "total": t, "blocking": b}
+                 for d, t, b in points]
+    rec.scans = [type(rec).model_fields["scans"].annotation.__args__[0].model_validate(x) for x in rec.scans]
     return rec
 
 
@@ -81,6 +91,11 @@ def build() -> list[SecurityRecord]:
     closed_no = _record("sijil-118", _c("1f6b9d02"), [sql, cve1], blocked(["D-sql01", "D-cve01"]),
                         rejected_commit=_c("1f6b9d02"), reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
     closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
+    _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 3)])
+    _history(yaqidh, [(8, 2, 1), (4, 5, 3), (0, 4, 3)])
+    _history(notrun, [(5, 1, 0), (0, 1, 0)])
+    _history(clean, [(4, 4, 0), (0, 3, 0)])
+    _history(tijari, [(2, 2, 0), (0, 1, 0)])
     return [maktabati, yaqidh, notrun, clean, tijari, closed_ok, closed_no]
 
 

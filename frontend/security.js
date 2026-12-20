@@ -184,6 +184,71 @@ function watchDecision() {
   new IntersectionObserver(([e]) => j.classList.toggle("hide", e.isIntersecting)).observe(d);
 }
 
+
+/* ===== الداشبورد: رسوم تجاوب على أسئلة محددة ===== */
+const KIND = { "CWE-89": "حقن SQL", "CWE-79": "XSS", "CWE-78": "حقن أوامر", "CWE-798": "أسرار داخل الكود", "CWE-489": "إعدادات تصحيح" };
+function kindOf(f) { return KIND[f.cwe] || (f.tool === "trivy" ? "مكتبات بثغرات معروفة" : "إعدادات أمان ناقصة"); }
+function tally(items, key) {
+  const m = new Map();
+  items.forEach(x => m.set(key(x), (m.get(key(x)) || 0) + 1));
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+function bars(rows, tone, onclick) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return `<ul class="dv-bars">${rows.map(([label, n, id]) => `<li${id ? ` data-act="open" data-id="${safe(id)}" tabindex="0" role="button"` : ""} title="${safe(label)}: ${n}"><span class="dv-l">${safe(label)}</span><span class="dv-t"><i class="${tone}" style="width:${Math.max(4, n / max * 100)}%"></i></span><b>${n}</b></li>`).join("")}</ul>`;
+}
+function donut(parts) {
+  const total = parts.reduce((n, p) => n + p.n, 0) || 1;
+  let off = 0;
+  const segs = parts.filter(p => p.n).map(p => { const len = p.n / total * 100, el = `<circle class="dv-seg ${p.tone}" cx="60" cy="60" r="42" pathLength="100" stroke-dasharray="${Math.max(0, len - 2)} ${100 - Math.max(0, len - 2)}" stroke-dashoffset="${-off}"><title>${safe(p.label)}: ${p.n}</title></circle>`; off += len; return el; }).join("");
+  return `<svg viewBox="0 0 120 120" class="dv-donut" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}"><circle class="dv-track" cx="60" cy="60" r="42" pathLength="100"/>${segs}<text x="60" y="66">${parts.reduce((n, p) => n + p.n, 0)}</text></svg>`;
+}
+function trendSeries(active) {
+  const pts = active.flatMap(r => (st.recs[r.release_id]?.scans || []).map(p => ({ id: r.release_id, t: Date.parse(p.at), b: p.blocking }))).sort((a, b) => a.t - b.t);
+  const last = {}, out = [];
+  pts.forEach(p => {
+    last[p.id] = p.b;
+    const v = Object.values(last).reduce((n, x) => n + x, 0), day = new Date(p.t).toDateString();
+    if (out.length && out[out.length - 1].day === day) { out[out.length - 1].v = v; out[out.length - 1].t = p.t; }  // نقطة وحدة لكل يوم
+    else out.push({ t: p.t, v, day });
+  });
+  return out;
+}
+function lineChart(series) {
+  if (series.length < 2) return `<p class="muted">لا يوجد تاريخ فحوص كافٍ بعد.</p>`;
+  const W = 400, H = 200, L = 30, R = 14, T = 14, B = 30, maxV = Math.max(2, ...series.map(p => p.v)), t0 = series[0].t, t1 = series[series.length - 1].t || t0 + 1;
+  const x = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => T + (1 - v / maxV) * (H - T - B);
+  const path = series.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + " " + y(p.v).toFixed(1)).join(" ");
+  const grid = [0, Math.round(maxV / 2), maxV].map(v => `<line class="dv-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="dv-ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+  const d = t => { const x = new Date(t); return x.getDate() + "/" + (x.getMonth() + 1); };
+  const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"><title>${d(p.t)}: ${vuln(p.v)} موقِفة</title></circle>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-ax" x="${L}" y="${H - 6}">${d(t0)}</text><text class="dv-ax" x="${W - R}" y="${H - 6}" text-anchor="end">${d(t1)}</text></svg>`;
+}
+function dashboard() {
+  const active = st.list.filter(r => group(r) !== "closed");
+  const recs = active.map(r => st.recs[r.release_id]).filter(Boolean);
+  const blocking = active.reduce((n, r) => n + r.blocking, 0), pass = active.reduce((n, r) => n + r.findings - r.blocking, 0);
+  const incomplete = active.filter(r => r.tools_not_run.length).length, awaiting = active.filter(r => group(r) === "awaiting").length;
+  const level = blocking ? ["bad", "عالي"] : incomplete ? ["wait", "متوسط"] : ["good", "منخفض"];
+  const prev = recs.reduce((n, r) => n + (r.scans.length > 1 ? r.scans[r.scans.length - 2].blocking : r.decision?.blocking?.length || 0), 0);
+  const diff = blocking - prev;
+  const delta = diff < 0 ? `<span class="dv-delta good">↓ نزلت ${vuln(-diff)} عن الفحص السابق</span>` : diff > 0 ? `<span class="dv-delta bad">↑ زادت ${vuln(diff)} عن الفحص السابق</span>` : `<span class="dv-delta">بدون تغيير عن الفحص السابق</span>`;
+  const why = [blocking ? vuln(blocking, "خطيرة") + " موقِفة" : "", incomplete ? incomplete + " فحص غير مكتمل" : "", awaiting ? awaiting + " تنتظر موافقتك" : ""].filter(Boolean).join(" · ");
+  const findingsAll = recs.flatMap(r => r.findings.map(f => ({ ...f, release: r.release_id })));
+  const perReq = active.map(r => [r.release_id, r.findings, r.release_id]).sort((a, b) => b[1] - a[1]);
+  const kinds = tally(findingsAll, kindOf).slice(0, 5);
+  const files = tally(findingsAll, f => f.file).slice(0, 5);
+  const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
+  return `<div class="dv-grid-wrap">
+    ${card("درجة الخطر العامة", "للطلبات المفتوحة الحين", `<div class="dv-hero ${level[0]}"><strong>${level[1]}</strong>${delta}<small class="muted">${why || "لا توجد طلبات مفتوحة"}</small></div>`, "dv-risk")}
+    ${card("الثغرات حسب الخطورة", "موقِفة مقابل اللي تمر", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
+    ${card("أكثر الطلبات ثغرات", "اضغطي على الطلب لفتحه", bars(perReq, "brand"))}
+    ${card("أنواع الثغرات", "النمط المتكرر", bars(kinds, "brand"))}
+    ${card("اتجاه الثغرات الموقِفة", "مجموع الطلبات المفتوحة عبر الفحوص", lineChart(trendSeries(active)), "dv-wide")}
+    ${card("أكثر الملفات ثغرات", "وين تتركز المشكلة", bars(files, "brand"))}
+  </div>`;
+}
+
 function overview() {
   const rows = st.list.map(r => {
     const rec = st.recs[r.release_id], g = group(r), n = r.blocking;
@@ -201,8 +266,7 @@ function overview() {
   const stopped = st.list.filter(r => group(r) !== "closed" && r.blocking).length;
   const vulns = st.list.filter(r => group(r) !== "closed").reduce((n, r) => n + r.blocking, 0);
   const incomplete = st.list.filter(r => group(r) !== "closed" && r.tools_not_run.length).length;
-  const m = (label, v, t) => `<div class="metric ${t}"><strong>${v}</strong><span>${label}</span></div>`;
-  return `<div class="metric-row five sx-metrics m4">${m("تنتظر موافقتك", awaiting, awaiting ? "wait" : "")}${m("طلبات موقوفة", stopped, stopped ? "bad" : "good")}${m("ثغرات خطيرة مفتوحة", vulns, vulns ? "bad" : "good")}${m("فحص غير مكتمل", incomplete, incomplete ? "wait" : "good")}</div>
+  return dashboard() + `
     <section class="sx-ovlist"><h3 class="card-title">كل الطلبات، الأهم أول</h3>${rows || '<p class="muted">لا توجد طلبات بعد.</p>'}</section>`;
 }
 

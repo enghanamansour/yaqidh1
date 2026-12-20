@@ -1,6 +1,8 @@
 # خدمة مرحلة الأمن: تربط الأدوات والسياسة والإصلاح والمحقّق والبوابة. كود عادي، والنموذج ما يقرر شي هنا.
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import uuid
 from pathlib import Path
 from typing import Literal
@@ -12,7 +14,7 @@ from backend.security.gate import GateInput, GateResult, check_gate
 from backend.security.policy import ExceptionRecord, Policy, evaluate
 from backend.security.scanners import ToolError
 from backend.security.scanners.fingerprint import fingerprint  # noqa: F401  (لتسهيل الاستيراد من الخارج)
-from backend.security.store import SecurityRecord, SecurityStore
+from backend.security.store import ScanPoint, SecurityRecord, SecurityStore
 from backend.security.verifier import check_diff
 from backend.shared.fix import Sandbox, propose_and_prove
 from backend.shared.fix.engine import Proposer
@@ -62,6 +64,8 @@ class SecurityService:
         # لو أداة ما اشتغلت ما نصدر قرار "يمر": البوابة ترفض وتذكر اسمها.
         rec.decision = None if rec.tools_not_run else evaluate(rec.findings, self.policy, rec.exceptions)
         rec.scanned_commit = commit
+        rec.scans.append(ScanPoint(at=datetime.now(timezone.utc).isoformat(), commit=commit, total=len(rec.findings),
+                                   blocking=len(rec.decision.blocking) if rec.decision else 0))
         rec.log("scan", detail=f"{len(rec.findings)} ثغرة. " + "; ".join(notes))
         self.store.save(rec)
         return self._summary(rec)
