@@ -43,3 +43,5 @@
   .sx-jump{display:flex;position:sticky;bottom:12px;z-index:5;justify-content:center;margin:6px 0 0}
   .sx-jump a{min-height:46px;display:inline-flex;align-items:center;padding:0 22px;border-radius:999px;background:var(--brand,#7c5cff);color:#fff;font-weight:600;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.35)}
 }
+
+.sx-demo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;font-size:14px}

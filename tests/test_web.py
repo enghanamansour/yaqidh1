@@ -156,3 +156,21 @@ def test_only_fonts_and_logos_are_served_from_assets(client):
     assert client.get("/assets/../backend/app.py").status_code == 404
     assert client.get("/assets/%2e%2e/backend/app.py").status_code == 404
     assert client.get("/security-theme.css").status_code == 200
+
+
+def test_demo_data_exists_only_in_demo_mode(tmp_path, monkeypatch):
+    from backend.security import demo
+    monkeypatch.delenv("YAQIDH_DEMO_MODE", raising=False)
+    off = create_app(Settings(), tmp_path / "off")
+    assert off.state.security_service.store.all() == []
+    assert TestClient(off).post("/security/demo/reset").status_code in (401, 403, 404)
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    on = create_app(Settings(), tmp_path / "on")
+    rows = {r.release_id: r for r in on.state.security_service.store.all()}
+    assert set(rows) == {"demo-maktabati-128", "demo-nadhif-130", "demo-yaqidh-120"}
+    svc = on.state.security_service
+    with pytest.raises(Exception):
+        svc.approve("demo-maktabati-128", "x")  # فيه ثغرات موقِفة
+    svc.approve("demo-nadhif-130", "x")  # النظيف يقدر يوافق عليه
+    demo.seed(svc.store)  # الإعادة تمسح قرار الزائر
+    assert svc.get("demo-nadhif-130").approved_commit == ""

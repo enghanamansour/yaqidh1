@@ -4,7 +4,7 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -173,7 +173,7 @@ function historyBlock(rec) {
 function draw() {
   const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّبي الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
 }
 
@@ -193,6 +193,7 @@ async function load(keep) {
     const session = await fetch("/api/session", { cache: "no-store" }).then(r => r.json());
     if (session.role !== "security") { location.replace("/?role=security"); return; }
     st.list = await api("/security");
+    st.demo = (await api("/security/demo")).enabled;
     let id = keep || decodeURIComponent(location.hash.slice(1));
     if (!st.list.some(r => r.release_id === id)) id = (st.list.find(r => group(r) === "awaiting") || st.list[0])?.release_id || "";
     st.tab = st.tab || "awaiting";
@@ -219,6 +220,7 @@ function wire() {
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
+      demoreset: async () => { try { await api("/security/demo/reset", {}); st.id = ""; st.rec = null; st.tab = ""; st.error = ""; await load(); } catch (e) { st.error = e.message; draw(); } },
       jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
       rejectform: () => { st.form = "reject"; draw(); },

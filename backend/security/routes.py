@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from backend.security import demo
 from backend.security.gate import GateResult
 from backend.security.service import ScanSummary, SecurityError, SecurityService
 from backend.security.store import SecurityRecord
@@ -81,6 +82,20 @@ def list_releases(service: Service) -> list[ReleaseRow]:
             rejected=bool(r.rejected_commit) and r.rejected_commit == r.commit,
             fixes_waiting=sum(1 for k, f in r.fixes.items() if f.proven and f.commit == r.commit and k not in r.fix_decisions)))
     return rows
+
+
+@router.get("/demo", dependencies=[Anyone])
+def demo_info() -> dict:
+    return {"enabled": demo.enabled()}
+
+
+@router.post("/demo/reset")
+def demo_reset(service: Service, _: Principal = Depends(require_role("security"))) -> dict:
+    """زر «إعادة التجربة»: يرجّع بيانات التجربة. يشتغل فقط في وضع التجربة."""
+    if not demo.enabled():
+        raise HTTPException(status_code=404, detail="غير متاح")
+    demo.seed(service.store)
+    return {"ok": True}
 
 
 @router.post("/{release_id}/scan")
