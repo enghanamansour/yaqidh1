@@ -4,7 +4,7 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { trendReq: "", trendDays: 7, ovFilter: "open", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { trendReq: "", trendDays: 7, ovFilter: "open", view: "overview", recs: {}, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -320,13 +320,13 @@ function overview() {
 
 function draw() {
   if (st.view === "overview") {
-    $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>${overview()}${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّب الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}</div></main></div>`;
+    $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>${overview()}</div></main></div>`;
     wire();
     return;
   }
   const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّب الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
   watchDecision();
 }
@@ -347,7 +347,6 @@ async function load(keep) {
     const session = await fetch("/api/session", { cache: "no-store" }).then(r => r.json());
     if (session.role !== "security") { location.replace("/?role=security"); return; }
     st.list = await api("/security");
-    st.demo = (await api("/security/demo")).enabled;
     const id = keep || decodeURIComponent(location.hash.slice(1));
     if (id && st.list.some(r => r.release_id === id)) { st.tab = st.tab || "awaiting"; await openRelease(id); return; }
     // أول ما تفتح الصفحة: الصورة الكاملة لكل الطلبات
@@ -383,7 +382,6 @@ function wire() {
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
-      demoreset: async () => { try { await api("/security/demo/reset", {}); st.tab = ""; st.error = ""; history.replaceState(null, "", location.pathname + location.search); await load(); } catch (e) { st.error = e.message; draw(); } },
       filter: () => { st.ovFilter = el.value; draw(); },
       overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
       jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
