@@ -186,18 +186,6 @@ function watchDecision() {
 
 
 /* ===== الداشبورد: رسوم تجاوب على أسئلة محددة ===== */
-const CWE_NAME = { "CWE-89": "SQL Injection", "CWE-79": "Cross-site Scripting", "CWE-78": "OS Command Injection", "CWE-798": "Hardcoded Credentials", "CWE-489": "Active Debug Code" };
-// التصنيف من بيانات الأداة نفسها: رمز CWE إن وُجد، وإلا اسم الأداة.
-function kindOf(f) { return f.cwe ? (CWE_NAME[f.cwe] ? CWE_NAME[f.cwe] + " (" + f.cwe + ")" : f.cwe) : f.tool === "trivy" ? "ثغرات مكتبات (Trivy)" : "Semgrep بدون CWE"; }
-function tally(items, key) {
-  const m = new Map();
-  items.forEach(x => m.set(key(x), (m.get(key(x)) || 0) + 1));
-  return [...m.entries()].sort((a, b) => b[1] - a[1]);
-}
-function bars(rows, tone, onclick) {
-  const max = Math.max(1, ...rows.map(r => r[1]));
-  return `<ul class="dv-bars">${rows.map(([label, n, id]) => `<li${id ? ` data-act="open" data-id="${safe(id)}" tabindex="0" role="button"` : ""} title="${safe(label)}: ${n}"><span class="dv-l">${safe(label)}</span><span class="dv-t"><i class="${tone}" style="width:${Math.max(4, n / max * 100)}%"></i></span><b>${n}</b></li>`).join("")}</ul>`;
-}
 function donut(parts) {
   const total = parts.reduce((n, p) => n + p.n, 0) || 1;
   let off = 0;
@@ -229,14 +217,6 @@ function lineChart(series) {
   const step = Math.max(1, Math.ceil(series.length / 4));
   const dates = series.map((p, i) => (series.length - 1 - i) % step === 0 ? `<text class="dv-ax" x="${x(p.t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === series.length - 1 ? "end" : "middle"}">${d(p.t)}</text>` : "").join("");
   return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-area" d="${path} L ${x(t1).toFixed(1)} ${y(0)} L ${x(t0).toFixed(1)} ${y(0)} Z"/><path class="dv-path" d="${path}"/>${dots}${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
-}
-function stacked(rows) {
-  const max = Math.max(1, ...rows.map(r => r[1].reduce((n, p) => n + p.n, 0)));
-  return `<ul class="dv-bars dv-stack">${rows.map(([label, parts, id]) => {
-    const tot = parts.reduce((n, p) => n + p.n, 0);
-    const segs = parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="width:${p.n / max * 100}%" title="${safe(p.label)}: ${p.n}"></i>`).join("");
-    return `<li${id ? ` data-act="open" data-id="${safe(id)}" tabindex="0" role="button"` : ""} title="${safe(label)}: ${tot}"><span class="dv-l">${safe(label)}</span><span class="dv-t dv-t2">${segs}</span><b>${tot}</b></li>`;
-  }).join("")}</ul>`;
 }
 function oneBar(parts) {
   const tot = parts.reduce((n, p) => n + p.n, 0);
@@ -301,9 +281,6 @@ function dashboard() {
     const d = r.fix_decisions[k]; d === "approved" ? fok++ : d === "rejected" ? fno++ : fwait++; tries.push(f.attempts.length);
   }));
   const avgTries = tries.length ? (tries.reduce((n, x) => n + x, 0) / tries.length).toFixed(1) : null;
-  const findingsAll = recs.flatMap(r => r.findings.map(f => ({ ...f, release: r.release_id })));
-  const perReq = active.map(r => [r.release_id, [{ n: r.blocking, tone: "bad", label: "موقِفة" }, { n: r.findings - r.blocking, tone: "good", label: "تمر" }], r.release_id]).sort((a, b) => b[1][0].n - a[1][0].n || b[1][1].n - a[1][1].n);
-  const kinds = tally(findingsAll, kindOf).slice(0, 5), files = tally(findingsAll, f => f.file).slice(0, 5);
   const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
@@ -315,11 +292,7 @@ function dashboard() {
     </div>
     <div class="dv-pair-fate"><h3 class="card-title">مصير الإصلاحات المقترحة</h3>${avgTries ? `<small class="muted">متوسط محاولات الإثبات: ${avgTries}</small>` : ""}${oneBar([{ n: fwait, tone: "wait", label: "تنتظر المطوّر" }, { n: fok, tone: "good", label: "وافق المطوّر" }, { n: fno, tone: "bad", label: "رفضها المطوّر" }])}</div></section>
     ${card("الثغرات الموقِفة عبر الأيام", trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
-  </div>
-  <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
-    ${card("أنواع الثغرات", "حسب CWE أو الأداة", bars(kinds, "brand"))}
-    ${card("أكثر الملفات ثغرات", "", bars(files, "brand"))}
-  </div></details>`;
+  </div>`;
 }
 
 function overview() {
