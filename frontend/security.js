@@ -217,13 +217,15 @@ function trendSeries(active) {
 }
 function lineChart(series) {
   if (series.length < 2) return `<p class="muted">لا يوجد تاريخ فحوص كافٍ بعد.</p>`;
-  const W = 400, H = 200, L = 30, R = 14, T = 14, B = 30, maxV = Math.max(2, ...series.map(p => p.v)), t0 = series[0].t, t1 = series[series.length - 1].t || t0 + 1;
+  const W = 400, H = 210, L = 30, R = 14, T = 30, B = 30, maxV = Math.max(2, ...series.map(p => p.v)), t0 = series[0].t, t1 = series[series.length - 1].t || t0 + 1;
   const x = t => L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v => T + (1 - v / maxV) * (H - T - B);
   const path = series.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + " " + y(p.v).toFixed(1)).join(" ");
   const grid = [0, Math.round(maxV / 2), maxV].map(v => `<line class="dv-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="dv-ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
   const d = t => { const x = new Date(t); return x.getDate() + "/" + (x.getMonth() + 1); };
-  const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"><title>${d(p.t)}: ${vuln(p.v)} موقِفة</title></circle>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-last" x="${x(t1).toFixed(1)}" y="${(y(series[series.length - 1].v) - 10).toFixed(1)}" text-anchor="end">${series[series.length - 1].v} الآن</text><text class="dv-ax" x="${L}" y="${H - 6}">${d(t0)}</text><text class="dv-ax" x="${W - R}" y="${H - 6}" text-anchor="end">${d(t1)}</text></svg>`;
+  const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"/><circle class="dv-hit" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="14" data-tip="${vuln(p.v)} موقِفة بتاريخ ${d(p.t)}"/>`).join("");
+  const step = Math.max(1, Math.ceil(series.length / 4));
+  const dates = series.map((p, i) => (series.length - 1 - i) % step === 0 ? `<text class="dv-ax" x="${x(p.t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === series.length - 1 ? "end" : "middle"}">${d(p.t)}</text>` : "").join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-last" x="${x(t1).toFixed(1)}" y="${(y(series[series.length - 1].v) - 10).toFixed(1)}" text-anchor="end">${series[series.length - 1].v} الآن</text>${dates}<text class="dv-ax" x="${L + 4}" y="9">عدد الثغرات</text><text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg><p class="muted dv-note">اضغط على أي نقطة لمعرفة العدد في ذلك اليوم</p>`;
 }
 function stacked(rows) {
   const max = Math.max(1, ...rows.map(r => r[1].reduce((n, p) => n + p.n, 0)));
@@ -395,3 +397,11 @@ function wire() {
 
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 load();
+
+document.addEventListener("click", e => {
+  const h = e.target.closest?.(".dv-hit");
+  if (!h) return;
+  const svg = h.ownerSVGElement, tip = svg.querySelector(".dv-tip");
+  tip.textContent = h.dataset.tip;
+  svg.classList.add("tipped");
+});

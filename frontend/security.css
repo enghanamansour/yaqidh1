@@ -213,3 +213,7 @@
 .dv-sum{margin:0 0 10px;font-size:16px}.dv-sum b{font-size:20px}
 .dv-seg.grey{stroke:color-mix(in srgb,var(--text) 28%,transparent)}
 .dv-last{font-size:13px;font-weight:700;fill:var(--bad)}
+.dv-hit{fill:transparent;cursor:pointer}
+.dv-tip{font-size:13px;font-weight:700;fill:var(--text);direction:rtl;unicode-bidi:plaintext}
+.dv-line.tipped .dv-last{display:none}
+.dv-note{margin:4px 0 0;font-size:13px}
