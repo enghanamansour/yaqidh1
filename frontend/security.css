@@ -217,3 +217,4 @@
 .dv-tip{font-size:13px;font-weight:700;fill:var(--text);direction:rtl;unicode-bidi:plaintext}
 .dv-line.tipped .dv-last{display:none}
 .dv-note{margin:4px 0 0;font-size:13px}
+.dv-range{max-width:200px;margin:8px 0 4px}

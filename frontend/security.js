@@ -4,7 +4,7 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { ovFilter: "open", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { trendDays: 7, ovFilter: "open", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -204,15 +204,17 @@ function donut(parts) {
   const segs = parts.filter(p => p.n).map(p => { const len = p.n / total * 100, el = `<circle class="dv-seg ${p.tone}" cx="60" cy="60" r="42" pathLength="100" stroke-dasharray="${Math.max(0, len - 2)} ${100 - Math.max(0, len - 2)}" stroke-dashoffset="${-off}"><title>${safe(p.label)}: ${p.n}</title></circle>`; off += len; return el; }).join("");
   return `<svg viewBox="0 0 120 120" class="dv-donut" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}"><circle class="dv-track" cx="60" cy="60" r="42" pathLength="100"/>${segs}<text x="60" y="66">${parts.reduce((n, p) => n + p.n, 0)}</text></svg>`;
 }
-function trendSeries(active) {
-  const pts = active.flatMap(r => (st.recs[r.release_id]?.scans || []).map(p => ({ id: r.release_id, t: Date.parse(p.at), b: p.blocking }))).sort((a, b) => a.t - b.t);
-  const last = {}, out = [];
-  pts.forEach(p => {
-    last[p.id] = p.b;
-    const v = Object.values(last).reduce((n, x) => n + x, 0), day = new Date(p.t).toDateString();
-    if (out.length && out[out.length - 1].day === day) { out[out.length - 1].v = v; out[out.length - 1].t = p.t; }  // نقطة وحدة لكل يوم
-    else out.push({ t: p.t, v, day });
-  });
+function trendSeries(active, days) {
+  const per = active.map(r => (st.recs[r.release_id]?.scans || []).map(p => ({ t: Date.parse(p.at), b: p.blocking })).sort((x, y) => x.t - y.t));
+  const first = Math.min(...per.flat().map(p => p.t));
+  if (!isFinite(first)) return [];
+  const DAY = 864e5, end = new Date(); end.setHours(23, 59, 59, 999);
+  const from = new Date(days ? end.getTime() - (days - 1) * DAY : first); from.setHours(23, 59, 59, 999);
+  const out = [];
+  for (let t = from.getTime(); t <= end.getTime(); t += DAY) {
+    // قيمة اليوم = آخر فحص لكل طلب حتى نهاية ذلك اليوم
+    out.push({ t, v: per.reduce((n, sc) => n + (sc.filter(p => p.t <= t).pop()?.b || 0), 0) });
+  }
   return out;
 }
 function lineChart(series) {
@@ -240,6 +242,10 @@ function oneBar(parts) {
   if (!tot) return `<p class="muted">لا توجد ثغرات موقِفة.</p>`;
   return `<div class="dv-one" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}">${parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="flex:${p.n}" title="${safe(p.label)}: ${p.n}"></i>`).join("")}</div>
     <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
+}
+function rangePick() {
+  const opts = [[7, "آخر ٧ أيام"], [14, "آخر ١٤ يومًا"], [30, "آخر ٣٠ يومًا"], [0, "كل الفترة"]];
+  return `<label class="sx-pick dv-range"><span>الفترة</span><select class="request-pick" data-act="trend">${opts.map(([v, l]) => `<option value="${v}"${st.trendDays === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`;
 }
 function reqCards(active) {
   const rows = [...active].sort((a, b) => b.blocking - a.blocking || b.findings - a.findings || a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
@@ -285,7 +291,7 @@ function dashboard() {
   <div class="dv-grid-wrap">
     ${card("الطلبات وثغراتها", "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`)}
-    ${card("الثغرات الموقِفة عبر الأيام", "مجموع الطلبات المفتوحة · " + delta, lineChart(trendSeries(active)))}
+    ${card("الثغرات الموقِفة عبر الأيام", "مجموع الطلبات المفتوحة · " + delta, rangePick() + lineChart(trendSeries(active, st.trendDays)))}
   </div>
   <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
     ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
@@ -371,7 +377,8 @@ function wire() {
   };
   root.querySelectorAll("[data-act]").forEach(el => {
     const a = el.dataset.act, id = el.dataset.id;
-    if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
+    if (a === "trend") el.onchange = () => { st.trendDays = +el.value; draw(); };
+    else if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
     else if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
