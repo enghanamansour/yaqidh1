@@ -267,19 +267,21 @@ function dashboard() {
   const findingsAll = recs.flatMap(r => r.findings.map(f => ({ ...f, release: r.release_id })));
   const perReq = active.map(r => [r.release_id, [{ n: r.blocking, tone: "bad", label: "موقِفة" }, { n: r.findings - r.blocking, tone: "good", label: "تمر" }], r.release_id]).sort((a, b) => b[1][0].n - a[1][0].n || b[1][1].n - a[1][1].n);
   const kinds = tally(findingsAll, kindOf).slice(0, 5), files = tally(findingsAll, f => f.file).slice(0, 5);
-  const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}"><strong>${n}</strong><span>${label}</span></div>`;
+  const kpi = (label, n, tone, tab) => `<button type="button" class="dv-kpi ${n ? tone : ""}" data-act="tab" data-id="${tab}" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></button>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
-  return `<div class="dv-kpis">${kpi("جاهزة للموافقة", awaiting, "good")}${kpi("موقوفة بثغرات", stopped, "bad")}${kpi("إصلاحات تنتظر المطوّر", fixWait, "wait")}${kpi("فحص غير مكتمل", incomplete, "wait")}</div>
+  return `<div class="dv-kpis">${kpi("جاهزة للموافقة", awaiting, "good", "awaiting")}${kpi("موقوفة بثغرات", stopped, "bad", "open")}${kpi("إصلاحات تنتظر المطوّر", fixWait, "wait", "open")}${kpi("فحص غير مكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
-    ${card("الثغرات في كل طلب", "موقِفة وتمر. اضغطي على الطلب لفتحه", stacked(perReq), "dv-wide")}
+    ${card("الثغرات في كل طلب", "اضغطي على الطلب لفتحه", stacked(perReq) + `<div class="dv-legend"><span><i class="bad"></i>موقِفة</span><span><i class="good"></i>تمر</span></div>`, "dv-wide dv-main")}
+    ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
+    ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
+  </div>
+  <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
     ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
-    ${card("جاهزية إصلاح الثغرات الموقِفة", "من محاولات الإصلاح وبيانات الأداة", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
     ${card("مصير الإصلاحات المقترحة", avgTries ? "متوسط محاولات الإثبات: " + avgTries : "", oneBar([{ n: fwait, tone: "wait", label: "تنتظر المطوّر" }, { n: fok, tone: "good", label: "وافق المطوّر" }, { n: fno, tone: "bad", label: "رفضها المطوّر" }]))}
     ${card("قراراتك", "على كل الطلبات", `<ul class="dv-key dv-big"><li><i class="good"></i>وافقتِ على <b>${approved}</b></li><li><i class="bad"></i>رفضتِ <b>${rejected}</b></li><li><i class="wait"></i>استثناءات ممنوحة <b>${exceptions}</b></li></ul>`)}
     ${card("أنواع الثغرات", "حسب CWE أو الأداة", bars(kinds, "brand"))}
-    ${card("اتجاه الثغرات الموقِفة", "مجموع الطلبات المفتوحة. " + delta, lineChart(trendSeries(active)), "dv-wide")}
-    ${card("أكثر الملفات ثغرات", "وين تتركز المشكلة", bars(files, "brand"))}
-  </div>`;
+    ${card("أكثر الملفات ثغرات", "", bars(files, "brand"))}
+  </div></details>`;
 }
 
 function overview() {
@@ -293,14 +295,20 @@ function overview() {
     const top = (rec?.findings || []).filter(f => (rec.decision?.blocking || []).includes(f.fingerprint)).map(f => safe(f.name));
     const names = top.length ? top.slice(0, 3).map(n => `<span>${n}</span>`).join("") + (top.length > 3 ? `<span class="muted">+${top.length - 3} أخرى</span>` : "") : "";
     const meta = [(r.findings ? vuln(r.findings) : "بدون ثغرات") + (r.findings ? " بالمجموع" : ""), r.fixes_waiting ? (r.fixes_waiting === 1 ? "إصلاح مقترح" : r.fixes_waiting === 2 ? "إصلاحان مقترحان" : r.fixes_waiting + " إصلاحات مقترحة") : ""].filter(Boolean).join(" · ");
-    return { order, html: `<button type="button" class="qa-card sx-ov ${tone}" data-act="open" data-id="${safe(r.release_id)}"><div class="sx-ov-top"><b>${safe(r.release_id)}</b><span class="pill ${tone}">${text}</span></div>${names ? `<div class="sx-ov-names">${names}</div>` : ""}<small class="muted">${meta} · commit ${short(r.commit)}</small></button>` };
-  }).sort((a, b) => a.order - b.order).map(x => x.html).join("");
-  const awaiting = st.list.filter(r => group(r) === "awaiting").length;
-  const stopped = st.list.filter(r => group(r) !== "closed" && r.blocking).length;
-  const vulns = st.list.filter(r => group(r) !== "closed").reduce((n, r) => n + r.blocking, 0);
-  const incomplete = st.list.filter(r => group(r) !== "closed" && r.tools_not_run.length).length;
-  return dashboard() + `
-    <section class="sx-ovlist"><h3 class="card-title">كل الطلبات، الأهم أول</h3>${rows || '<p class="muted">لا توجد طلبات بعد.</p>'}</section>`;
+    return { order, g, html: `<button type="button" class="qa-card sx-ov ${tone}" data-act="open" data-id="${safe(r.release_id)}"><div class="sx-ov-top"><b>${safe(r.release_id)}</b><span class="pill ${tone}">${text}</span></div>${names ? `<div class="sx-ov-names">${names}</div>` : ""}<small class="muted">${meta} · commit ${short(r.commit)}</small></button>` };
+  }).sort((a, b) => a.order - b.order);
+  const groups = [["awaiting", "تنتظر موافقتك"], ["open", "مفتوحة"], ["closed", "مغلقة"]];
+  const count = g => st.list.filter(r => group(r) === g).length;
+  const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
+  const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
+  const pick = `<label class="sx-pick"><span>افتحي طلب مباشرة</span><select class="request-pick" data-act="pick"><option value="">اختاري من القائمة…</option>${groups.map(([g, l]) => {
+    const l2 = st.list.filter(r => group(r) === g);
+    return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}">${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
+  }).join("")}</select></label>`;
+  const tabs = `<div class="rail-tabs sx-tabs" role="tablist">${groups.map(([g, l]) => `<button type="button" role="tab" aria-selected="${g === tab}" class="${g === tab ? "on" : ""}" data-act="tab" data-id="${g}">${l}<b>${count(g)}</b></button>`).join("")}</div>`;
+  const [kpis, analysis] = dashboard().split("<!--split-->");
+  return kpis + `<section class="sx-ovlist"><div class="sx-nav"><h3 class="card-title">الطلبات</h3>${pick}</div>${tabs}${shown || '<p class="muted sx-empty">لا توجد طلبات في هذا التبويب.</p>'}</section>
+    <h3 class="sx-sec">ملخص وتحليل</h3>` + analysis;
 }
 
 function draw() {
@@ -355,7 +363,7 @@ function wire() {
   };
   root.querySelectorAll("[data-act]").forEach(el => {
     const a = el.dataset.act, id = el.dataset.id;
-    if (a === "pick") el.onchange = () => id !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
+    if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
       back: () => { history.length > 1 ? history.back() : location.assign("/"); },
