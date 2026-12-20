@@ -186,8 +186,9 @@ function watchDecision() {
 
 
 /* ===== الداشبورد: رسوم تجاوب على أسئلة محددة ===== */
-const KIND = { "CWE-89": "حقن SQL", "CWE-79": "XSS", "CWE-78": "حقن أوامر", "CWE-798": "أسرار داخل الكود", "CWE-489": "إعدادات تصحيح" };
-function kindOf(f) { return KIND[f.cwe] || (f.tool === "trivy" ? "مكتبات بثغرات معروفة" : "إعدادات أمان ناقصة"); }
+const CWE_NAME = { "CWE-89": "SQL Injection", "CWE-79": "Cross-site Scripting", "CWE-78": "OS Command Injection", "CWE-798": "Hardcoded Credentials", "CWE-489": "Active Debug Code" };
+// التصنيف من بيانات الأداة نفسها: رمز CWE إن وُجد، وإلا اسم الأداة.
+function kindOf(f) { return f.cwe ? (CWE_NAME[f.cwe] ? CWE_NAME[f.cwe] + " (" + f.cwe + ")" : f.cwe) : f.tool === "trivy" ? "ثغرات مكتبات (Trivy)" : "Semgrep بدون CWE"; }
 function tally(items, key) {
   const m = new Map();
   items.forEach(x => m.set(key(x), (m.get(key(x)) || 0) + 1));
@@ -229,7 +230,7 @@ function dashboard() {
   const recs = active.map(r => st.recs[r.release_id]).filter(Boolean);
   const blocking = active.reduce((n, r) => n + r.blocking, 0), pass = active.reduce((n, r) => n + r.findings - r.blocking, 0);
   const incomplete = active.filter(r => r.tools_not_run.length).length, awaiting = active.filter(r => group(r) === "awaiting").length;
-  const level = blocking ? ["bad", "عالي"] : incomplete ? ["wait", "متوسط"] : ["good", "منخفض"];
+  const level = blocking ? ["bad", "موقوف"] : incomplete ? ["wait", "غير مكتمل"] : awaiting ? ["good", "جاهز للموافقة"] : ["good", "لا يوجد ما يوقف"];
   const prev = recs.reduce((n, r) => n + (r.scans.length > 1 ? r.scans[r.scans.length - 2].blocking : r.decision?.blocking?.length || 0), 0);
   const diff = blocking - prev;
   const delta = diff < 0 ? `<span class="dv-delta good">↓ نزلت ${vuln(-diff)} عن الفحص السابق</span>` : diff > 0 ? `<span class="dv-delta bad">↑ زادت ${vuln(diff)} عن الفحص السابق</span>` : `<span class="dv-delta">بدون تغيير عن الفحص السابق</span>`;
@@ -240,7 +241,7 @@ function dashboard() {
   const files = tally(findingsAll, f => f.file).slice(0, 5);
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<div class="dv-grid-wrap">
-    ${card("درجة الخطر العامة", "للطلبات المفتوحة الحين", `<div class="dv-hero ${level[0]}"><strong>${level[1]}</strong>${delta}<small class="muted">${why || "لا توجد طلبات مفتوحة"}</small></div>`, "dv-risk")}
+    ${card("حالة الإطلاق", "حسب قرار السياسة للطلبات المفتوحة", `<div class="dv-hero ${level[0]}"><strong>${level[1]}</strong>${delta}<small class="muted">${why || "لا توجد طلبات مفتوحة"}</small></div>`, "dv-risk")}
     ${card("الثغرات حسب الخطورة", "موقِفة مقابل اللي تمر", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
     ${card("أكثر الطلبات ثغرات", "اضغطي على الطلب لفتحه", bars(perReq, "brand"))}
     ${card("أنواع الثغرات", "النمط المتكرر", bars(kinds, "brand"))}
