@@ -244,9 +244,11 @@ function oneBar(parts) {
   return `<div class="dv-one" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}">${parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="flex:${p.n}" title="${safe(p.label)}: ${p.n}"></i>`).join("")}</div>
     <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
 }
+const RANGES = [[7, "٧ أيام"], [14, "١٤ يوم"], [30, "٣٠ يوم"], [90, "٣ أشهر"], [180, "٦ أشهر"]];
 function rangePick() {
-  const opts = [[7, "٧ أيام"], [14, "١٤ يومًا"], [30, "٣٠ يومًا"], [90, "٣ أشهر"], [180, "٦ أشهر"]];
-  return `<div class="dv-chips" role="group" aria-label="الفترة">${opts.map(([v, l]) => `<button type="button" class="${st.trendDays === v ? "on" : ""}" data-act="trend" data-v="${v}" aria-pressed="${st.trendDays === v}">${l}</button>`).join("")}</div>`;
+  const i = Math.max(0, RANGES.findIndex(([v]) => v === st.trendDays));
+  return `<div class="dv-range"><span class="dv-range-t">الفترة</span><input type="range" min="0" max="4" step="1" value="${i}" data-act="trend" aria-label="الفترة" aria-valuetext="${RANGES[i][1]}"></div>
+    <div class="dv-range-l">${RANGES.map(([, l], k) => `<span class="${k === i ? "on" : ""}">${l}</span>`).join("")}</div>`;
 }
 function reqCards(active) {
   const rows = [...active].sort((a, b) => b.blocking - a.blocking || b.findings - a.findings || a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
@@ -292,7 +294,7 @@ function dashboard() {
   <div class="dv-grid-wrap">
     ${card("الطلبات وثغراتها", "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`)}
-    ${card("الثغرات الموقِفة عبر الأيام", "مجموع الطلبات المفتوحة · " + delta, rangePick() + lineChart(trendSeries(active, st.trendDays)))}
+    ${card("الثغرات الموقِفة عبر الأيام", "مجموع الطلبات المفتوحة · " + delta, lineChart(trendSeries(active, st.trendDays)) + rangePick())}
   </div>
   <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
     ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
@@ -378,7 +380,10 @@ function wire() {
   };
   root.querySelectorAll("[data-act]").forEach(el => {
     const a = el.dataset.act, id = el.dataset.id;
-    if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
+    if (a === "trend") {
+      el.oninput = () => el.closest(".dv-card").querySelectorAll(".dv-range-l span").forEach((x, k) => x.classList.toggle("on", k === +el.value));
+      el.onchange = () => { st.trendDays = RANGES[+el.value][0]; draw(); };
+    } else if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
     else if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
@@ -389,7 +394,6 @@ function wire() {
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
       demoreset: async () => { try { await api("/security/demo/reset", {}); st.tab = ""; st.error = ""; history.replaceState(null, "", location.pathname + location.search); await load(); } catch (e) { st.error = e.message; draw(); } },
       filter: () => { st.ovFilter = el.value; draw(); },
-      trend: () => { st.trendDays = +el.dataset.v; draw(); },
       overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
       jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
