@@ -4,7 +4,7 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { trendDays: 7, ovFilter: "open", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { trendReq: "", trendDays: 7, ovFilter: "open", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -245,6 +245,24 @@ function oneBar(parts) {
     <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
 }
 const RANGES = [[7, "٧ أيام"], [14, "١٤ يوم"], [30, "٣٠ يوم"], [90, "٣ أشهر"], [180, "٦ أشهر"]];
+function scoped(active) {
+  const one = active.filter(r => r.release_id === st.trendReq);
+  return one.length ? one : active;
+}
+function scopePick(active) {
+  if (!active.some(r => r.release_id === st.trendReq)) st.trendReq = "";
+  const ids = [...active].map(r => r.release_id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return `<label class="sx-pick dv-scope"><span>العرض</span><select class="request-pick" data-act="trendreq"><option value="">كل الطلبات المفتوحة</option>${ids.map(id => `<option value="${safe(id)}"${st.trendReq === id ? " selected" : ""}>${safe(id)}</option>`).join("")}</select></label>`;
+}
+function trendSub(active, recs, delta) {
+  if (!st.trendReq) return "مجموع الطلبات المفتوحة · " + delta;
+  const r = st.recs[st.trendReq];
+  if (!r) return "";
+  const now = r.scans.length ? r.scans[r.scans.length - 1].blocking : r.decision?.blocking?.length || 0;
+  const prev = r.scans.length > 1 ? r.scans[r.scans.length - 2].blocking : now;
+  const d = now - prev;
+  return "طلب " + safe(st.trendReq) + " · " + (d < 0 ? `انخفضت بمقدار ${-d} عن الفحص السابق` : d > 0 ? `ارتفعت بمقدار ${d} عن الفحص السابق` : "بدون تغيير عن الفحص السابق");
+}
 function rangePick() {
   const i = Math.max(0, RANGES.findIndex(([v]) => v === st.trendDays));
   return `<div class="dv-range"><span class="dv-range-t">الفترة</span><input type="range" min="0" max="4" step="1" value="${i}" data-act="trend" aria-label="الفترة" aria-valuetext="${RANGES[i][1]}"></div>
@@ -294,7 +312,7 @@ function dashboard() {
   <div class="dv-grid-wrap">
     ${card("الطلبات وثغراتها", "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`)}
-    ${card("الثغرات الموقِفة عبر الأيام", "مجموع الطلبات المفتوحة · " + delta, lineChart(trendSeries(active, st.trendDays)) + rangePick())}
+    ${card("الثغرات الموقِفة عبر الأيام", trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
   </div>
   <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
     ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
@@ -380,7 +398,8 @@ function wire() {
   };
   root.querySelectorAll("[data-act]").forEach(el => {
     const a = el.dataset.act, id = el.dataset.id;
-    if (a === "trend") {
+    if (a === "trendreq") el.onchange = () => { st.trendReq = el.value; draw(); };
+    else if (a === "trend") {
       el.oninput = () => el.closest(".dv-card").querySelectorAll(".dv-range-l span").forEach((x, k) => x.classList.toggle("on", k === +el.value));
       el.onchange = () => { st.trendDays = RANGES[+el.value][0]; draw(); };
     } else if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
