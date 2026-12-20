@@ -225,7 +225,7 @@ function lineChart(series) {
   const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"/><circle class="dv-hit" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="14" data-tip="${vuln(p.v)} موقِفة بتاريخ ${d(p.t)}"/>`).join("");
   const step = Math.max(1, Math.ceil(series.length / 4));
   const dates = series.map((p, i) => (series.length - 1 - i) % step === 0 ? `<text class="dv-ax" x="${x(p.t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === series.length - 1 ? "end" : "middle"}">${d(p.t)}</text>` : "").join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-last" x="${x(t1).toFixed(1)}" y="${(y(series[series.length - 1].v) - 10).toFixed(1)}" text-anchor="end">${series[series.length - 1].v} الآن</text>${dates}<text class="dv-ax" x="${L + 4}" y="9">عدد الثغرات</text><text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg><p class="muted dv-note">اضغط على أي نقطة لمعرفة العدد في ذلك اليوم</p>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}<text class="dv-last" x="${x(t1).toFixed(1)}" y="${(y(series[series.length - 1].v) - 10).toFixed(1)}" text-anchor="end">${series[series.length - 1].v} الآن</text>${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
 }
 function stacked(rows) {
   const max = Math.max(1, ...rows.map(r => r[1].reduce((n, p) => n + p.n, 0)));
@@ -260,7 +260,7 @@ function dashboard() {
   const stopped = active.filter(r => r.blocking).length, fixWait = active.reduce((n, r) => n + r.fixes_waiting, 0);
   const prev = recs.reduce((n, r) => n + (r.scans.length > 1 ? r.scans[r.scans.length - 2].blocking : r.decision?.blocking?.length || 0), 0);
   const diff = blocking - prev;
-  const delta = diff < 0 ? `انخفضت الثغرات الموقِفة بمقدار ${-diff} عن الفحص السابق` : diff > 0 ? `ارتفعت الثغرات الموقِفة بمقدار ${diff} عن الفحص السابق` : "بدون تغيير عن الفحص السابق";
+  const delta = diff < 0 ? `انخفضت بمقدار ${-diff} عن الفحص السابق` : diff > 0 ? `ارتفعت بمقدار ${diff} عن الفحص السابق` : "بدون تغيير عن الفحص السابق";
   // جاهزية الإصلاح للثغرات الموقِفة: من نتائج الفحص ومحاولات الإصلاح المحفوظة
   let proven = 0, upgrade = 0, none = 0;
   recs.forEach(r => (r.decision?.blocking || []).forEach(fp => {
@@ -285,7 +285,7 @@ function dashboard() {
   <div class="dv-grid-wrap">
     ${card("الطلبات وثغراتها", "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`)}
-    ${card("الثغرات الموقِفة عبر الأيام", "عدد الثغرات الموقِفة في كل الطلبات المفتوحة، بحسب آخر فحص في كل يوم. " + delta, lineChart(trendSeries(active)))}
+    ${card("الثغرات الموقِفة عبر الأيام", "مجموع الطلبات المفتوحة · " + delta, lineChart(trendSeries(active)))}
   </div>
   <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
     ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
