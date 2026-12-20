@@ -209,7 +209,8 @@ function trendSeries(active, days) {
   const first = Math.min(...per.flat().map(p => p.t));
   if (!isFinite(first)) return [];
   const DAY = 864e5, end = new Date(); end.setHours(23, 59, 59, 999);
-  const from = new Date(days ? end.getTime() - (days - 1) * DAY : first); from.setHours(23, 59, 59, 999);
+  const f0 = new Date(first); f0.setHours(23, 59, 59, 999);
+  const from = new Date(Math.max(f0.getTime(), end.getTime() - (days - 1) * DAY));  // لا نعرض أيامًا قبل أول فحص
   const out = [];
   for (let t = from.getTime(); t <= end.getTime(); t += DAY) {
     // قيمة اليوم = آخر فحص لكل طلب حتى نهاية ذلك اليوم
@@ -224,7 +225,7 @@ function lineChart(series) {
   const path = series.map((p, i) => (i ? "L" : "M") + x(p.t).toFixed(1) + " " + y(p.v).toFixed(1)).join(" ");
   const grid = [0, Math.round(maxV / 2), maxV].map(v => `<line class="dv-grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="dv-ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
   const d = t => { const x = new Date(t); return x.getDate() + "/" + (x.getMonth() + 1); };
-  const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"/><circle class="dv-hit" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="14" data-tip="${vuln(p.v)} موقِفة بتاريخ ${d(p.t)}"/>`).join("");
+  const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${series.length > 31 ? 0 : 4.5}"/><circle class="dv-hit" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="${Math.min(14, Math.max(2, (W - L - R) / series.length / 2)).toFixed(1)}" data-tip="${vuln(p.v)} موقِفة بتاريخ ${d(p.t)}"/>`).join("");
   const step = Math.max(1, Math.ceil(series.length / 4));
   const dates = series.map((p, i) => (series.length - 1 - i) % step === 0 ? `<text class="dv-ax" x="${x(p.t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === series.length - 1 ? "end" : "middle"}">${d(p.t)}</text>` : "").join("");
   return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-area" d="${path} L ${x(t1).toFixed(1)} ${y(0)} L ${x(t0).toFixed(1)} ${y(0)} Z"/><path class="dv-path" d="${path}"/>${dots}${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
@@ -244,7 +245,7 @@ function oneBar(parts) {
     <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
 }
 function rangePick() {
-  const opts = [[7, "٧ أيام"], [14, "١٤ يومًا"], [30, "٣٠ يومًا"], [0, "الكل"]];
+  const opts = [[7, "٧ أيام"], [14, "١٤ يومًا"], [30, "٣٠ يومًا"], [90, "٣ أشهر"], [180, "٦ أشهر"]];
   return `<div class="dv-chips" role="group" aria-label="الفترة">${opts.map(([v, l]) => `<button type="button" class="${st.trendDays === v ? "on" : ""}" data-act="trend" data-v="${v}" aria-pressed="${st.trendDays === v}">${l}</button>`).join("")}</div>`;
 }
 function reqCards(active) {
