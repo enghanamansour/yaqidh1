@@ -57,3 +57,11 @@
   .qa-page .metric-row.five.sx-metrics .metric strong{font-size:26px}
   .qa-page .metric-row.five.sx-metrics .metric span{font-size:12px}
 }
+
+/* الزر العائم: دائرة صغيرة بالزاوية، ما يغطي المحتوى، ويختفي لما يظهر قسم القرار */
+@media (max-width:700px){
+  .sx-jump{position:fixed;inset-inline-start:14px;bottom:14px;margin:0;justify-content:flex-start;transition:opacity .2s}
+  .sx-jump a{width:48px;height:48px;padding:0;justify-content:center;font-size:0;border-radius:50%}
+  .sx-jump a::before{content:"↓";font-size:22px;line-height:1}
+  .sx-jump.hide{opacity:0;pointer-events:none}
+}

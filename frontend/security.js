@@ -110,7 +110,7 @@ function metrics() {
   const blocking = r?.decision?.blocking?.length || 0;
   const waiting = r ? Object.entries(r.fixes).filter(([k, f]) => f.proven && f.commit === r.commit && !r.fix_decisions[k]).length : 0;
   const m = (label, value, t) => `<div class="metric ${t}"><strong>${r ? value : "—"}</strong><span>${label}</span></div>`;
-  return `<div class="metric-row five sx-metrics">${m("ثغرات موقِفة", blocking, blocking ? "bad" : "good")}${m("ثغرات تمر", r ? r.findings.length - blocking : 0, "good")}${m("إصلاحات تنتظر المطوّر", waiting, waiting ? "wait" : "")}</div>`;
+  return `<div class="metric-row five sx-metrics">${m("ثغرات موقِفة", blocking, blocking ? "bad" : "good")}${m("ثغرات تمر", r ? r.findings.length - blocking : 0, "good")}${m("إصلاحات معلّقة", waiting, waiting ? "wait" : "")}</div>`;
 }
 
 function tools() {
@@ -172,11 +172,18 @@ function historyBlock(rec) {
   return section("سجل الأحداث", rec.history.length, false, `<div class="sx-body"><ul class="sx-list muted">${rows}</ul></div>`);
 }
 
+function watchDecision() {
+  const d = document.getElementById("decision"), j = document.querySelector(".sx-jump");
+  if (!d || !j || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(([e]) => j.classList.toggle("hide", e.isIntersecting)).observe(d);
+}
+
 function draw() {
   const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّبي الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
+  watchDecision();
 }
 
 async function openRelease(id) {
