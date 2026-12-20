@@ -120,25 +120,6 @@ function section(title, count, open, body) {
   return `<details class="qa-card qa-reqs-card qa-exc"${open ? " open" : ""}><summary><h3 class="card-title">${title}</h3><span>${count}</span></summary>${body}</details>`;
 }
 
-function findings(rec) {
-  const stop = new Set(rec.decision?.blocking || []);
-  const items = [...rec.findings].sort((a, b) => stop.has(b.fingerprint) - stop.has(a.fingerprint));
-  const body = items.map(f => {
-    const s = stop.has(f.fingerprint), exc = rec.exceptions[f.fingerprint];
-    const link = /^https:\/\//.test(f.link || "") ? `<a href="${safe(f.link)}" target="_blank" rel="noopener noreferrer">${safe(f.link)}</a>` : "";
-    const excForm = s && !exc ? (st.form === "exc:" + f.fingerprint
-      ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="exception-reason" placeholder="مبرر الاستثناء (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">تأكيد الاستثناء</button><button type="button" data-act="cancel">إلغاء</button></div><small class="muted">السياسة تقرر هل تقبل الثغرة استثناء. السيرفر يرفض لو ما تقبل.</small></div>`
-      : `<div class="actions"><button type="button" data-act="excform" data-id="${safe(f.fingerprint)}">طلب استثناء…</button></div>`) : "";
-    return `<details class="sx-find"><summary><span><b>${safe(f.name)}</b><br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? '<span class="pill wait">استثناء</span> ' : ""}<span class="pill ${s ? "bad" : "good"}">${f.severity === "high" ? "high" : "low"} · ${s ? "يوقف" : "يمر"}</span></span></summary>
-      <div class="sx-body"><p>${safe(f.description)}</p><dl class="sx-kv">
-        ${f.package ? `<dt>الحزمة</dt><dd>${safe(f.package)} ${safe(f.installed_version)}${f.fixed_version ? " ← " + safe(f.fixed_version) : ""}</dd>` : ""}
-        ${f.cwe ? `<dt>CWE</dt><dd>${safe(f.cwe)}</dd>` : ""}<dt>مستوى الأداة</dt><dd>${safe(f.original_severity)}${f.tool_confidence ? " · ثقة " + safe(f.tool_confidence) : ""}</dd>
-        ${link ? `<dt>رابط</dt><dd>${link}</dd>` : ""}${exc ? `<dt>الاستثناء</dt><dd>${safe(exc.justification)} (وافق: ${safe(exc.approved_by)})</dd>` : ""}
-        <dt>البصمة</dt><dd>${safe(f.fingerprint.slice(0, 16))}</dd></dl>
-        <details><summary class="muted">تقرير الأداة الكامل</summary><pre class="sx-raw">${safe(JSON.stringify(f.raw_report, null, 2))}</pre></details>${excForm}</div></details>`;
-  }).join("");
-  return section("الثغرات", rec.findings.length, true, `<div class="sx-body">${body || '<p class="muted">لا توجد ثغرات.</p>'}</div>`);
-}
 
 function diffHtml(d) {
   return d.split("\n").map(l => `<span class="${l.startsWith("+") && !l.startsWith("+++") ? "add" : l.startsWith("-") && !l.startsWith("---") ? "del" : l.startsWith("@@") ? "hunk" : ""}">${safe(l)}</span>`).join("\n");
@@ -309,7 +290,7 @@ function draw() {
     wire();
     return;
   }
-  const below = st.rec ? tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : tools();
+  const below = st.rec ? tools() + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
