@@ -75,20 +75,20 @@ def build() -> list[SecurityRecord]:
         return {"result": "fail", "blocking": fps, "reasons": [f"{len(fps)} ثغرات high"]}
 
     ok = {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات high"]}
-    maktabati = _record("maktabati-128", _c("a4c91e80"), [sql, xss, cve1, cve3, hdr], blocked(["D-sql01", "D-xss01", "D-cve01"]),
+    maktabati = _record("ABC1", _c("a4c91e80"), [sql, xss, cve1, cve3, hdr], blocked(["D-sql01", "D-xss01", "D-cve01"]),
         fixes={"fix1": _fix(["D-sql01"], _c("a4c91e80"), "app/books.py",
                             "    cur.execute(\"SELECT * FROM books WHERE t='\"+t+\"'\")", "    cur.execute(\"SELECT * FROM books WHERE t=?\", (t,))",
                             "استعلام بمعاملات بدل دمج النص.", attempts=2),
                "fix2": _fix(["D-cve01"], _c("a4c91e80"), "requirements.txt", "flask==2.2.2", "flask==2.3.2", "ترقية Flask للنسخة المصححة.")})
-    yaqidh = _record("yaqidh-131", _c("b72d5e19"), [cmd, jwt, cve2, dbg], blocked(["D-cmd01", "D-jwt01", "D-cve02"]),
+    yaqidh = _record("ABC2", _c("b72d5e19"), [cmd, jwt, cve2, dbg], blocked(["D-cmd01", "D-jwt01", "D-cve02"]),
         fixes={"fix1": _fix(["D-jwt01"], _c("b72d5e19"), "app/auth.py", "SECRET = \"change-me-123\"", "SECRET = os.environ[\"JWT_SECRET\"]",
                             "قراءة المفتاح من متغير بيئة بدل كتابته بالكود.")})
-    notrun = _record("tamween-127", _c("e51a0c33"), [hdr], ok, tools_not_run=["trivy"])
-    clean = _record("nadhif-130", _c("c7d2f410"), [hdr, dbg, cve4], ok)
-    tijari = _record("tijari-129", _c("d3f84a77"), [dbg], ok)
-    closed_ok = _record("khidma-120", _c("9b01e3aa"), [hdr], ok, approved_commit=_c("9b01e3aa"))
+    notrun = _record("ABC3", _c("e51a0c33"), [hdr], ok, tools_not_run=["trivy"])
+    clean = _record("ABC4", _c("c7d2f410"), [hdr, dbg, cve4], ok)
+    tijari = _record("ABC5", _c("d3f84a77"), [dbg], ok)
+    closed_ok = _record("ABC6", _c("9b01e3aa"), [hdr], ok, approved_commit=_c("9b01e3aa"))
     closed_ok.log("approval", by="مراجع الأمن")
-    closed_no = _record("sijil-118", _c("1f6b9d02"), [sql, cve1], blocked(["D-sql01", "D-cve01"]),
+    closed_no = _record("ABC7", _c("1f6b9d02"), [sql, cve1], blocked(["D-sql01", "D-cve01"]),
                         rejected_commit=_c("1f6b9d02"), reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
     closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
     _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 3)])

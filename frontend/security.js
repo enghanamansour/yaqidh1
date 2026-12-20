@@ -302,7 +302,7 @@ function overview() {
   const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
   const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
   const pick = `<label class="sx-pick"><span>فتح طلب مباشرة</span><select class="request-pick" data-act="pick"><option value="">اختر من القائمة…</option>${groups.map(([g, l]) => {
-    const l2 = st.list.filter(r => group(r) === g);
+    const l2 = st.list.filter(r => group(r) === g).sort((a, b) => a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
     return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}">${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select></label>`;
   const [kpis, analysis] = dashboard().split("<!--split-->");

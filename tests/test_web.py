@@ -167,10 +167,10 @@ def test_demo_data_exists_only_in_demo_mode(tmp_path, monkeypatch):
     monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
     on = create_app(Settings(), tmp_path / "on")
     rows = {r.release_id: r for r in on.state.security_service.store.all()}
-    assert {"maktabati-128", "nadhif-130", "khidma-120", "sijil-118"} <= set(rows)
+    assert {"ABC1", "ABC4", "ABC6", "ABC7"} <= set(rows)
     svc = on.state.security_service
     with pytest.raises(Exception):
-        svc.approve("maktabati-128", "x")  # فيه ثغرات موقِفة
-    svc.approve("nadhif-130", "x")  # النظيف يقدر يوافق عليه
+        svc.approve("ABC1", "x")  # فيه ثغرات موقِفة
+    svc.approve("ABC4", "x")  # النظيف يقدر يوافق عليه
     demo.seed(svc.store)  # الإعادة تمسح قرار الزائر
-    assert svc.get("nadhif-130").approved_commit == ""
+    assert svc.get("ABC4").approved_commit == ""
