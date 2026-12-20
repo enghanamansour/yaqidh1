@@ -46,13 +46,8 @@ function header() {
 function rail() {
   const groups = [["awaiting", "تنتظر موافقتك"], ["open", "مفتوحة"], ["closed", "مغلقة"]];
   const rows = st.list.filter(r => group(r) === st.tab);
-  const pick = `<label class="rail-pick"><span>اختيار الطلب</span><select class="request-pick" data-act="pick">${st.id ? "" : '<option value="">—</option>'}${groups.map(([g, l]) => {
-    const l2 = st.list.filter(r => group(r) === g);
-    return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
-  }).join("")}</select></label>`;
-  return `<aside class="qa-rail"><span class="eyebrow">الطلبات</span>${pick}
-    <div class="rail-tabs" role="tablist">${groups.map(([g, l]) => `<button type="button" role="tab" aria-selected="${g === st.tab}" class="${g === st.tab ? "on" : ""}" data-act="tab" data-id="${g}">${l}<b>${st.list.filter(r => group(r) === g).length}</b></button>`).join("")}</div>
-    <div class="rail-list">${rows.length ? rows.map(r => `<div class="rail-item"><button type="button" class="rail-row ${tone(r)}${r.release_id === st.id ? " on" : ""}" data-act="open" data-id="${safe(r.release_id)}"><i></i><span class="rail-name">${safe(r.release_id)}</span><small>commit ${short(r.commit)}</small></button></div>`).join("") : '<p class="muted rail-empty">لا توجد طلبات هنا.</p>'}</div></aside>`;
+  const pick = `<label class="rail-pick"><span>اختيار الطلب</span><select class="request-pick" data-act="pick">${rows.some(r => r.release_id === st.id) ? "" : '<option value="">اختر من القائمة…</option>'}${rows.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(r.release_id)}</option>`).join("")}</select></label>`;
+  return `<aside class="qa-rail"><div class="rail-tabs" role="tablist">${groups.map(([g, l]) => `<button type="button" role="tab" aria-selected="${g === st.tab}" class="${g === st.tab ? "on" : ""}" data-act="tab" data-id="${g}">${l}<b>${st.list.filter(r => group(r) === g).length}</b></button>`).join("")}</div>${pick}</aside>`;
 }
 
 // العدد مع المعدود بالعربي: ١ ثغرة، ٢ ثغرتين، ٣-١٠ ثغرات، أكثر ثغرة

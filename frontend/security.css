@@ -24,8 +24,6 @@
   .qa-page{gap:14px}
   .qa-page .greet-title{font-size:26px}
   .qa-page .greet-hi{font-size:13px}
-  .qa-rail .rail-pick,.qa-rail .eyebrow{display:none}
-  .qa-rail .rail-list{max-height:172px;overflow:auto}
   .qa-rail .rail-tabs button{min-height:56px;padding:6px 4px}
   .qa-page .qa-card{border-radius:18px}
   .qa-page .qa-verdict{padding:18px 16px;gap:14px}
@@ -236,3 +234,5 @@
 .dv-pills .bad{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
 .dv-pair-fate{margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
 .dv-pair-fate .dv-pills{margin-top:8px}
+.qa-rail .rail-pick{display:grid;gap:6px;margin-top:12px}
+.qa-rail .rail-pick span{font-size:13px;color:var(--muted,#6b6580)}
