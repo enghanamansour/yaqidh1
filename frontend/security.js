@@ -267,7 +267,7 @@ function dashboard() {
   const findingsAll = recs.flatMap(r => r.findings.map(f => ({ ...f, release: r.release_id })));
   const perReq = active.map(r => [r.release_id, [{ n: r.blocking, tone: "bad", label: "موقِفة" }, { n: r.findings - r.blocking, tone: "good", label: "تمر" }], r.release_id]).sort((a, b) => b[1][0].n - a[1][0].n || b[1][1].n - a[1][1].n);
   const kinds = tally(findingsAll, kindOf).slice(0, 5), files = tally(findingsAll, f => f.file).slice(0, 5);
-  const kpi = (label, n, tone, tab) => `<button type="button" class="dv-kpi ${n ? tone : ""}" data-act="tab" data-id="${tab}" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></button>`;
+  const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
@@ -305,10 +305,8 @@ function overview() {
     const l2 = st.list.filter(r => group(r) === g);
     return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}">${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select></label>`;
-  // صندوق للعرض فقط: أعداد الطلبات حسب الحالة، بدون ضغط وبدون قائمة طلبات تحته
-  const counts = `<div class="sx-counts" role="group" aria-label="أعداد الطلبات حسب الحالة">${groups.map(([g, l]) => `<div class="sx-count"><span>${l}</span><b>${count(g)}</b></div>`).join("")}</div>`;
   const [kpis, analysis] = dashboard().split("<!--split-->");
-  return kpis + `<section class="sx-ovlist"><div class="sx-nav"><h3 class="card-title">الطلبات</h3>${pick}</div>${counts}</section>
+  return kpis + `<section class="sx-ovlist"><div class="sx-nav"><h3 class="card-title">الطلبات</h3>${pick}</div></section>
     <h3 class="sx-sec">ملخص وتحليل</h3>` + analysis;
 }
 

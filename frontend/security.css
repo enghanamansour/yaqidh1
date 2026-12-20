@@ -190,3 +190,5 @@
 .sx-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:6px;border-radius:16px;background:color-mix(in srgb,var(--text) 5%,transparent);pointer-events:none;user-select:none}
 .sx-count{display:grid;justify-items:center;gap:2px;padding:12px 6px;border-radius:12px;font-size:13px;color:var(--muted,#6b6580)}
 .sx-count b{font-size:22px;color:var(--text)}
+
+.dv-kpi{cursor:default}.dv-kpi:hover{transform:none}
