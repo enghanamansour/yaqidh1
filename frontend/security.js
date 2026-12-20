@@ -276,11 +276,10 @@ function dashboard() {
     else if (f?.fixed_version) upgrade++; else none++;
   }));
   // مصير الإصلاحات المثبتة + عدد محاولات الإثبات
-  let fwait = 0, fok = 0, fno = 0, tries = [];
-  all.forEach(r => Object.entries(r.fixes).filter(([, f]) => f.proven && f.commit === r.commit).forEach(([k, f]) => {
-    const d = r.fix_decisions[k]; d === "approved" ? fok++ : d === "rejected" ? fno++ : fwait++; tries.push(f.attempts.length);
+  let fwait = 0, fok = 0, fno = 0;
+  all.forEach(r => Object.entries(r.fixes).filter(([, f]) => f.proven && f.commit === r.commit).forEach(([k]) => {
+    const d = r.fix_decisions[k]; d === "approved" ? fok++ : d === "rejected" ? fno++ : fwait++;
   }));
-  const avgTries = tries.length ? (tries.reduce((n, x) => n + x, 0) / tries.length).toFixed(1) : null;
   const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
@@ -290,7 +289,8 @@ function dashboard() {
       <div><h3 class="card-title">الثغرات حسب الخطورة</h3><div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li><li><i class="wait"></i>استثناءات ممنوحة <b>${recs.reduce((n, r) => n + Object.keys(r.exceptions).length, 0)}</b></li></ul></div></div>
       <div><h3 class="card-title">جاهزية إصلاح الثغرات الموقِفة</h3>${proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`}</div>
     </div>
-    <div class="dv-pair-fate"><h3 class="card-title">مصير الإصلاحات المقترحة</h3>${avgTries ? `<small class="muted">متوسط محاولات الإثبات: ${avgTries}</small>` : ""}${oneBar([{ n: fwait, tone: "wait", label: "تنتظر المطوّر" }, { n: fok, tone: "good", label: "وافق المطوّر" }, { n: fno, tone: "bad", label: "رفضها المطوّر" }])}</div></section>
+    </section>
+    ${card("حالة الإصلاحات", "", `<div class="dv-pills"><div class="wait"><b>${fwait}</b><span>تنتظر</span></div><div class="good"><b>${fok}</b><span>وافق</span></div><div class="bad"><b>${fno}</b><span>رفض</span></div></div>`)}
     ${card("الثغرات الموقِفة عبر الأيام", trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
   </div>`;
 }
