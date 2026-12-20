@@ -236,3 +236,5 @@
 .dv-pills .wait{background:color-mix(in srgb,#c08a2b 16%,transparent);color:#8a5d10}
 .dv-pills .good{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}
 .dv-pills .bad{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.dv-pair-fate{margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+.dv-pair-fate .dv-pills{margin-top:8px}

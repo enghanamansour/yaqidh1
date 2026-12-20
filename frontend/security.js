@@ -289,8 +289,8 @@ function dashboard() {
       <div><h3 class="card-title">الثغرات حسب الخطورة</h3><div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li><li><i class="wait"></i>استثناءات ممنوحة <b>${recs.reduce((n, r) => n + Object.keys(r.exceptions).length, 0)}</b></li></ul></div></div>
       <div><h3 class="card-title">جاهزية إصلاح الثغرات الموقِفة</h3>${proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade + none, tone: "grey", label: "بدون إصلاح مثبت" }])}<ul class="dv-key"><li><i class="good"></i>إصلاح مثبت <b>${proven}</b></li><li><i class="grey"></i>بدون إصلاح مثبت <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">لا توجد ثغرات موقِفة.</p>`}</div>
     </div>
+    <div class="dv-pair-fate"><h3 class="card-title">حالة الإصلاحات</h3><div class="dv-pills"><div class="wait"><b>${fwait}</b><span>تنتظر موافقة المطوّر</span></div><div class="good"><b>${fok}</b><span>وافق</span></div><div class="bad"><b>${fno}</b><span>رفض</span></div></div></div>
     </section>
-    ${card("حالة الإصلاحات", "", `<div class="dv-pills"><div class="wait"><b>${fwait}</b><span>تنتظر موافقة المطوّر</span></div><div class="good"><b>${fok}</b><span>وافق</span></div><div class="bad"><b>${fno}</b><span>رفض</span></div></div>`)}
     ${card("الثغرات الموقِفة عبر الأيام", trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
   </div>`;
 }
