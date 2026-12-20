@@ -46,7 +46,7 @@ function header() {
 function rail() {
   const groups = [["awaiting", "تنتظر موافقتك"], ["open", "مفتوحة"], ["closed", "مغلقة"]];
   const rows = st.list.filter(r => group(r) === st.tab);
-  const pick = `<label class="rail-pick"><span>اختاري الطلب</span><select class="request-pick" data-act="pick">${st.id ? "" : '<option value="">—</option>'}${groups.map(([g, l]) => {
+  const pick = `<label class="rail-pick"><span>اختيار الطلب</span><select class="request-pick" data-act="pick">${st.id ? "" : '<option value="">—</option>'}${groups.map(([g, l]) => {
     const l2 = st.list.filter(r => group(r) === g);
     return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select></label>`;
@@ -65,29 +65,29 @@ function verdict() {
   const rec = st.rec;
   if (!rec) return `<section class="qa-card qa-verdict qa-solo wait"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
     <div class="qa-ring-wrap"><svg viewBox="0 0 108 108" class="chart-donut qa-ring" role="img" aria-label="0 / 0"><circle class="qa-ring-track" cx="54" cy="54" r="39" pathLength="100"/><text x="54" y="60">0/0</text></svg></div>
-    <small class="ring-cap">${st.list.length ? "اختاري طلبًا من القائمة" : "لا توجد طلبات بعد"}</small></section>`;
+    <small class="ring-cap">${st.list.length ? "يُرجى اختيار طلب من القائمة" : "لا توجد طلبات بعد"}</small></section>`;
   const total = rec.findings.length, blocking = rec.decision?.blocking?.length || 0, ok = total - blocking;
   const pct = total ? Math.round(ok / total * 100) : 100;
   const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
     const ring = `<div class="qa-ring-wrap"><svg viewBox="0 0 108 108" class="chart-donut qa-ring" role="img" aria-label="${ok} / ${total}"><circle class="qa-ring-track" cx="54" cy="54" r="39" pathLength="100"/><circle class="qa-ring-ok" cx="54" cy="54" r="39" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${100 - pct}"/><text x="54" y="60">${ok}/${total}</text></svg></div>`;
   const fixWaiting = Object.entries(rec.fixes).some(([k, f]) => f.proven && f.commit === rec.commit && !rec.fix_decisions[k]);
   const [stateTone, stateText, why] =
-    rec.tools_not_run.length ? ["bad", "الفحص غير مكتمل", rec.tools_not_run.map(safe).join("، ") + " ما اشتغلت"]
+    rec.tools_not_run.length ? ["bad", "الفحص غير مكتمل", rec.tools_not_run.map(safe).join("، ") + " لم تعمل"]
     : !rec.scanned_commit ? ["wait", "لم يُفحص بعد", ""]
-    : rec.approved_commit === rec.commit ? ["good", "وافقتِ على هذا الـcommit", ""]
-    : rec.rejected_commit === rec.commit ? ["bad", "رفضتِ هذا الـcommit", safe(rec.reject_reason)]
-    : rec.decision?.result === "fail" ? ["bad", "فيه " + vuln(blocking) + " توقف الإطلاق", fixWaiting ? "فيه إصلاح مقترح بانتظار قرار المطوّر" : ""]
+    : rec.approved_commit === rec.commit ? ["good", "تمت الموافقة على هذا الـcommit", ""]
+    : rec.rejected_commit === rec.commit ? ["bad", "تم رفض هذا الـcommit", safe(rec.reject_reason)]
+    : rec.decision?.result === "fail" ? ["bad", "يوجد " + vuln(blocking) + " توقف الإطلاق", fixWaiting ? "يوجد إصلاح مقترح بانتظار قرار المطوّر" : ""]
     : ["wait", "بانتظار موافقتك", "لا توجد ثغرات موقِفة"];
   const stoppers = rec.findings.filter(f => (rec.decision?.blocking || []).includes(f.fingerprint));
-  const headline = rec.tools_not_run.length ? "ما تقدرين توافقين الحين: الفحص غير مكتمل"
+  const headline = rec.tools_not_run.length ? "لا يمكن الموافقة الآن: الفحص غير مكتمل"
     : done ? stateText
-    : blocking ? `ما تقدرين توافقين الحين: فيه ${vuln(blocking, "خطيرة")}`
-    : rec.scanned_commit ? "تقدرين توافقين: لا توجد ثغرات موقِفة" : stateText;
+    : blocking ? `لا يمكن الموافقة الآن: يوجد ${vuln(blocking, "خطيرة")}`
+    : rec.scanned_commit ? "يمكن الموافقة: لا توجد ثغرات موقِفة" : stateText;
   const list = !done && stoppers.length ? `<ul class="sx-list sx-stop">${stoppers.map(f => `<li><b>${safe(f.name)}</b> · <span class="muted">${safe(f.file)}${f.line ? ":" + f.line : ""}</span></li>`).join("")}</ul>` : "";
   const err = st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
   return `<section class="qa-card qa-verdict qa-solo ${stateTone}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
     <div class="sx-why"><h2 class="sx-headline ${stateTone}">${headline}</h2>${why && !done ? `<small class="muted">${why}</small>` : ""}${list}</div>${ring}
-    <small class="ring-cap">ثغرات لا توقف الإطلاق من الإجمالي</small>
+    <small class="ring-cap">الثغرات التي لا توقف الإطلاق من الإجمالي</small>
     <div class="sx-gate"><small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small></div>${err}</section>`;
 }
 
@@ -98,15 +98,15 @@ function decisionBlock(rec) {
   const err = !st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
   let body;
   if (done) {
-    body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? "وافقتِ على هذا الـcommit" : "رفضتِ: " + safe(rec.reject_reason)}</span></p>`;
+    body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? "تمت الموافقة على هذا الـcommit" : "تم الرفض: " + safe(rec.reject_reason)}</span></p>`;
   } else if (st.form === "approve") {
-    body = `<div class="sx-card"><p>توافقين على <b>commit ${short(rec.commit)}</b> في <b>${safe(rec.release_id)}</b>؟</p>
+    body = `<div class="sx-card"><p>الموافقة على <b>commit ${short(rec.commit)}</b> في <b>${safe(rec.release_id)}</b>؟</p>
       <ul class="sx-list"><li>الثغرات: ${total}${blocking ? ` (منها <b>${blocking}</b> موقِفة)` : ""}</li><li>القرار يُسجَّل باسمك وبهذا الـcommit، وأي commit جديد يلغيه.</li></ul>
       <div class="actions"><button type="button" class="primary" data-act="approve">تأكيد الموافقة</button><button type="button" data-act="cancel">إلغاء</button></div></div>`;
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>`;
   } else {
-    body = `<p class="muted">راجعتِ الثغرات والإصلاح؟ هذا القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
+    body = `<p class="muted">بعد مراجعة الثغرات والإصلاح: هذا هو القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
   }
   return `<div id="decision">${section("قرارك", done ? "تم" : "", true, `<div class="sx-body">${body}${err}</div>`)}</div>`;
 }
@@ -125,9 +125,9 @@ function tools() {
     const mine = rec ? rec.findings.filter(f => f.tool === id) : [];
     const missing = rec && rec.tools_not_run.includes(id);
     const ver = rec ? Object.entries(rec.versions).filter(([k]) => k.startsWith(id)).map(([k, v]) => safe(k + " " + String(v).slice(0, 12))).join(" · ") : "";
-    return `<div class="qa-card rep-card"><span class="rep-ico">${icon}</span><div class="rep-body"><b>${name}</b><small>${what} · ${rec ? (missing ? "ما اشتغلت" : mine.length + " ثغرة") : "—"}${ver ? " · " + ver : ""}</small></div>${missing ? '<span class="pill bad">ما اشتغلت</span>' : rec ? '<span class="pill good">تم</span>' : ""}</div>`;
+    return `<div class="qa-card rep-card"><span class="rep-ico">${icon}</span><div class="rep-body"><b>${name}</b><small>${what} · ${rec ? (missing ? "لم تعمل" : mine.length + " ثغرة") : "—"}${ver ? " · " + ver : ""}</small></div>${missing ? '<span class="pill bad">ما اشتغلت</span>' : rec ? '<span class="pill good">تم</span>' : ""}</div>`;
   }).join("");
-  const warn = rec?.tools_not_run.length ? `<p class="sx-err">النتيجة غير كاملة: «٠ ثغرات» هنا لا تعني أمان لأن ${rec.tools_not_run.map(safe).join("، ")} ما اشتغلت.</p>` : "";
+  const warn = rec?.tools_not_run.length ? `<p class="sx-err">النتيجة غير كاملة: «٠ ثغرات» هنا لا تعني السلامة، لأن ${rec.tools_not_run.map(safe).join("، ")} لم تعمل.</p>` : "";
   return `<section class="rep-section"><div class="rep-head"><h3 class="card-title">نتائج أدوات الأمن السيبراني</h3><small>التقرير كما أصدرته الأداة، بدون تعديل.</small></div>${cards}${warn}</section>`;
 }
 
@@ -169,7 +169,7 @@ function fixes(rec) {
       ${fx.explanation ? `<p>${safe(fx.explanation)}</p>` : ""}${fx.note ? `<small class="muted">${safe(fx.note)}</small>` : ""}
       ${fx.proven && fx.diff ? `<pre class="sx-diff">${diffHtml(fx.diff)}</pre>` : ""}
       <ul class="sx-list">${fx.attempts.map(a => `<li>المحاولة ${a.number}: <span class="pill ${a.ok ? "good" : "bad"}">${a.ok ? "نجحت" : "فشلت"}</span>${a.failures.length ? " · " + a.failures.map(safe).join(" · ") : ""}</li>`).join("")}</ul></div>`;
-  }).join("") : '<p class="rep-note muted">ما فيه إصلاح مقترح. يبدأ من مرحلة المطوّر.</p>';
+  }).join("") : '<p class="rep-note muted">لا يوجد إصلاح مقترح. يبدأ من مرحلة المطوّر.</p>';
   return section("الإصلاح المقترح", entries.length, entries.length > 0, body);
 }
 
@@ -248,7 +248,7 @@ function dashboard() {
   const stopped = active.filter(r => r.blocking).length, fixWait = active.reduce((n, r) => n + r.fixes_waiting, 0);
   const prev = recs.reduce((n, r) => n + (r.scans.length > 1 ? r.scans[r.scans.length - 2].blocking : r.decision?.blocking?.length || 0), 0);
   const diff = blocking - prev;
-  const delta = diff < 0 ? `نزلت ${vuln(-diff)} عن الفحص السابق` : diff > 0 ? `زادت ${vuln(diff)} عن الفحص السابق` : "بدون تغيير عن الفحص السابق";
+  const delta = diff < 0 ? `انخفضت الثغرات الموقِفة بمقدار ${-diff} عن الفحص السابق` : diff > 0 ? `ارتفعت الثغرات الموقِفة بمقدار ${diff} عن الفحص السابق` : "بدون تغيير عن الفحص السابق";
   // جاهزية الإصلاح للثغرات الموقِفة: من نتائج الفحص ومحاولات الإصلاح المحفوظة
   let proven = 0, upgrade = 0, none = 0;
   recs.forEach(r => (r.decision?.blocking || []).forEach(fp => {
@@ -271,14 +271,14 @@ function dashboard() {
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<div class="dv-kpis">${kpi("جاهزة للموافقة", awaiting, "good", "awaiting")}${kpi("موقوفة بثغرات", stopped, "bad", "open")}${kpi("إصلاحات تنتظر المطوّر", fixWait, "wait", "open")}${kpi("فحص غير مكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
-    ${card("الثغرات في كل طلب", "اضغطي على الطلب لفتحه", stacked(perReq) + `<div class="dv-legend"><span><i class="bad"></i>موقِفة</span><span><i class="good"></i>تمر</span></div>`, "dv-wide dv-main")}
+    ${card("الثغرات في كل طلب", "اضغط على الطلب لفتحه", stacked(perReq) + `<div class="dv-legend"><span><i class="bad"></i>موقِفة</span><span><i class="good"></i>تمر</span></div>`, "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
     ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
   </div>
   <details class="dv-more"><summary>تفاصيل أكثر</summary><div class="dv-grid-wrap">
     ${card("الثغرات حسب الخطورة", "كل الطلبات المفتوحة", `<div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: "موقِفة" }, { n: pass, tone: "good", label: "تمر" }])}<ul class="dv-key"><li><i class="bad"></i>موقِفة <b>${blocking}</b></li><li><i class="good"></i>تمر <b>${pass}</b></li></ul></div>`)}
     ${card("مصير الإصلاحات المقترحة", avgTries ? "متوسط محاولات الإثبات: " + avgTries : "", oneBar([{ n: fwait, tone: "wait", label: "تنتظر المطوّر" }, { n: fok, tone: "good", label: "وافق المطوّر" }, { n: fno, tone: "bad", label: "رفضها المطوّر" }]))}
-    ${card("قراراتك", "على كل الطلبات", `<ul class="dv-key dv-big"><li><i class="good"></i>وافقتِ على <b>${approved}</b></li><li><i class="bad"></i>رفضتِ <b>${rejected}</b></li><li><i class="wait"></i>استثناءات ممنوحة <b>${exceptions}</b></li></ul>`)}
+    ${card("قراراتك", "على كل الطلبات", `<ul class="dv-key dv-big"><li><i class="good"></i>الموافقات <b>${approved}</b></li><li><i class="bad"></i>الرفض <b>${rejected}</b></li><li><i class="wait"></i>استثناءات ممنوحة <b>${exceptions}</b></li></ul>`)}
     ${card("أنواع الثغرات", "حسب CWE أو الأداة", bars(kinds, "brand"))}
     ${card("أكثر الملفات ثغرات", "", bars(files, "brand"))}
   </div></details>`;
@@ -287,10 +287,10 @@ function dashboard() {
 function overview() {
   const rows = st.list.map(r => {
     const rec = st.recs[r.release_id], g = group(r), n = r.blocking;
-    const [tone, text] = g === "closed" ? [r.approved ? "good" : "bad", r.approved ? "وافقتِ عليه" : "رفضتِه"]
-      : r.tools_not_run.length ? ["wait", "الفحص غير مكتمل: " + r.tools_not_run.map(safe).join("، ") + " ما اشتغلت"]
+    const [tone, text] = g === "closed" ? [r.approved ? "good" : "bad", r.approved ? "تمت الموافقة عليه" : "تم رفضه"]
+      : r.tools_not_run.length ? ["wait", "الفحص غير مكتمل: " + r.tools_not_run.map(safe).join("، ") + " لم تعمل"]
       : n ? ["bad", "موقوف: " + vuln(n, "خطيرة")]
-      : ["good", "جاهز، تقدرين توافقين"];
+      : ["good", "جاهز للموافقة"];
     const order = g === "closed" ? 3 : n ? 0 : r.tools_not_run.length ? 1 : 2;
     const top = (rec?.findings || []).filter(f => (rec.decision?.blocking || []).includes(f.fingerprint)).map(f => safe(f.name));
     const names = top.length ? top.slice(0, 3).map(n => `<span>${n}</span>`).join("") + (top.length > 3 ? `<span class="muted">+${top.length - 3} أخرى</span>` : "") : "";
@@ -301,7 +301,7 @@ function overview() {
   const count = g => st.list.filter(r => group(r) === g).length;
   const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
   const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
-  const pick = `<label class="sx-pick"><span>افتحي طلب مباشرة</span><select class="request-pick" data-act="pick"><option value="">اختاري من القائمة…</option>${groups.map(([g, l]) => {
+  const pick = `<label class="sx-pick"><span>فتح طلب مباشرة</span><select class="request-pick" data-act="pick"><option value="">اختر من القائمة…</option>${groups.map(([g, l]) => {
     const l2 = st.list.filter(r => group(r) === g);
     return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}">${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select></label>`;
@@ -313,13 +313,13 @@ function overview() {
 
 function draw() {
   if (st.view === "overview") {
-    $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>${overview()}${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّبي الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}</div></main></div>`;
+    $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>${overview()}${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّب الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}</div></main></div>`;
     wire();
     return;
   }
   const below = st.rec ? metrics() + tools() + findings(st.rec) + fixes(st.rec) + decisionBlock(st.rec) + historyBlock(st.rec) : metrics() + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّبي الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${st.demo ? '<div class="sx-demo"><span>وضع التجربة: جرّب الموافقة والرفض</span><button type="button" data-act="demoreset">إعادة التجربة</button></div>' : ""}${st.rec ? '<div class="sx-jump"><a href="#decision" data-act="jump">الانتقال إلى قرارك ↓</a></div>' : ""}</div></main></div>`;
   wire();
   watchDecision();
 }
@@ -379,8 +379,8 @@ function wire() {
       excform: () => { st.form = "exc:" + id; draw(); },
       cancel: () => { st.form = ""; draw(); },
       approve: () => act(() => api("/security/" + encodeURIComponent(st.id) + "/approve", {})),
-      reject: () => act(async note => { if (!note) throw new Error("اكتبي سبب الرفض أول."); await api("/security/" + encodeURIComponent(st.id) + "/reject", { reason: note }); }),
-      exc: () => act(async note => { if (!note) throw new Error("اكتبي مبرر الاستثناء أول."); await api("/security/" + encodeURIComponent(st.id) + "/exceptions", { fingerprint: id, justification: note }); }),
+      reject: () => act(async note => { if (!note) throw new Error("يجب كتابة سبب الرفض."); await api("/security/" + encodeURIComponent(st.id) + "/reject", { reason: note }); }),
+      exc: () => act(async note => { if (!note) throw new Error("يجب كتابة مبرر الاستثناء."); await api("/security/" + encodeURIComponent(st.id) + "/exceptions", { fingerprint: id, justification: note }); }),
     })[a]?.();
   });
 }

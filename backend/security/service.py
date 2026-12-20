@@ -96,18 +96,18 @@ class SecurityService:
         """يقترح ويثبت إصلاح للثغرات الموقِفة (أو للمحددة). المكتبات أول، وبعدها الكود."""
         rec = self.store.get(release_id)
         if not rec.commit or rec.decision is None:
-            raise SecurityError("لازم يتم فحص ناجح الأدوات أول")
+            raise SecurityError("يجب أن يكتمل فحص الأدوات بنجاح أولًا")
         blocking = set(rec.decision.blocking)
         targets = [f for f in rec.findings if f.fingerprint in (set(fingerprints) if fingerprints else blocking)]
         if not targets:
-            raise SecurityError("ما فيه ثغرات موقِفة نقترح لها إصلاح")
+            raise SecurityError("لا توجد ثغرات موقِفة يمكن اقتراح إصلاح لها")
         libs = [f for f in targets if f.tool == "trivy" and f.package]
         code = [f for f in targets if f.tool == "semgrep"]
         lib_proposer = LibraryProposer()
         lib_proposer.extra_findings = [f for f in rec.findings if f.tool == "trivy" and f.package]
         group, proposer = (libs, lib_proposer) if libs else (code, self.code_proposer)
         if not group or proposer is None:
-            raise SecurityError("هذا النوع من الثغرات ما عندنا له إصلاح تلقائي حالياً")
+            raise SecurityError("لا يتوفر إصلاح تلقائي لهذا النوع من الثغرات حاليًا")
         if self.sandbox is None or self.rules_dir is None:
             raise SecurityError("النسخة المعزولة غير مهيّأة")
         if isinstance(self.code_proposer, CodeProposer):
@@ -136,7 +136,7 @@ class SecurityService:
         if fix.commit != rec.commit:
             raise SecurityError("الإصلاح لـ commit قديم")
         if decision == "approved" and not fix.proven:
-            raise SecurityError("هذا الإصلاح ما ثبت نجاحه، ما ينوافق عليه")
+            raise SecurityError("لم يثبت نجاح هذا الإصلاح، فلا يمكن الموافقة عليه")
         rec.fix_decisions[fix_id] = decision
         rec.log("fix_decision", by=by, detail=f"{fix_id}: {decision}")
         self.store.save(rec)
@@ -146,7 +146,7 @@ class SecurityService:
     def approve(self, release_id: str, by: str) -> None:
         rec = self.store.get(release_id)
         if rec.decision is None or rec.decision.result != "pass":
-            raise SecurityError("ما نقدر نوافق: فيه ثغرة تمنع الإطلاق أو الفحص ما اكتمل")
+            raise SecurityError("لا يمكن الموافقة: توجد ثغرة تمنع الإطلاق أو أن الفحص لم يكتمل")
         rec.approved_commit, rec.rejected_commit = rec.commit, ""
         rec.log("approval", by=by)
         self.store.save(rec)
