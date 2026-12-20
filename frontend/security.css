@@ -19,13 +19,15 @@
 .sx-headline.bad{color:var(--bad)}.sx-headline.good{color:var(--good)}.sx-headline.wait{color:var(--text)}
 .sx-stop{padding:10px 14px;border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--bad) 8%,transparent)}
 
-/* الجوال: أول شاشة = اختيار الطلب + سبب الإيقاف. قائمة الطلبات الطويلة والتبويبات تختفي (القائمة المنسدلة تكفي). */
+/* الجوال: التبويبات (تنتظر موافقتك / مفتوحة / مغلقة) وقائمة مختصرة بتمرير داخلي، عشان سبب الإيقاف يبقى قريب من أول الشاشة. */
 .sx-jump{display:none}
 @media (max-width:700px){
   .qa-page{gap:14px}
   .qa-page .greet-title{font-size:26px}
   .qa-page .greet-hi{font-size:13px}
-  .qa-rail .rail-tabs,.qa-rail .rail-list,.qa-rail .eyebrow{display:none}
+  .qa-rail .rail-pick,.qa-rail .eyebrow{display:none}
+  .qa-rail .rail-list{max-height:172px;overflow:auto}
+  .qa-rail .rail-tabs button{min-height:56px;padding:6px 4px}
   .qa-page .qa-card{border-radius:18px}
   .qa-page .qa-verdict{padding:18px 16px;gap:14px}
   .qa-page .qa-verdict .qa-ring{width:104px;height:104px}
