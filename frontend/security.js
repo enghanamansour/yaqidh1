@@ -281,7 +281,7 @@ function dashboard() {
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
-    ${card("الثغرات في كل طلب", "اضغط على الطلب لفتحه", reqCards(active), "dv-wide dv-main")}
+    ${card("الثغرات في كل طلب", "اختر طلبًا من القائمة أو اضغط على بطاقته", (st.pickHtml || "") + reqCards(active), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
     ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
   </div>
@@ -315,9 +315,9 @@ function overview() {
     const l2 = st.list.filter(r => group(r) === g).sort((a, b) => a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
     return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}">${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
   }).join("")}</select></label>`;
+  st.pickHtml = pick;
   const [kpis, analysis] = dashboard().split("<!--split-->");
-  return kpis + `<section class="sx-ovlist"><div class="sx-nav"><h3 class="card-title">الطلبات</h3>${pick}</div></section>
-    <h3 class="sx-sec">ملخص وتحليل</h3>` + analysis;
+  return kpis + analysis;
 }
 
 function draw() {

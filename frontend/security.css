@@ -204,3 +204,6 @@
 .dv-req-bar i.bad{background:var(--bad)}.dv-req-bar i.good{background:var(--good)}.dv-req-bar i.none{background:color-mix(in srgb,var(--text) 10%,transparent)}
 .dv-req small{font-size:13px;color:var(--muted,#6b6580)}
 .dv-req .t-bad{color:var(--bad);font-weight:600}.dv-req .t-good{color:var(--good);font-weight:600}
+
+.dv-main .sx-pick{max-width:360px;margin-bottom:4px}
+@media (max-width:700px){.dv-main .sx-pick{max-width:none}}
