@@ -69,8 +69,8 @@ function verdict() {
   const [stateTone, stateText, why] =
     rec.tools_not_run.length ? ["bad", "الفحص غير مكتمل", rec.tools_not_run.map(safe).join("، ") + " لم تعمل"]
     : !rec.scanned_commit ? ["wait", "لم يُفحص بعد", ""]
-    : rec.approved_commit === rec.commit ? ["good", "تمت الموافقة على هذا الـcommit", ""]
-    : rec.rejected_commit === rec.commit ? ["bad", "تم رفض هذا الـcommit", safe(rec.reject_reason)]
+    : rec.approved_commit === rec.commit ? ["good", "تمت الموافقة", ""]
+    : rec.rejected_commit === rec.commit ? ["bad", "تم الرفض", safe(rec.reject_reason)]
     : rec.decision?.result === "fail" ? ["bad", "يوجد " + vuln(blocking) + " توقف الإطلاق", fixWaiting ? "يوجد إصلاح مقترح بانتظار قرار المطوّر" : ""]
     : ["wait", "بانتظار موافقتك", "لا توجد ثغرات موقِفة"];
   const headline = rec.tools_not_run.length ? "لا يمكن الموافقة الآن: الفحص غير مكتمل"
@@ -80,8 +80,7 @@ function verdict() {
   const err = st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
   return `<section class="qa-card qa-verdict qa-solo ${stateTone}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
     <div class="sx-why"><h2 class="sx-headline ${stateTone}">${headline}</h2>${why && !done ? `<small class="muted">${why}</small>` : ""}</div>${ring}
-    <small class="ring-cap">الثغرات التي لا توقف الإطلاق من الإجمالي</small>
-    <div class="sx-gate"><small class="muted">${safe(rec.release_id)} · commit ${short(rec.commit)}</small></div>${err}</section>`;
+    ${err}</section>`;
 }
 
 // قرارك: بعد الثغرات والإصلاح، ومعه تأكيد قبل الموافقة.
@@ -91,7 +90,7 @@ function decisionBlock(rec) {
   const err = !st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
   let body;
   if (done) {
-    body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? "تمت الموافقة على هذا الـcommit" : "تم الرفض: " + safe(rec.reject_reason)}</span></p>`;
+    body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? "تمت الموافقة" : "تم الرفض: " + safe(rec.reject_reason)}</span></p>`;
   } else if (st.form === "approve") {
     body = `<div class="sx-card"><p>الموافقة على <b>commit ${short(rec.commit)}</b> في <b>${safe(rec.release_id)}</b>؟</p>
       <ul class="sx-list"><li>الثغرات: ${total}${blocking ? ` (منها <b>${blocking}</b> موقِفة)` : ""}</li><li>القرار يُسجَّل باسمك وبهذا الـcommit، وأي commit جديد يلغيه.</li></ul>
