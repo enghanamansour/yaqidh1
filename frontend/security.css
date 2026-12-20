@@ -218,3 +218,7 @@
 .dv-line.tipped .dv-last{display:none}
 .dv-note{margin:4px 0 0;font-size:13px}
 .dv-range{max-width:200px;margin:8px 0 4px}
+.dv-chips{display:flex;gap:6px;margin:10px 0 6px;flex-wrap:wrap}
+.dv-chips button{font:inherit;font-size:13px;padding:6px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:transparent;color:var(--text);cursor:pointer}
+.dv-chips button.on{background:var(--text);color:var(--surface,#fff);border-color:var(--text);font-weight:700}
+.dv-area{fill:color-mix(in srgb,var(--bad) 12%,transparent);stroke:none}

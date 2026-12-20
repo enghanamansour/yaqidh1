@@ -227,7 +227,7 @@ function lineChart(series) {
   const dots = series.map(p => `<circle class="dv-dot" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="4.5"/><circle class="dv-hit" cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="14" data-tip="${vuln(p.v)} موقِفة بتاريخ ${d(p.t)}"/>`).join("");
   const step = Math.max(1, Math.ceil(series.length / 4));
   const dates = series.map((p, i) => (series.length - 1 - i) % step === 0 ? `<text class="dv-ax" x="${x(p.t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === series.length - 1 ? "end" : "middle"}">${d(p.t)}</text>` : "").join("");
-  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-path" d="${path}"/>${dots}${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="اتجاه الثغرات الموقِفة من ${series[0].v} إلى ${series[series.length - 1].v}">${grid}<path class="dv-area" d="${path} L ${x(t1).toFixed(1)} ${y(0)} L ${x(t0).toFixed(1)} ${y(0)} Z"/><path class="dv-path" d="${path}"/>${dots}${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
 }
 function stacked(rows) {
   const max = Math.max(1, ...rows.map(r => r[1].reduce((n, p) => n + p.n, 0)));
@@ -244,8 +244,8 @@ function oneBar(parts) {
     <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
 }
 function rangePick() {
-  const opts = [[7, "آخر ٧ أيام"], [14, "آخر ١٤ يومًا"], [30, "آخر ٣٠ يومًا"], [0, "كل الفترة"]];
-  return `<label class="sx-pick dv-range"><span>الفترة</span><select class="request-pick" data-act="trend">${opts.map(([v, l]) => `<option value="${v}"${st.trendDays === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`;
+  const opts = [[7, "٧ أيام"], [14, "١٤ يومًا"], [30, "٣٠ يومًا"], [0, "الكل"]];
+  return `<div class="dv-chips" role="group" aria-label="الفترة">${opts.map(([v, l]) => `<button type="button" class="${st.trendDays === v ? "on" : ""}" data-act="trend" data-v="${v}" aria-pressed="${st.trendDays === v}">${l}</button>`).join("")}</div>`;
 }
 function reqCards(active) {
   const rows = [...active].sort((a, b) => b.blocking - a.blocking || b.findings - a.findings || a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
@@ -377,8 +377,7 @@ function wire() {
   };
   root.querySelectorAll("[data-act]").forEach(el => {
     const a = el.dataset.act, id = el.dataset.id;
-    if (a === "trend") el.onchange = () => { st.trendDays = +el.value; draw(); };
-    else if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
+    if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
     else if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
@@ -389,6 +388,7 @@ function wire() {
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
       demoreset: async () => { try { await api("/security/demo/reset", {}); st.tab = ""; st.error = ""; history.replaceState(null, "", location.pathname + location.search); await load(); } catch (e) { st.error = e.message; draw(); } },
       filter: () => { st.ovFilter = el.value; draw(); },
+      trend: () => { st.trendDays = +el.dataset.v; draw(); },
       overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
       jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
