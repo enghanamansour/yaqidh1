@@ -4,7 +4,7 @@
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { ovFilter: "", view: "overview", recs: {}, demo: false, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -242,7 +242,7 @@ function oneBar(parts) {
 function reqCards(active) {
   const rows = [...active].sort((a, b) => b.blocking - a.blocking || b.findings - a.findings || a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
   return `<div class="dv-reqs">${rows.map(r => {
-    const [tone, text] = r.tools_not_run.length ? ["wait", "فحص غير مكتمل"] : r.blocking ? ["bad", "موقوف"] : ["good", "جاهز للاعتماد"];
+    const [tone, text] = r.approved ? ["good", "معتمد"] : r.rejected ? ["bad", "مرفوض"] : r.tools_not_run.length ? ["wait", "فحص غير مكتمل"] : r.blocking ? ["bad", "موقوف"] : ["good", "جاهز للاعتماد"];
     const pass = r.findings - r.blocking;
     const bar = r.findings ? `<i class="bad" style="flex:${r.blocking}"></i><i class="good" style="flex:${pass}"></i>` : `<i class="none" style="flex:1"></i>`;
     return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(r.release_id)}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} موقِفة</span> · <span class="${pass ? "t-good" : ""}">${pass} تمر</span></small></button>`;
@@ -281,7 +281,7 @@ function dashboard() {
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return `<h3 class="sx-sec sx-sec-first">حالة الطلبات الآن</h3><div class="dv-kpis">${kpi("جاهزة للاعتماد", awaiting, "good", "awaiting")}${kpi("موقوفة", stopped, "bad", "open")}${kpi("إصلاحات بانتظار المطوّر", fixWait, "wait", "open")}${kpi("فحوصات لم تكتمل", incomplete, "wait", "open")}</div><!--split-->
   <div class="dv-grid-wrap">
-    ${card("الثغرات في كل طلب", "اختر طلبًا من القائمة أو اضغط على بطاقته", (st.pickHtml || "") + reqCards(active), "dv-wide dv-main")}
+    ${card("الثغرات في كل طلب", "اختر الحالة لعرض طلباتها، ثم اضغط على الطلب لفتحه", (st.pickHtml || "") + (st.ovFilter ? reqCards(st.list.filter(r => group(r) === st.ovFilter)) : `<p class="muted dv-hint">اختر حالة من القائمة لعرض طلباتها.</p>`), "dv-wide dv-main")}
     ${card("جاهزية إصلاح الثغرات الموقِفة", "", oneBar([{ n: proven, tone: "good", label: "إصلاح مثبت" }, { n: upgrade, tone: "wait", label: "ترقية مكتبة متاحة" }, { n: none, tone: "bad", label: "بدون إصلاح" }]))}
     ${card("اتجاه الثغرات الموقِفة", delta, lineChart(trendSeries(active)))}
   </div>
@@ -311,10 +311,7 @@ function overview() {
   const count = g => st.list.filter(r => group(r) === g).length;
   const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
   const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
-  const pick = `<label class="sx-pick"><span>فتح طلب مباشرة</span><select class="request-pick" data-act="pick"><option value="">اختر من القائمة…</option>${groups.map(([g, l]) => {
-    const l2 = st.list.filter(r => group(r) === g).sort((a, b) => a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
-    return l2.length ? `<optgroup label="${l}">${l2.map(r => `<option value="${safe(r.release_id)}">${safe(r.release_id)}</option>`).join("")}</optgroup>` : "";
-  }).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>اختيار حالة الطلبات</span><select class="request-pick" data-act="filter"><option value="">اختر من القائمة…</option>${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
   st.pickHtml = pick;
   const [kpis, analysis] = dashboard().split("<!--split-->");
   return kpis + analysis;
@@ -372,7 +369,8 @@ function wire() {
   };
   root.querySelectorAll("[data-act]").forEach(el => {
     const a = el.dataset.act, id = el.dataset.id;
-    if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
+    if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
+    else if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
       back: () => { history.length > 1 ? history.back() : location.assign("/"); },
@@ -381,6 +379,7 @@ function wire() {
       tab: () => { st.tab = id; draw(); },
       open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
       demoreset: async () => { try { await api("/security/demo/reset", {}); st.tab = ""; st.error = ""; history.replaceState(null, "", location.pathname + location.search); await load(); } catch (e) { st.error = e.message; draw(); } },
+      filter: () => { st.ovFilter = el.value; draw(); },
       overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
       jump: () => { document.getElementById("decision")?.scrollIntoView({ behavior: "smooth", block: "start" }); },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
