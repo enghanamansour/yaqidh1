@@ -269,3 +269,7 @@
 .sx-find-med{background:color-mix(in srgb,#c08a2b 20%,var(--surface,#fff));border-color:color-mix(in srgb,#c08a2b 65%,transparent);box-shadow:inset 4px 0 0 #c08a2b}
 [dir=rtl] .sx-find-med{box-shadow:inset -4px 0 0 #c08a2b}
 .sx-decide button[disabled]{opacity:.5;cursor:not-allowed}
+.sx-find-med .sx-card{background:color-mix(in srgb,#c08a2b 28%,transparent);border:1px solid color-mix(in srgb,#c08a2b 60%,transparent);border-radius:14px;padding:12px}
+.sx-find-med .sx-note{background:color-mix(in srgb,#c08a2b 12%,var(--surface,#fff));border-color:color-mix(in srgb,#c08a2b 55%,transparent)}
+.sx-find-med .actions button{background:color-mix(in srgb,#c08a2b 16%,transparent);border-color:color-mix(in srgb,#c08a2b 60%,transparent);color:#6b4608}
+.sx-find-med .actions button.primary{background:#c08a2b;border-color:#c08a2b;color:#fff}
