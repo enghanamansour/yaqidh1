@@ -299,7 +299,7 @@ function showDesk() {
   const rows=currentRows(),view=desk.view,nav=navigation();
   const overview=view==="overview",review=["requests","issues","fixes"].includes(view);
   $("nav-inbox").parentElement.hidden=true;
-  $("desk-nav").innerHTML=`<button id="fold" aria-label="${D("طي القائمة","Toggle sidebar")}" aria-expanded="${!desk.compact}">☰ <span>${D("مساحة المطوّر","Developer")}</span></button>`+
+  $("desk-nav").innerHTML=`<button id="fold" aria-label="${D("طي القائمة","Toggle sidebar")}" aria-expanded="${!desk.compact}"><b class="fold-icon" aria-hidden="true">☰</b> <span>${D("مساحة المطوّر","Developer")}</span></button>`+
     Object.entries(nav).map(([id,[path,name]])=>`<button title="${name}" data-view="${id}" aria-pressed="${id===view}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${name}</span></button>`).join("");
   $("dashboard").classList.toggle("compact",desk.compact);
   $("desk-name").classList.toggle("with-avatar",overview && !!state.data.demo);
@@ -339,7 +339,7 @@ function extraCharts(daily,days) {
   $("more-charts").innerHTML=`<div class="panel chart-panel"><h3>${D("مراحل الطلبات","Request stages")}</h3>`+stages.map(k=>{
     const n=recent.filter(r=>stageOf(r)===k).length;
     return `<button class="chart-row" data-stage="${esc(k)}">${esc(t(k))}<strong>${number(n)}</strong></button><div class="track"><i style="width:${100*n/recent.length}%"></i></div>`;
-  }).join("")+`</div><div class="panel chart-panel"><h3>${D("نجاح جولات الإصلاح","Successful repair rounds")}</h3><div class="gauge" style="--ratio:${ratio}%"><b>${trials.length?ratio+"%":"—"}</b></div><center>${success.length} / ${trials.length}</center></div><div class="panel chart-panel"><h3>${D("نشاط الفحص اليومي","Daily scan activity")}</h3><div class="heat" dir="ltr">`+daily.map(({date},i)=>{
+  }).join("")+`</div><div class="panel chart-panel"><h3>${D("نجاح جولات الإصلاح","Successful repair rounds")}</h3><div class="gauge" style="--ratio:${ratio}%"><b>${trials.length?ratio+"%":"—"}</b></div><center>${D(`${number(success.length)} من ${number(trials.length)}`,`${success.length} of ${trials.length}`)}</center></div><div class="panel chart-panel"><h3>${D("نشاط الفحص اليومي","Daily scan activity")}</h3><div class="heat" dir="ltr">`+daily.map(({date},i)=>{
     const n=activity.filter(r=>day(r.checked_at)===day(date)).length;
     return `<button data-day="${i}" title="${esc(formatDate(date,{month:"short",day:"numeric"}))} · ${n}" style="--level:${Math.min(n*28,100)}%">${date.getDate()}</button>`;
   }).join("")+`</div></div>`;

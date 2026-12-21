@@ -1061,3 +1061,6 @@ html[lang=en] .with-avatar::before { content:"S"; }
   #developer:has(#demo[hidden]) > .data-source { order:9; justify-content:center; margin:18px 0; }
 }
 @media(max-width:700px) { #developer:has(#demo[hidden]) > .data-source #switch-source { margin-inline:auto; } }
+.fold-icon { font-weight:400; }
+/* Phones: the drawer's top button reads as "close". */
+@media(max-width:700px) { #developer #desk-nav .fold-icon { font-size:0; } #developer #desk-nav .fold-icon::before { content:"✕"; font-size:1.1rem; } }

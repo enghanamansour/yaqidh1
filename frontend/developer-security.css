@@ -21,3 +21,5 @@
 #sec-exceptions .sec-review summary::-webkit-details-marker { display:none; }
 #sec-exceptions .sec-review .sec-actions { margin-top:10px; }
 #sec-exceptions .sec-review .sec-actions button { flex:1; }
+/* Long lines of the proposed change wrap instead of scrolling sideways. */
+#sec-exceptions pre { white-space:pre-wrap; overflow-wrap:anywhere; }
