@@ -255,3 +255,4 @@
 .sx-decide .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-start}
 .qa-page .qa-app{align-items:stretch}
 .qa-page .qa-main .qa-solo.qa-verdict{height:100%;align-content:center}
+.qa-rail .sx-pick{margin-top:12px;min-width:0}
