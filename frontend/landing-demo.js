@@ -16,7 +16,7 @@
       page: (L) => `<h4>${L("طلب دمج #128 · التحقق من عنوان الكتاب", "Pull request #128 · Book title check")}</h4><p class="ld-meta"><bdi>a4c91e8</bdi> · <bdi>app/books.js</bdi></p>
         ${code(["function addBook(books, input) {", "  if (!input.length) return false;", "  books.push(input.trim());", "  return true;", "}"], 1)}`,
       go: [["push", "ارفع طلب الدمج", "Push pull request", 1]] },
-    { role: 0, say: ["فحصت الجودة والفحص فشل: عنوان من ثلاث مسافات يُحفظ فارغًا. اقترحتُ إصلاحًا وجرّبته في نسخة معزولة ونجح في 4 اختبارات. القرار لك: اعتمده وارفعه.", "The quality check failed: a title of three spaces is saved empty. I proposed a fix, tested it on an isolated copy, and it passed 4 tests. Your call: approve and push it."],
+    { role: 0, say: ["فحص الجودة فشل، واقترحتُ إصلاحًا وجرّبته في نسخة معزولة ونجح. القرار لك: اعتمده وارفعه.", "The quality check failed. I proposed a fix, tried it on an isolated copy, and it passed. Your call: approve and push it."],
       page: (L) => `<h4>${L("فشل فحص الجودة", "Quality check failed")} <span class="ld-pill bad">${L("فشل", "Failed")}</span></h4>
         <p>${L("السطر 2 يحسب المسافات ضمن الطول، فيُحفظ عنوان فارغ بعد حذفها.", "Line 2 counts spaces toward the length, so an empty title is saved after trimming.")}</p>
         ${code(FIX1)}<p class="ld-ok">✓ ${L("نجح الاقتراح في 4 اختبارات محلية. الكود الأصلي لم يتغيّر.", "The suggestion passed 4 local tests. The original code is unchanged.")}</p>`,
