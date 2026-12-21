@@ -873,15 +873,25 @@ function drawLanding(L) {
     [1,"warn"],
     [0,"accent"],
     [1,"ok"],
+    [2,"warn"],
+    [0,"accent","qa"],
+    [1,"ok"],
     [2,"ok"],
     [3,"warn"],
     [3,"warn"],
     [0,"accent"],
     [1,"ok"],
     [3,"ok"],
+    [4,"warn"],
+    [0,"accent","sec"],
+    [1,"ok"],
+    [3,"ok"],
     [4,"ok"],
     [5,"ok"]
   ];
+  // Return routes: a team that rejects sends the revision back to the developer.
+  // مسارات الرجوع: إذا رفض فريق الجودة أو الأمن النسخة تعود للمطوّر مباشرة.
+  const back = {qa:"M300 447 C 215 380 215 160 300 93", sec:"M895 270 C 800 215 470 215 300 93"};
   const arc = "M300 93 A395 205 0 0 0 105 270 A395 205 0 0 0 300 447 Q500 530 700 447 A395 205 0 0 0 895 270 A395 205 0 0 0 700 93";
   $("portal").innerHTML = homeContent(L);
   bookDemo(L);
@@ -893,6 +903,7 @@ function drawLanding(L) {
         <ellipse cx="500" cy="270" rx="439" ry="196" stroke-dasharray="1 8" opacity=".5"/>
         <ellipse class="drift" cx="500" cy="270" rx="424" ry="182" pathLength="100" stroke-width="3" stroke-dasharray="4 96"/>
       </g>`).join("")}
+      ${Object.entries(back).map(([k,d])=>`<path id="back-${k}" d="${d}" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="7 7" opacity=".55"/>`).join("")}
       <path d="${arc}" opacity=".4"/><path id="flight" d="${arc}" stroke="var(--tone)" stroke-width="3" pathLength="100" stroke-dasharray="100"/>
     </svg>
     ${nodes.map(([x,y,ar,en,d])=>`<div class="station" style="left:${x/10}%;top:${y/5.4}%">
@@ -934,10 +945,19 @@ function drawLanding(L) {
 
       $("packet").textContent = tone==="warn" ? "!" : "</>";
     }
+    const route = story[index][2] ? $("back-"+story[index][2]) : null;
     const from = index ? positions[story[index-1][0]] : 0;
-    const f = Math.min(1,(time%1)*3);
-    const progress = from + (positions[stage]-from)*f*f*(3-2*f);
-    const point = flight.getPointAtLength(progress*length);
+    const f = Math.min(1,(time%1)*3), eased = f*f*(3-2*f);
+    document.querySelectorAll("[id^=back-]").forEach(path => path.style.opacity = path === route ? 1 : .55);
+    let point, progress;
+    if (route) {
+      // Follow the return line for this step, and keep the main line at the rejecting team.
+      progress = from;
+      point = route.getPointAtLength(route.getTotalLength()*eased);
+    } else {
+      progress = from + (positions[stage]-from)*eased;
+      point = flight.getPointAtLength(progress*length);
+    }
     flight.style.strokeDashoffset = 100*(1-progress);
     $("packet").style.left = point.x/10+"%";
     $("packet").style.top = point.y/5.4+"%";
