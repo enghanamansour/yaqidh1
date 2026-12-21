@@ -37,6 +37,8 @@
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
   const ROLE_WORDS = /(دورك الآن |أنت الآن في دور |وأنت الآن في دور |you are now in the |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
 
+  const NAMES = /يَقِـــظ|Yaqidh|QA Tester|QA tester/g;
+
   window.guideDemo = function (L) {
     const root = document.getElementById("guide");
     if (!root) return;
@@ -47,7 +49,7 @@
     // The story is a chain: finished links turn green, only the current one is open.
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
-      <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>
+      <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
       <img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=4" alt="${L("صورة توضيحية: " + step.title[0], "Illustration: " + step.title[1])}">
       <div class="ld-actions">${go.map(([ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}"${kind ? " data-back" : ""}>${L(ar, en)}</button>`).join("")}</div></div>`;
