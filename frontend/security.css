@@ -264,3 +264,4 @@
 .sx-exc-top small{overflow-wrap:anywhere}
 .sx-exc-top b{font-size:15px;line-height:1.5}
 .sx-exc>.actions{display:flex;justify-content:flex-start}
+.pill.warn{--tone:#8a5d10;background:color-mix(in srgb,#c08a2b 22%,transparent)}
