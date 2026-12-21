@@ -72,11 +72,11 @@ function verdict() {
     : rec.approved_commit === rec.commit ? ["good", "تمت الموافقة", ""]
     : rec.rejected_commit === rec.commit ? ["bad", "تم الرفض", safe(rec.reject_reason)]
     : rec.decision?.result === "fail" ? ["bad", "يوجد " + vuln(blocking) + " توقف الإطلاق", fixWaiting ? "يوجد إصلاح مقترح بانتظار قرار المطوّر" : ""]
-    : ["wait", "بانتظار موافقتك", "لا توجد ثغرات موقِفة"];
+    : ["wait", "بانتظار موافقتك", ""];
   const headline = rec.tools_not_run.length ? "لا يمكن الموافقة: الفحص غير مكتمل"
     : done ? stateText
-    : blocking ? `لا يمكن الموافقة: يوجد ${vuln(blocking, "خطيرة")}`
-    : rec.scanned_commit ? "يمكن الموافقة: لا توجد ثغرات موقِفة" : stateText;
+    : blocking ? `لا يمكن الموافقة: ${vuln(blocking, "خطيرة")} تمنع الإطلاق`
+    : rec.scanned_commit ? "جاهز للموافقة، لا توجد ثغرات خطيرة" : stateText;
   const err = st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
   return `<section class="qa-card qa-verdict qa-solo ${stateTone}"><div class="verdict-top"><span class="eyebrow">نتيجة الفحص</span></div>
     <div class="sx-why"><h2 class="sx-headline ${stateTone}">${headline}</h2>${why && !done ? `<small class="muted">${why}</small>` : ""}</div>${ring}
