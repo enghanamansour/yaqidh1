@@ -291,3 +291,7 @@ def test_admin_removal(client, monkeypatch):
     assert not demo_session.session_role(demo)
     assert not demo_session.login("developer", "pw-dev", None)
     assert client.get("/api/admin/overview").json()["sessions"] == 0
+
+
+def test_landing_demo_files_are_served(client):
+    assert client.get("/landing-demo.js").status_code == 200 and client.get("/landing-demo.css").status_code == 200

@@ -997,14 +997,9 @@ function homeContent(L) {
     <p>${L("كيف تعرف أن الإصلاح المقترح نجح؟ يعرض يقظ المشكلة وموقعها، ويختبر الحل في نسخة معزولة. حتى لو نجحت التجربة، تبقى نسخة طلب الدمج بحاجة إلى فحص مستقل بعد أن يرفع المطوّر تعديله.","How do you know a suggested fix works? Yaqidh locates the issue and tests the change in isolation. Even if the trial passes, the developer’s updated pull request must pass its own checks.")}</p></section>
     <section id="workflow"><small>02  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div><p>${L("إذا رفض فريق الجودة أو الأمن النسخة، تعود للمطوّر مع الملاحظات.","If either team rejects the revision, it returns to the developer with feedback.")}</p></section>
-    <section id="try"><small>03  /  DEMO</small><h2>${L("جرّب الفحص بنفسك","Try a check")}</h2>
-    <p>${L("مثال محلي محدد من طلب الدمج 128. هل يرفض النموذج عنوانًا من ثلاث مسافات؟","A fixed local example from PR 128. Does the form reject a title of three spaces?")}</p>
-    <div id="sample"><div><bdi>app/books.js</bdi><pre dir="ltr"><code>1  function addBook(books, input) {
-<mark>2    if (!input.length) return false;</mark>
-3    books.push(input.trim());
-4    return true;
-5  }</code></pre><button id="try-scan"></button></div>
-    <div><h3>${L("نتيجة الاختبار","Test result")}</h3><div id="sample-result" role="status">${L("المتوقع رفض العنوان وترك قائمة الكتب فارغة.","Expected: reject the title and leave the list empty.")}</div></div></div></section>
+    <section id="try"><small>03  /  DEMO</small><h2>${L("جرّب يقظ بنفسك","Try Yaqidh yourself")}</h2>
+    <p>${L("اتبع الوكيل في قصة طلب دمج واحد: تلعب دور المطوّر ثم الجودة ثم الأمن حتى الإصدار.","Follow the agent through one pull request: play the developer, QA and security until release.")}</p>
+    <div id="guide"></div></section>
     <section id="people"><small>04  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
     <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
@@ -1046,7 +1041,7 @@ function drawLanding(L) {
   ];
   const arc = "M300 93 A395 205 0 0 0 105 270 A395 205 0 0 0 300 447 Q500 530 700 447 A395 205 0 0 0 895 270 A395 205 0 0 0 700 93";
   $("portal").innerHTML = homeContent(L);
-  bookDemo(L);
+  guideDemo(L);
   $("orbit").innerHTML = `<div class="circuit" dir="ltr">
     <svg class="wires" viewBox="0 0 1000 540" preserveAspectRatio="none" fill="none" aria-hidden="true">
       <defs><linearGradient id="halo"><stop stop-color="var(--accent)"/><stop offset=".52" stop-color="#9457ff" stop-opacity=".25"/><stop offset="1" stop-color="var(--ok)"/></linearGradient></defs>
