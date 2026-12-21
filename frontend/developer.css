@@ -1035,3 +1035,5 @@ html[lang=en] .with-avatar::before { content:"S"; }
   #developer #metrics .metric span { font-size:.72rem; line-height:1.4; text-align:center; grid-column:auto; }
 }
 html[lang=en] .with-avatar::before { content:"S"; }
+/* No initial circle beside the greeting. */
+#desk-name.with-avatar::before { content:none; }
