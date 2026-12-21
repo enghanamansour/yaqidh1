@@ -588,10 +588,10 @@ function summaryMarkup(row, historical) {
     esc(t("isolatedPassed")) + '</span></div><button type="button" class="control" data-zoom>'+D("توسيع","Expand")+'</button><button type="button" class="control" data-copy>' +
     esc(t("copy")) + '</button></div><p>' + esc(local(row.proposal.explanation)) +
     '</p>' + diffMarkup(patch) +
-    (!historical&&!previewMode&&!row.decision?`<div class="dev-choice">
+    (!historical&&!row.decision?`<div class="dev-choice">
       <button class="control" data-dev-choice="approved">${D("قبول الاقتراح","Accept suggestion")}</button>
       <button class="control" data-dev-choice="rejected">${D("رفض الاقتراح","Decline suggestion")}</button>
-      <span role="status"></span></div>`:"")+'</div>' : "") + '</div>' + eventMarkup;
+      <span role="status"></span></div>`:row.decision?`<p class="dev-choice" role="status">${row.decision==="approved"?D("✓ قبلت الاقتراح، بانتظار رفع التعديل","✓ Accepted, awaiting your push"):D("رفضت الاقتراح","You declined this suggestion")}</p>`:"")+'</div>' : "") + '</div>' + eventMarkup;
 }
 
 // Count original scan outcomes, excluding isolated patch verification.
@@ -799,9 +799,11 @@ $("dev-inbox").onclick=async()=>{
 // تسجيل القرار لا يغير الكود ولا ينقل الطلب إلى الجودة.
 $("details").addEventListener("click",async e=>{
   const btn=e.target.closest("[data-dev-choice]"),row=state.reportRow;
-  if(!btn||!row||previewMode||row.archived||row.decision||!verifiedPatch(row))return;
+  if(!btn||!row||row.archived||row.decision||!verifiedPatch(row))return;
   const decision=btn.dataset.devChoice,{repository,pull_request,revision}=row.submission;
   if(!confirm(decision==="approved"?D("قبول الاقتراح؟ يبقى التطبيق ورفع التعديل بيدك.","Accept? Apply and push the change yourself."):D("رفض الاقتراح لهذه النسخة؟","Decline for this revision?")))return;
+  // Demo data has no server record: keep the choice on this page only. / بيانات العرض: القرار يبقى في الصفحة فقط.
+  if(previewMode){row.decision=decision;render();return;}
   const controls=btn.parentElement;
   controls.querySelectorAll("button").forEach(b=>b.disabled=true);
   try{

@@ -52,7 +52,7 @@
   }
 
   const fixBlock = () => !fixes.length ? "" : `<h3>${L("إصلاحات أمنية مقترحة", "Proposed security fixes")}</h3>
-    <p class="meta">${L("نجحت في نسخة معزولة. القبول لا يطبّق التعديل تلقائيًا.", "Passed on an isolated copy. Accepting does not apply the patch.")}</p>
+    <p class="meta">${L("نجحت في نسخة معزولة.", "Passed on an isolated copy.")}</p>
     <ul>${fixes.map(row => `<li><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.names.join(", "))}</bdi></span></span>
       ${row.decision ? `<span class="sec-actions">${fixState(row)}</span>` : ""}
       <details class="sec-review"><summary>${L("مراجعة الإصلاح", "Review fix")}</summary><pre dir="ltr">${diff(row.fx.diff)}</pre>
