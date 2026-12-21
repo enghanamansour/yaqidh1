@@ -1064,3 +1064,11 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .fold-icon { font-weight:400; }
 /* Phones: the drawer's top button reads as "close". */
 @media(max-width:700px) { #developer #desk-nav .fold-icon { font-size:0; } #developer #desk-nav .fold-icon::before { content:"✕"; font-size:1.1rem; } }
+
+/* زر اللغة والمظهر بنفس شكل لوحة المطوّر في كل الصفحات */
+@media (max-width:700px) {
+  .header-actions :is(#language,#theme) { flex:none; width:40px; height:40px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:12px; }
+  .header-actions #language { font-size:0; }
+  .header-actions #language::before { content:"EN"; font-size:.85rem; font-weight:700; }
+  html[lang=en] .header-actions #language::before { content:"ع"; font-size:1.1rem; }
+}
