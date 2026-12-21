@@ -43,20 +43,24 @@
   const diff = text => String(text).split("\n").map(line =>
     `<span class="${line[0] === "+" && !line.startsWith("+++") ? "add" : line[0] === "-" && !line.startsWith("---") ? "del" : ""}">${esc(line) || " "}</span>`).join("");
 
-  function fixState(row) {
-    if (row.decision === "approved") return `<span class="sec-state good">${L("قبلت الإصلاح", "You accepted this fix")}</span>`;
-    if (row.decision === "rejected") return `<span class="sec-state bad">${L("رفضت الإصلاح", "You declined this fix")}</span>`;
+  // Review and approve sit side by side; declining comes after reading the change. / المراجعة والموافقة جنب بعض، والرفض بعد قراءة التعديل.
+  const openFixes = new Set();
+
+  function fixActions(row) {
+    const key = row.release + "|" + row.id, shown = openFixes.has(key);
     const data = `data-release="${esc(row.release)}" data-fix="${esc(row.id)}"`;
-    return `<button type="button" class="control" ${data} data-decision="approved">${L("قبول الإصلاح", "Accept fix")}</button>
-      <button type="button" class="control" ${data} data-decision="rejected">${L("رفض", "Decline")}</button>`;
+    const review = `<button type="button" class="control" data-review="${esc(key)}" aria-expanded="${shown}">${shown ? L("إخفاء التعديل", "Hide change") : L("مراجعة الإصلاح", "Review fix")}</button>`;
+    const change = shown ? `<pre dir="ltr">${diff(row.fx.diff)}</pre>` : "";
+    if (row.decision) return `<span class="sec-pair one">${review}</span>${change}<p class="sec-done ${row.decision === "approved" ? "yes" : "no"}">${
+      row.decision === "approved" ? L("✓ قبلت الإصلاح", "✓ Fix accepted") : L("رفضت الإصلاح", "You declined this fix")}</p>`;
+    return `<span class="sec-pair">${review}<button type="button" class="control primary" ${data} data-decision="approved">${L("موافقة على الإصلاح", "Approve fix")}</button></span>${change}${
+      shown ? `<span class="sec-pair one"><button type="button" class="control" ${data} data-decision="rejected">${L("رفض الإصلاح", "Decline fix")}</button></span>` : ""}`;
   }
 
   const fixBlock = () => !fixes.length ? "" : `<h3>${L("إصلاحات أمنية مقترحة", "Proposed security fixes")}</h3>
     <p class="meta">${L("نجحت في نسخة معزولة.", "Passed on an isolated copy.")}</p>
-    <ul>${fixes.map(row => `<li><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.names.join(", "))}</bdi></span></span>
-      ${row.decision ? `<span class="sec-actions">${fixState(row)}</span>` : ""}
-      <details class="sec-review"><summary>${L("مراجعة الإصلاح", "Review fix")}</summary><pre dir="ltr">${diff(row.fx.diff)}</pre>
-      ${row.decision ? "" : `<span class="sec-actions">${fixState(row)}</span>`}</details></li>`).join("")}</ul>`;
+    <ul>${fixes.map(row => `<li class="sec-fix"><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.names.join(", "))}</bdi></span></span>
+      ${fixActions(row)}</li>`).join("")}</ul>`;
 
   const exceptionBlock = () => !rows.length ? "" : `<h3>${L("ثغرات أمنية متوسطة", "Medium security findings")}</h3>
     <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن.", "You can request an exception; the security team decides.")}</p>
@@ -107,6 +111,13 @@
   }
 
   host.addEventListener("click", async event => {
+    const review = event.target.closest("button[data-review]");
+    if (review) {
+      const key = review.dataset.review;
+      openFixes.has(key) ? openFixes.delete(key) : openFixes.add(key);
+      draw();
+      return;
+    }
     const button = event.target.closest("button[data-release]");
     if (!button) return;
     button.disabled = true;

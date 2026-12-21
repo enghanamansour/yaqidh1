@@ -10,16 +10,10 @@
 /* Shown on the overview only. */
 #sec-exceptions ul + h3 { margin-top:22px; }
 .sec-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-#sec-exceptions details { flex:1 0 100%; min-width:0; }
-#sec-exceptions summary { cursor:pointer; color:var(--muted); }
 #sec-exceptions pre { margin:8px 0 0; padding:10px; overflow-x:auto; border:1px solid var(--line); border-radius:10px; text-align:left; font-size:.8rem; }
 #sec-exceptions pre span { display:block; }
 #sec-exceptions pre .add { color:var(--ok); }
 #sec-exceptions pre .del { color:#c0392b; }
-#sec-exceptions .sec-review summary { list-style:none; text-align:center; padding:11px; font-weight:700; color:#fff; background:linear-gradient(120deg,#8536ee,#5d22ca); border:1px solid #9257f4; border-radius:12px; }
-#sec-exceptions .sec-review summary::-webkit-details-marker { display:none; }
-#sec-exceptions .sec-review .sec-actions { margin-top:10px; }
-#sec-exceptions .sec-review .sec-actions button { flex:1; }
 /* Long lines of the proposed change wrap instead of scrolling sideways. */
 #sec-exceptions pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 #sec-exceptions h3:not(:first-child) { margin-top:22px; }
@@ -31,3 +25,11 @@
 /* قرار المطوّر على الاقتراح: يبان بلون واضح */
 #details .dev-done { display:block; text-align:center; margin:14px 0 0; padding:13px; border-radius:999px; font-weight:700; font-size:1.05rem; color:#1f7a45; background:rgba(46,160,98,.13); border:1px solid rgba(46,160,98,.45); }
 #details .dev-done.no { color:#a8324f; background:rgba(192,57,90,.12); border-color:rgba(192,57,90,.4); }
+/* إصلاحات الأمن: زرّان جنب بعض */
+#sec-exceptions li.sec-fix { flex-direction:column; align-items:stretch; }
+#sec-exceptions .sec-pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#sec-exceptions .sec-pair.one { grid-template-columns:1fr; }
+#sec-exceptions .sec-pair button { padding:12px 8px; border-radius:12px; font-weight:700; }
+#sec-exceptions .sec-pair button.primary { color:#fff; background:linear-gradient(120deg,#8536ee,#5d22ca); border:1px solid #9257f4; }
+#sec-exceptions .sec-done { margin:0; padding:12px; text-align:center; border-radius:999px; font-weight:700; color:#1f7a45; background:rgba(46,160,98,.13); border:1px solid rgba(46,160,98,.45); }
+#sec-exceptions .sec-done.no { color:#a8324f; background:rgba(192,57,90,.12); border-color:rgba(192,57,90,.4); }
