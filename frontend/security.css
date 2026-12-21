@@ -265,3 +265,4 @@
 .sx-exc-top b{font-size:15px;line-height:1.5}
 .sx-exc>.actions{display:flex;justify-content:flex-start}
 .pill.warn{--tone:#8a5d10;background:color-mix(in srgb,#c08a2b 22%,transparent)}
+.sx-exc-tag{display:block;margin-top:4px;color:#8a5d10;font-weight:700;font-size:13px}
