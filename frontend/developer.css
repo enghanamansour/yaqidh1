@@ -1017,20 +1017,21 @@ body.landing { background:var(--bg); }
 .dev-choice button:first-child,#dev-profile button {background:#682fd7;color:white}
 #dev-account {overflow:hidden;text-overflow:ellipsis;max-width:180px;white-space:nowrap}
 html[lang=en] .with-avatar::before { content:"S"; }
-/* Phones: the menu is a side drawer opened by the ☰ button; the profile chip is hidden to save space. */
+/* Phones: same order as the desktop dashboard. The menu is a side drawer opened by ☰ in the header. */
 #menu-open { display:none; }
 @media(max-width:700px) {
-  #menu-open { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; margin-bottom:14px; font-size:1.3rem; cursor:pointer; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) #menu-open { display:inline-flex; align-items:center; justify-content:center; flex:none; width:40px; height:40px; font-size:1.3rem; cursor:pointer; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:12px; }
   #developer #desk-nav { position:fixed; inset-block:0; inset-inline-start:0; z-index:60; display:none; flex-direction:column; flex-wrap:nowrap; gap:4px; width:min(270px,78vw); margin:0; padding:18px 12px; overflow-y:auto; border-radius:0; box-shadow:0 0 0 100vmax #0e081c8c; }
   #developer #desk-nav.open { display:flex; }
   #developer #desk-nav button, #developer .compact #desk-nav button { flex:none; justify-content:flex-start; width:100%; }
   #developer .compact #desk-nav span { display:inline; }
   #dev-account { display:none; }
-  /* The five numbers as one tidy list. */
-  #developer #metrics.metrics { display:block; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:4px 14px; }
-  #developer #metrics .metric, #developer #metrics .metric:first-child { display:flex; align-items:center; gap:12px; width:100%; min-height:0; margin:0; padding:11px 0; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; text-align:start; }
-  #developer #metrics .metric:last-child { border-bottom:0; }
-  #developer #metrics .metric i { order:0; flex:none; width:28px; height:28px; }
-  #developer #metrics .metric span { order:1; flex:1; font-size:.9rem; text-align:start; }
-  #developer #metrics .metric strong { order:2; flex:none; font-size:1.15rem; }
+  /* Five number boxes: three on top, two below. */
+  #developer #metrics.metrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  #developer #metrics .metric, #developer #metrics .metric:first-child { grid-column:span 2; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; min-height:0; margin:0; padding:10px 6px; text-align:center; }
+  #developer #metrics .metric:nth-child(n+4) { grid-column:span 3; }
+  #developer #metrics .metric i { width:24px; height:24px; }
+  #developer #metrics .metric strong { font-size:1.3rem; }
+  #developer #metrics .metric span { font-size:.72rem; line-height:1.4; text-align:center; grid-column:auto; }
 }
+html[lang=en] .with-avatar::before { content:"S"; }
