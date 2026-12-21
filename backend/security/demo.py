@@ -99,6 +99,7 @@ def build() -> list[SecurityRecord]:
     closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
     maktabati.exception_requests["D-cve03"] = ExceptionAsk(  # طلب من المطوّر ينتظر قرار الأمن
         fingerprint="D-cve03", requested_by="المطوّر", requested_at=(datetime.now(timezone.utc) - timedelta(hours=3)).isoformat())
+    maktabati.log("exception_requested", by="المطوّر", detail="D-cve03")
     _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 4)])
     _history(yaqidh, [(8, 2, 1), (4, 5, 3), (0, 4, 3)])
     _history(notrun, [(5, 1, 0), (0, 1, 0)])

@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
 
-const EVENT = { scan: "فحص", exception: "استثناء", fix_proposed: "اقتراح إصلاح", fix_decision: "قرار على إصلاح", approval: "موافقة", rejection: "رفض", new_commit: "commit جديد" };
+const EVENT = { scan: "فحص", exception: "موافقة على استثناء", exception_requested: "طلب استثناء", exception_request_rejected: "رفض طلب استثناء", fix_proposed: "اقتراح إصلاح", fix_decision: "قرار على إصلاح", approval: "موافقة", rejection: "رفض", new_commit: "commit جديد" };
 const TOOLS = [["semgrep", "Semgrep", "فحص الكود", "⌗"], ["trivy", "Trivy", "المكتبات والأسرار", "◫"]];
 
 function savedTheme() { try { return localStorage.getItem("yaqidh-theme") || "dark"; } catch { return "dark"; } }
@@ -119,6 +119,11 @@ function fixes(rec) {
       <ul class="sx-list">${fx.attempts.map(a => `<li>المحاولة ${a.number}: <span class="pill ${a.ok ? "good" : "bad"}">${a.ok ? "نجحت" : "فشلت"}</span>${a.failures.length ? " · " + a.failures.map(safe).join(" · ") : ""}</li>`).join("")}</ul></div>`;
   }).join("") : '<p class="rep-note muted">لا يوجد إصلاح مقترح. يبدأ من مرحلة المطوّر.</p>';
   return section("الإصلاح المقترح", entries.length, entries.length > 0, body);
+}
+
+function historyBlock(rec) {
+  const rows = [...rec.history].reverse().map(e => `<li><b>${safe(EVENT[e.kind] || e.kind)}</b> · ${safe(e.by)} · <bdi>${safe(e.at.slice(0, 16).replace("T", " "))}</bdi>${e.detail ? " · " + safe(e.detail) : ""}</li>`).join("");
+  return section("سجل الأحداث", rec.history.length, false, `<div class="sx-body"><ul class="sx-list muted">${rows || "<li>لا توجد أحداث بعد.</li>"}</ul></div>`);
 }
 
 function blockedDecision(rec) {
@@ -311,7 +316,7 @@ function draw() {
   const row = st.rec && st.list.find(r => r.release_id === st.rec.release_id);
   const g = row && group(row);
   const decide = row && st.tab === g && g === "awaiting" ? decisionBlock(st.rec) : row && st.tab === g && g === "open" ? blockedDecision(st.rec) : "";
-  const below = decide + (st.rec ? findings(st.rec) + fixes(st.rec) : "") + tools();
+  const below = decide + (st.rec ? findings(st.rec) + fixes(st.rec) : "") + tools() + (st.rec ? historyBlock(st.rec) : "");
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
   wire();
