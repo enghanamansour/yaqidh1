@@ -91,9 +91,8 @@ function findings(rec) {
     const s = stop.has(f.fingerprint), exc = rec.exceptions[f.fingerprint];
     const link = /^https:\/\//.test(f.link || "") ? `<a href="${safe(f.link)}" target="_blank" rel="noopener noreferrer">${safe(f.link)}</a>` : "";
     const canExc = f.original_severity === "medium"; // نفس قاعدة السياسة (allowed_for)، والسيرفر هو الحكم النهائي
-    const excForm = s && !exc && !canExc ? '<p class="muted">هذه الثغرة لا تقبل استثناء حسب السياسة.</p>' : s && !exc ? (st.form === "exc:" + f.fingerprint
-      ? `<div class="sx-card"><p>الموافقة على استثناء هذه الثغرة؟ يُسجَّل القرار باسمك.</p><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">تأكيد الموافقة على الاستثناء</button><button type="button" data-act="cancel">إلغاء</button></div></div>`
-      : `<div class="actions"><button type="button" data-act="excform" data-id="${safe(f.fingerprint)}">الموافقة على الاستثناء</button></div>`) : "";
+    const excForm = s && !exc && !canExc ? '<p class="muted">هذه الثغرة لا تقبل استثناء حسب السياسة.</p>' : s && !exc
+      ? `<div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">الموافقة على الاستثناء</button></div>` : "";
     return `<details class="sx-find${s && !exc && canExc ? " sx-find-med" : ""}"><summary><span><b>${safe(f.name)}</b>${s && !exc && f.original_severity === "medium" ? '<small class="sx-exc-tag">طلب استثناء</small>' : ""}<br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? '<span class="pill wait">استثناء</span> ' : ""}<span class="pill ${s ? (f.original_severity === "medium" ? "warn" : "bad") : "good"}">${f.original_severity === "medium" ? "medium" : f.severity === "high" ? "high" : "low"} · ${s ? "يوقف" : "يمر"}</span></span></summary>
       <div class="sx-body"><p>${safe(f.description)}</p><dl class="sx-kv">
         ${f.package ? `<dt>الحزمة</dt><dd>${safe(f.package)} ${safe(f.installed_version)}${f.fixed_version ? " ← " + safe(f.fixed_version) : ""}</dd>` : ""}
