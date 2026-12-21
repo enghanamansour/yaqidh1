@@ -92,13 +92,13 @@ function findings(rec) {
     const link = /^https:\/\//.test(f.link || "") ? `<a href="${safe(f.link)}" target="_blank" rel="noopener noreferrer">${safe(f.link)}</a>` : "";
     const canExc = f.original_severity === "medium"; // نفس قاعدة السياسة (allowed_for)، والسيرفر هو الحكم النهائي
     const excForm = s && !exc && !canExc ? '<p class="muted">هذه الثغرة لا تقبل استثناء حسب السياسة.</p>' : s && !exc ? (st.form === "exc:" + f.fingerprint
-      ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="exception-reason" placeholder="مبرر الموافقة على الاستثناء (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">تأكيد الموافقة على الاستثناء</button><button type="button" data-act="cancel">إلغاء</button></div><small class="muted">السياسة تقرر هل تقبل الثغرة استثناء. السيرفر يرفض لو ما تقبل.</small></div>`
+      ? `<div class="sx-card"><p>الموافقة على استثناء هذه الثغرة؟ يُسجَّل القرار باسمك.</p><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">تأكيد الموافقة على الاستثناء</button><button type="button" data-act="cancel">إلغاء</button></div></div>`
       : `<div class="actions"><button type="button" data-act="excform" data-id="${safe(f.fingerprint)}">الموافقة على الاستثناء</button></div>`) : "";
     return `<details class="sx-find${s && !exc && canExc ? " sx-find-med" : ""}"><summary><span><b>${safe(f.name)}</b>${s && !exc && f.original_severity === "medium" ? '<small class="sx-exc-tag">طلب استثناء</small>' : ""}<br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? '<span class="pill wait">استثناء</span> ' : ""}<span class="pill ${s ? (f.original_severity === "medium" ? "warn" : "bad") : "good"}">${f.original_severity === "medium" ? "medium" : f.severity === "high" ? "high" : "low"} · ${s ? "يوقف" : "يمر"}</span></span></summary>
       <div class="sx-body"><p>${safe(f.description)}</p><dl class="sx-kv">
         ${f.package ? `<dt>الحزمة</dt><dd>${safe(f.package)} ${safe(f.installed_version)}${f.fixed_version ? " ← " + safe(f.fixed_version) : ""}</dd>` : ""}
         ${f.cwe ? `<dt>CWE</dt><dd>${safe(f.cwe)}</dd>` : ""}<dt>مستوى الأداة</dt><dd>${safe(f.original_severity)}${f.tool_confidence ? " · ثقة " + safe(f.tool_confidence) : ""}</dd>
-        ${link ? `<dt>رابط</dt><dd>${link}</dd>` : ""}${exc ? `<dt>الاستثناء</dt><dd>${safe(exc.justification)} (وافق: ${safe(exc.approved_by)})</dd>` : ""}
+        ${link ? `<dt>رابط</dt><dd>${link}</dd>` : ""}${exc ? `<dt>الاستثناء</dt><dd>${exc.justification ? safe(exc.justification) + " " : ""}(وافق: ${safe(exc.approved_by)})</dd>` : ""}
         <dt>البصمة</dt><dd>${safe(f.fingerprint.slice(0, 16))}</dd></dl>
         <details><summary class="muted">تقرير الأداة الكامل</summary><pre class="sx-raw">${safe(JSON.stringify(f.raw_report, null, 2))}</pre></details>${excForm}</div></details>`;
   }).join("");
@@ -365,7 +365,7 @@ function wire() {
       cancel: () => { st.form = ""; draw(); },
       approve: () => act(() => api("/security/" + encodeURIComponent(st.id) + "/approve", {})),
       reject: () => act(async note => { if (!note) throw new Error("يجب كتابة سبب الرفض."); await api("/security/" + encodeURIComponent(st.id) + "/reject", { reason: note }); }),
-      exc: () => act(async note => { if (!note) throw new Error("يجب كتابة مبرر الاستثناء."); await api("/security/" + encodeURIComponent(st.id) + "/exceptions", { fingerprint: id, justification: note }); }),
+      exc: () => act(async () => { await api("/security/" + encodeURIComponent(st.id) + "/exceptions", { fingerprint: id, justification: "" }); }),
     })[a]?.();
   });
 }
