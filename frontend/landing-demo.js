@@ -12,7 +12,7 @@
   // Each step: who plays, what the agent says, what the mini page shows, and the buttons.
   // كل خطوة: الدور الحالي، كلام الوكيل، محتوى الصفحة المصغّرة، والأزرار.
   const STEPS = [
-    { role: 0, say: ["مرحبًا! أنا وكيل يقظ. دورك الآن مطوّر: عدّلت كود طلب الدمج وتريد رفعه. اضغط «ارفع طلب الدمج».", "Hi, I'm the Yaqidh agent. You are the developer: you changed some code and want to push it. Press “Push pull request”."],
+    { role: 0, say: ["مرحبًا! أنا مساعد يَقِـــظ. دورك الآن مطوّر: عدّلت كود طلب الدمج وتريد رفعه على الـ GitHub. اضغط «ارفع طلب الدمج».", "Hi, I'm the Yaqidh assistant. You are the developer: you changed some code and want to push it to GitHub. Press “Push pull request”."],
       page: (L) => `<h4>${L("طلب دمج #128 · التحقق من عنوان الكتاب", "Pull request #128 · Book title check")}</h4><p class="ld-meta"><bdi>a4c91e8</bdi> · <bdi>app/books.js</bdi></p>
         ${code(["function addBook(books, input) {", "  if (!input.length) return false;", "  books.push(input.trim());", "  return true;", "}"], 1)}`,
       go: [["push", "ارفع طلب الدمج", "Push pull request", 1]] },
