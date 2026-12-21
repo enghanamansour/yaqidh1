@@ -131,11 +131,11 @@ function decisionBlock(rec) {
 
 function tools() {
   const rec = st.rec;
-  const rows = TOOLS.map(([id, name, what]) => {
+  const rows = TOOLS.map(([id, name, what, icon]) => {
     const missing = rec && rec.tools_not_run.includes(id), has = rec && rec.reports?.[id];
     const status = !rec ? "" : missing ? '<span class="pill bad">لم تعمل</span>' : '<span class="pill good">تم</span>';
-    const btn = has ? `<button type="button" class="btn ghost" data-act="report" data-id="${id}">تنزيل التقرير</button>` : rec ? '<small class="muted">لا يوجد تقرير</small>' : "";
-    return `<div class="sx-rep"><div><b>${name}</b><small class="muted">${what}</small></div>${status}${btn}</div>`;
+    const btn = has ? `<button type="button" class="sx-dl" data-act="report" data-id="${id}" aria-label="تنزيل تقرير ${name}" title="تنزيل التقرير"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"/></svg></button>` : rec ? '<small class="muted">لا يوجد تقرير</small>' : "";
+    return `<div class="sx-rep"><span class="rep-ico">${icon}</span><div><b>${name}</b><small class="muted">${what}</small></div>${status}${btn}</div>`;
   }).join("");
   const warn = rec?.tools_not_run.length ? `<p class="sx-err">النتيجة غير كاملة: «٠ ثغرات» هنا لا تعني السلامة، لأن ${rec.tools_not_run.map(safe).join("، ")} لم تعمل.</p>` : "";
   return `<section class="qa-card dv-card"><h3 class="card-title">تقارير الأدوات</h3>${rows}${warn}</section>`;

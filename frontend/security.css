@@ -269,3 +269,6 @@
 .sx-find-med{background:color-mix(in srgb,#c08a2b 20%,var(--surface,#fff));border-color:color-mix(in srgb,#c08a2b 65%,transparent);box-shadow:inset 4px 0 0 #c08a2b}
 [dir=rtl] .sx-find-med{box-shadow:inset -4px 0 0 #c08a2b}
 .sx-decide button[disabled]{opacity:.5;cursor:not-allowed}
+.sx-dl{margin-inline-start:auto;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid color-mix(in srgb,var(--brand,#6d3fd8) 35%,transparent);background:transparent;color:var(--brand,#6d3fd8);cursor:pointer;flex:none}
+.sx-dl:hover,.sx-dl:focus-visible{background:color-mix(in srgb,var(--brand,#6d3fd8) 12%,transparent)}
+.sx-rep .rep-ico{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand,#6d3fd8) 12%,transparent);color:var(--brand,#6d3fd8);flex:none;font-size:16px}
