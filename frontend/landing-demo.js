@@ -36,20 +36,16 @@
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
   const ROLE_WORDS = /(دورك الآن |أنت الآن في دور |وأنت الآن في دور |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
 
-  const ROLE_MARKS = ["</>".replace("<", "&lt;").replace(">", "&gt;"), "✓", "◇"];
-
   window.guideDemo = function (L) {
     const root = document.getElementById("guide");
     if (!root) return;
     const state = window.guideDemo.state || (window.guideDemo.state = { step: 0 });
     const step = STEPS[state.step];
-    const role = step.role < 3 ? ROLES[step.role] : null;
     const say = state.returned ? RETURNED : step.say;
     const go = state.returned ? [["ارفع من جديد", "Push again", step.after]] : step.go;
     // The story is a chain: finished links turn green, only the current one is open.
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
-      ${role ? `<div class="ld-role-tag"><b aria-hidden="true">${ROLE_MARKS[step.role]}</b><span>${L("واجهة " + role[1], role[2] + " view")}</span></div>` : ""}
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul>` : ""}
       <img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=4" alt="${L("صورة توضيحية: " + step.title[0], "Illustration: " + step.title[1])}">
