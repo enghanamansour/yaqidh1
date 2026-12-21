@@ -22,7 +22,9 @@
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
     { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة: وافق، أو أرجع الطلب للمطوّر.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the QA reviewer: approve, or send it back to the developer."],
       go: [["موافقة الجودة", "Approve quality", 3], ["إرجاع للمطوّر", "Send back to the developer", 1, "ghost"]] },
-    { role: 0, after: 4, title: ["فحص الأمن", "Security check"], say: ["يَقِـــظ الآن مختبر الأمن وبدأ الفحص الأمني: ولقى ثغرات خطيرة وثغرة متوسطة. وجهّز إصلاحًا وجرّبه في نسخة معزولة.\nوأنت الآن في دور المطوّر.", "Yaqidh is now your security tester and the security check started: it found high findings and a medium one, prepared a fix and tried it on an isolated copy.\nYou are now in the developer role."],
+    { role: 0, after: 4, title: ["فحص الأمن", "Security check"], say: ["يَقِـــظ الآن مختبر الأمن (Security Tester).", "Yaqidh is now your Security Tester."],
+      checks: [["ok", "بدأ الفحص الأمني وشغّل أداتَي Semgrep وTrivy", "Started the security check and ran Semgrep and Trivy"], ["bad", "رصد ثغرات خطيرة وثغرة متوسطة", "Found high findings and a medium one"], ["ok", "جهّز إصلاحًا وجرّبه في نسخة معزولة", "Prepared a fix and tried it on an isolated copy"]],
+      then: ["وأنت الآن في دور المطوّر.", "And you are now in the developer role."],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 4]] },
     { role: 0, title: ["طلب الاستثناء", "Exception request"], say: ["أعدتُ الفحص: أُغلقت الثغرات الخطيرة، وبقيت ثغرة واحدة متوسطة. دورك الآن مطوّر: اطلب لها استثناءً من فريق الأمن.", "I re-scanned: the high findings are closed and one medium finding remains. You are the developer: ask the security team for an exception."],
       go: [["طلب استثناء", "Request exception", 5]] },
@@ -38,7 +40,7 @@
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
   const ROLE_WORDS = /(دورك الآن |أنت الآن في دور |وأنت الآن في دور |you are now in the |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
 
-  const NAMES = /يَقِـــظ|Yaqidh|QA Tester|QA tester/g;
+  const NAMES = /يَقِـــظ|Yaqidh|QA Tester|QA tester|Security Tester/g;
 
   window.guideDemo = function (L) {
     const root = document.getElementById("guide");
