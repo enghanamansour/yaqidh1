@@ -1055,3 +1055,9 @@ html[lang=en] .with-avatar::before { content:"S"; }
 /* Phones: no preview card under the task list. */
 @media(max-width:700px) { #developer #actions .brief { display:none; } }
 #developer #demo[hidden] { display:none; }
+/* Phones, demo data showing: "Server reports" sits at the very bottom of the page. */
+@media(max-width:700px) {
+  #developer:not([hidden]):has(#demo[hidden]) { display:flex; flex-direction:column; }
+  #developer:has(#demo[hidden]) > .data-source { order:9; justify-content:center; margin:18px 0; }
+}
+@media(max-width:700px) { #developer:has(#demo[hidden]) > .data-source #switch-source { margin-inline:auto; } }
