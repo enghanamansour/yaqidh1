@@ -256,3 +256,9 @@
 .qa-page .qa-app{align-items:stretch}
 .qa-page .qa-main .qa-solo.qa-verdict{height:100%;align-content:center}
 .qa-rail .sx-pick{margin-top:12px;min-width:0}
+.sx-excs{display:grid;gap:4px}
+.sx-exc{display:grid;gap:8px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+.sx-exc:first-of-type{border-top:0}
+.sx-exc-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sx-exc-top>span:first-child{display:grid;gap:2px;min-width:0}
+.sx-exc-top small{overflow-wrap:anywhere}

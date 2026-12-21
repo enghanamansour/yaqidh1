@@ -84,6 +84,22 @@ function verdict() {
 }
 
 // قرارك: بعد الثغرات والإصلاح، ومعه تأكيد قبل الموافقة.
+function exceptionsBlock(rec) {
+  const stop = new Set(rec.decision?.blocking || []);
+  const items = rec.findings.filter(f => stop.has(f.fingerprint) || rec.exceptions[f.fingerprint]);
+  if (!items.length) return "";
+  const rows = items.map(f => {
+    const exc = rec.exceptions[f.fingerprint], where = `${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}`;
+    const form = exc ? `<small class="muted">${safe(exc.justification)} (وافق: ${safe(exc.approved_by)})</small>`
+      : st.form === "exc:" + f.fingerprint
+        ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="exception-reason" placeholder="مبرر الاستثناء (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">تأكيد الاستثناء</button><button type="button" data-act="cancel">إلغاء</button></div><small class="muted">السياسة تقرر هل تقبل الثغرة استثناء. السيرفر يرفض لو ما تقبل.</small></div>`
+        : `<div class="actions"><button type="button" data-act="excform" data-id="${safe(f.fingerprint)}">طلب استثناء…</button></div>`;
+    return `<div class="sx-exc"><div class="sx-exc-top"><span><b>${safe(f.name)}</b><small class="muted">${where}</small></span>${exc ? '<span class="pill wait">استثناء ممنوح</span>' : '<span class="pill bad">يوقف</span>'}</div>${form}</div>`;
+  }).join("");
+  const err = st.form.startsWith("exc:") && st.error ? `<p class="sx-err" role="alert">${safe(st.error)}</p>` : "";
+  return `<section class="qa-card dv-card sx-excs"><h3 class="card-title">الثغرات الموقِفة والاستثناءات</h3>${rows}${err}</section>`;
+}
+
 function decisionBlock(rec) {
   const total = rec.findings.length, blocking = rec.decision?.blocking?.length || 0;
   const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
@@ -268,7 +284,8 @@ function draw() {
   }
   const row = st.rec && st.list.find(r => r.release_id === st.rec.release_id);
   const decide = row && st.tab === "awaiting" && group(row) === "awaiting" ? decisionBlock(st.rec) : "";
-  const below = decide + tools();
+  const exc = st.rec && !(st.rec.approved_commit === st.rec.commit || st.rec.rejected_commit === st.rec.commit) ? exceptionsBlock(st.rec) : "";
+  const below = decide + exc + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
   wire();
