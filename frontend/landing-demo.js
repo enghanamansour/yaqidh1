@@ -35,7 +35,7 @@
         <aside class="ld-guide" aria-label="${L("مرشد يقظ", "Yaqidh guide")}">
           <div class="ld-bubble" role="status"><div class="ld-head"><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b><span>${L("الخطوة", "Step")} ${state.step + 1} ${L("من", "of")} ${STEPS.length}</span></div>
             <p>${esc(L(step.say[0], step.say[1]))}</p>
-            <div class="ld-actions">${step.go.map(([act, ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}">${L(ar, en)}</button>`).join("")}${state.step ? `<button type="button" class="ghost" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}</div></div>
+            <div class="ld-actions">${step.go.map(([act, ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}">${L(ar, en)}</button>`).join("")}${state.step ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}</div></div>
           <span class="ld-agent" aria-hidden="true"><span class="ld-art"></span></span>
         </aside></div>`;
     root.querySelectorAll("button[data-to]").forEach(button => button.onclick = () => {

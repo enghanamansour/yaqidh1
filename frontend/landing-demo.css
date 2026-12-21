@@ -40,3 +40,6 @@ html[data-theme=dark] .ld-actions button.main { background:#5a37d6; color:#fff; 
 @media (prefers-reduced-motion:reduce) { .ld-agent,.ld-bubble { animation:none; } }
 /* The landing page decorations made it pan sideways on phones. */
 html:has(body.landing), body.landing { overflow-x:clip; }
+/* "Start over" is a plain underlined link, not a button. */
+#guide .ld-actions button.restart { flex:1 1 100%; background:none; border:0; box-shadow:none; color:inherit; padding:2px; font-weight:500; text-decoration:underline; text-underline-offset:4px; }
+html[data-theme=dark] #guide .ld-actions button.restart { background:none; color:#1e1633; }
