@@ -15,7 +15,7 @@
     { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], say: ["أنت الآن في دور المطوّر. اضغط على «ارفع على GitHub»، وسيبدأ يَقِـــظ بفحص التغييرات تلقائيًا.", "You are now in the developer role. Press “Push to GitHub” and Yaqidh will start checking the changes automatically."],
       go: [["ارفع على GitHub", "Push to GitHub", 1]] },
     { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["يَقِـــظ الآن مختبر جودة (QA Tester).", "Yaqidh is now your QA tester."],
-      extra: "demo-step2b.png?v=2",
+      extra: "demo-step2b.png?v=3",
       then: ["وأنت الآن في دور المطوّر.", "And you are now in the developer role."],
       // Shown one after another instead of a screenshot, so the testing is seen happening. / تظهر وحدة بعد وحدة بدل الصورة.
       checks: [["ok", "فتح التطبيق في المتصفح", "Opened the app in a browser"], ["ok", "جرّب الخصائص المطلوبة", "Tried the required features"], ["bad", "وجد مشكلة وحدّد مكانها", "Found a problem and located it"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
@@ -55,7 +55,7 @@
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
       <img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=4" alt="${L("صورة توضيحية: " + step.title[0], "Illustration: " + step.title[1])}">
-      ${step.extra && !state.returned ? `<img class="ld-shot" src="assets/${step.extra}" alt="${L("صورة توضيحية: المطوّر يقبل الإصلاح المقترح", "Illustration: the developer accepts the suggested fix")}">` : ""}
+      ${step.extra && !state.returned ? `<div class="ld-phone"><img src="assets/${step.extra}" alt="${L("صورة توضيحية: المطوّر يقبل الإصلاح المقترح على الجوال", "Illustration: the developer accepts the suggested fix on a phone")}"></div>` : ""}
       <div class="ld-actions">${go.map(([ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}"${kind ? " data-back" : ""}>${L(ar, en)}</button>`).join("")}</div></div>`;
     root.innerHTML = `<ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
