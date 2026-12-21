@@ -14,7 +14,7 @@
   const STEPS = [
     { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], say: ["أنت الآن في دور المطوّر. اضغط على «ارفع على GitHub»، وسيبدأ يَقِـــظ بفحص التغييرات تلقائيًا.", "You are now in the developer role. Press “Push to GitHub” and Yaqidh will start checking the changes automatically."],
       go: [["ارفع على GitHub", "Push to GitHub", 1]] },
-    { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["فحص الجودة فشل، واقترحتُ إصلاحًا وجرّبته في نسخة معزولة ونجح. القرار لك: اعتمده وارفعه.", "The quality check failed. I proposed a fix, tried it on an isolated copy, and it passed. Your call: approve and push it."],
+    { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["أنت الآن في دور المطوّر. يَقِـــظ فحص طلبك وفحص الجودة فشل: العنوان المكوّن من مسافات فقط يُقبل ويُحفظ فارغًا (app/books.js، السطر 18). اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح. اضغط «اعتمد الإصلاح وارفعه».", "You are now in the developer role. Yaqidh checked your request and the quality check failed: a title made only of spaces is accepted and saved empty (app/books.js, line 18). It suggested a fix and tried it on an isolated copy, and it passed. Press “Approve the fix and push”."],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
     { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["أعدتُ الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات. دورك الآن مراجع الجودة: وافق، أو أرجع الطلب للمطوّر.", "I re-ran the check on the new revision and every test passed. You are the QA reviewer: approve, or send it back to the developer."],
       go: [["موافقة الجودة", "Approve quality", 3], ["إرجاع للمطوّر", "Send back to the developer", 1, "ghost"]] },
