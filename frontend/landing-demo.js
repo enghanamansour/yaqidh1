@@ -54,17 +54,20 @@
     const state = window.guideDemo.state || (window.guideDemo.state = { step: 0 });
     const step = STEPS[state.step];
     root.innerHTML = `<p class="ld-note">${L("سيناريو تجريبي: البيانات وهمية ولا يتصل بأي مستودع.", "Demo scenario: the data is fake and nothing connects to a repository.")}</p>
-      <ol class="ld-steps" aria-label="${L("مراحل القصة", "Story steps")}">${STEPS.map((_, i) => `<li class="${i < state.step ? "done" : i === state.step ? "now" : ""}"></li>`).join("")}</ol>
-      <div class="ld-roles">${ROLES.map(([, ar, en], i) => `<span class="${i === step.role ? "on" : ""}">${L(ar, en)}</span>`).join("")}</div>
-      <div class="ld-agent"><span class="ld-face"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${agentIcon}"/></svg></span>
-        <p class="ld-bubble" role="status">${esc(L(step.say[0], step.say[1]))}</p></div>
-      <div class="ld-window"><div class="ld-bar"><i></i><i></i><i></i><span>${L(ROLES[step.role][1], ROLES[step.role][2])}</span></div>
-        <div class="ld-page">${step.page(L)}</div>
-        <div class="ld-actions">${step.go.map(([act, ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}">${L(ar, en)}</button>`).join("")}</div></div>`;
+      <div class="ld-roles">${ROLES.map(([, ar, en], i) => `<span class="${i === step.role ? "on" : i < step.role ? "past" : ""}">${L(ar, en)}</span>`).join("")}</div>
+      <div class="ld-stage">
+        <div class="ld-window"><div class="ld-bar"><i></i><i></i><i></i><span>${L(ROLES[step.role][1], ROLES[step.role][2])}</span></div>
+          <div class="ld-page">${step.page(L)}</div></div>
+        <aside class="ld-guide" aria-label="${L("مرشد يقظ", "Yaqidh guide")}">
+          <div class="ld-bubble" role="status"><div class="ld-head"><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b><span>${L("الخطوة", "Step")} ${state.step + 1} ${L("من", "of")} ${STEPS.length}</span></div>
+            <p>${esc(L(step.say[0], step.say[1]))}</p>
+            <div class="ld-actions">${step.go.map(([act, ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}">${L(ar, en)}</button>`).join("")}${state.step ? `<button type="button" class="ghost" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}</div></div>
+          <span class="ld-agent" aria-hidden="true"><span class="ld-art"></span></span>
+        </aside></div>`;
     root.querySelectorAll("button[data-to]").forEach(button => button.onclick = () => {
       state.step = Number(button.dataset.to);
       window.guideDemo(L);
-      const bubble = root.querySelector(".ld-agent");
+      const bubble = root.querySelector(".ld-guide");
       if (bubble && bubble.getBoundingClientRect().top < 0) bubble.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     });
   };
