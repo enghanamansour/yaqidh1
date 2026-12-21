@@ -6,7 +6,7 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const get = async path => { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
-  let rows = [], fixes = [], rejected = [], titles = {}, note = "";
+  let rows = [], fixes = [], rejected = [], releases = [], open = [], titles = {}, note = "";
   // "PR-128" reads as "#128 · title", the same way the developer's own list names it.
   const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + titles[id] : "");
 
@@ -14,13 +14,15 @@
     try {
       const session = await get("/api/session");
       if (session.role !== "developer" || session.preview) { draw(); return; }
-      const releases = (await get("/security")).filter(r => !r.approved);
-      const all = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
-      titles = Object.fromEntries(all.map(rec => [rec.release_id, rec.title]));
+      releases = await get("/security");
+      const every = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
+      titles = Object.fromEntries(every.map(rec => [rec.release_id, rec.title]));
+      const all = every.filter((rec, i) => !releases[i].approved);
       // A rejected revision shows its reason only; nothing is left to decide on it.
       const isRejected = rec => !!rec.rejected_commit && rec.rejected_commit === rec.commit;
       rejected = all.filter(isRejected);
       const records = all.filter(rec => !isRejected(rec));
+      open = records;
       rows = records.flatMap(rec => rec.findings.filter(f => f.original_severity === "medium").map(f => ({
         release: rec.release_id, f, ask: (rec.exception_requests || {})[f.fingerprint], granted: !!rec.exceptions[f.fingerprint] })));
       // Only a fix that passed the isolated test, on the revision still under review.
@@ -28,7 +30,7 @@
         release: rec.release_id, id, fx, decision: rec.fix_decisions[id],
         names: rec.findings.filter(f => fx.fingerprints.includes(f.fingerprint)).map(f => f.name) })));
       draw();
-    } catch { rows = []; fixes = []; rejected = []; draw(); }
+    } catch { rows = []; fixes = []; rejected = []; releases = []; open = []; draw(); }
   }
 
   function state(row) {
@@ -63,15 +65,45 @@
   const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن", "Rejected by security")}</h3>
     <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(label(rec.release_id))}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;
 
+  const nothing = (ar, en) => `<p class="meta">${L(ar, en)}</p>`;
+  const item = (title, detail, tone, tag) => `<li><span><strong><bdi>${esc(title)}</bdi></strong><span class="meta">${detail}</span></span>${tag ? `<span class="sec-state ${tone}">${tag}</span>` : ""}</li>`;
+
+  // Where each request stands with the security team. / وضع كل طلب عند فريق الأمن.
+  function requestList() {
+    if (!releases.length) return nothing("ما فيه طلبات في فحص الأمن.", "No requests in the security check.");
+    return `<ul>${releases.map(r => {
+      const [tone, text] = r.rejected ? ["bad", L("رفضها فريق الأمن", "Rejected by security")]
+        : r.approved ? ["good", L("اعتمدها فريق الأمن", "Approved by security")]
+        : r.tools_not_run.length ? ["wait", L("الفحص لم يكتمل", "Scan incomplete")]
+        : r.decision === "fail" ? ["bad", L("موقوف بسبب ثغرات", "Stopped by vulnerabilities")]
+        : ["wait", L("بانتظار قرار الأمن", "Waiting for security")];
+      return item(label(r.release_id), "", tone, text);
+    }).join("")}</ul>`;
+  }
+
+  function findingList() {
+    const severity = { high: ["bad", L("عالية", "High")], medium: ["wait", L("متوسطة", "Medium")], low: ["good", L("منخفضة", "Low")] };
+    const list = open.flatMap(rec => rec.findings.map(f => ({ rec, f })));
+    if (!list.length) return nothing("ما فيه ثغرات مفتوحة.", "No open vulnerabilities.");
+    return `<ul>${list.map(({ rec, f }) => {
+      const [tone, text] = severity[f.original_severity] || ["wait", esc(f.original_severity)];
+      return item(f.name, `<bdi>${esc(label(rec.release_id))}</bdi><br><bdi>${esc(f.file)}${f.line ? ":" + esc(f.line) : ""}</bdi>`, tone,
+        rec.exceptions[f.fingerprint] ? L("مستثناة", "Excepted") : text);
+    }).join("")}</ul>`;
+  }
+
   function draw() {
-    // How many requests have something here for the developer; shown on the security entry.
+    const view = document.getElementById("dashboard")?.dataset.view || "overview";
+    // How many requests have something here for the developer.
     const count = new Set([...rows, ...fixes].map(r => r.release).concat(rejected.map(r => r.release_id))).size;
-    host.dataset.count = count;
-    const badge = document.querySelector('#tracks [data-track="security"] b');
-    if (badge) badge.textContent = count;
     host.hidden = false;
     const empty = count ? "" : `<p class="meta">${L("ما فيه شيء أمني ينتظرك الآن.", "Nothing on security is waiting for you.")}</p>`;
-    host.innerHTML = empty + rejectedBlock() + fixBlock() + exceptionBlock() + `<p class="meta" role="status">${esc(note)}</p>`;
+    const body = view === "sec-requests" ? requestList()
+      : view === "sec-findings" ? findingList()
+      : view === "sec-fixes" ? fixBlock() || nothing("ما فيه إصلاح مقترح ينتظرك.", "No proposed fix is waiting for you.")
+      : view === "sec-exceptions" ? exceptionBlock() || nothing("ما فيه ثغرات تقدر تطلب لها استثناء.", "Nothing to request an exception for.")
+      : empty + rejectedBlock() + fixBlock() + exceptionBlock();
+    host.innerHTML = body + `<p class="meta" role="status">${esc(note)}</p>`;
   }
 
   host.addEventListener("click", async event => {
@@ -86,5 +118,8 @@
     await load();
   });
   new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  const desk = document.getElementById("dashboard");
+  if (desk) new MutationObserver(changes => { if (changes.some(c => c.oldValue !== desk.dataset.view)) draw(); })
+    .observe(desk, { attributes: true, attributeFilter: ["data-view"], attributeOldValue: true });
   load();
 })();

@@ -193,6 +193,16 @@ function navigation() {
     activity:["M3 12a9 9 0 1 1 3 7M3 6v6h6M12 7v6l4 2",t("timeline")]
   };
 }
+// Security entries of the side menu; developer-security.js fills them. / أقسام الأمن في القائمة الجانبية.
+function securityNavigation() {
+  const n=navigation();
+  return {
+    "sec-requests":[n.requests[0],t("pulls")],
+    "sec-findings":[n.issues[0],D("الثغرات","Vulnerabilities")],
+    "sec-fixes":[n.fixes[0],D("الإصلاحات المقترحة","Proposed fixes")],
+    "sec-exceptions":["M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z M9 12l2 2 4-4",D("الاستثناءات","Exceptions")]
+  };
+}
 function openDesk(view,filter=null,key=null,revision=null) {
   desk.view=view;
   desk.filter=filter;
@@ -297,20 +307,20 @@ function routePanel(row,versions) {
 
 function showDesk() {
   const rows=currentRows(),view=desk.view,nav=navigation();
-  const overview=view==="overview",review=["requests","issues","fixes"].includes(view);
+  const overview=view==="overview",review=["requests","issues","fixes"].includes(view),sec=securityNavigation();
+  const item=([id,[path,name]])=>`<button title="${name}" data-view="${id}" aria-pressed="${id===view}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${name}</span></button>`;
+  const [first,...quality]=Object.entries(nav);
   $("nav-inbox").parentElement.hidden=true;
   $("desk-nav").innerHTML=`<button id="fold" aria-label="${D("طي القائمة","Toggle sidebar")}" aria-expanded="${!desk.compact}"><b class="fold-icon" aria-hidden="true">☰</b> <span>${D("مساحة المطوّر","Developer")}</span></button>`+
-    Object.entries(nav).map(([id,[path,name]])=>`<button title="${name}" data-view="${id}" aria-pressed="${id===view}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${name}</span></button>`).join("");
+    item(first)+`<div class="nav-group">${D("الجودة","Quality")}</div>`+quality.map(item).join("")+`<div class="nav-group">${D("الأمن","Security")}</div>`+Object.entries(sec).map(item).join("");
   $("dashboard").classList.toggle("compact",desk.compact);
   $("desk-name").classList.toggle("with-avatar",overview && !!state.data.demo);
   $("desk-name").hidden=false;
-  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا سما","Welcome, Sama"):t("title")):nav[view][1];
+  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا سما","Welcome, Sama"):t("title")):(nav[view]||sec[view])[1];
   $("workspace").hidden=!review;
-  $("analytics").hidden=$("actions").hidden=$("tracks").hidden=!overview;
-  $("metrics").hidden=true;
+  $("analytics").hidden=$("metrics").hidden=$("actions").hidden=!overview;
   $("dashboard").dataset.view=view;
-  $("dashboard").dataset.track=desk.track||"quality";
-  $("other").hidden=overview||review;
+  $("other").hidden=overview||review||view in sec;
   $("scope").hidden=!desk.filter;
   $("scope").textContent=D("عرض كل الطلبات ×","Show all requests ×");
   if(overview) {
@@ -324,10 +334,6 @@ function showDesk() {
     $("metrics").innerHTML=cards.map(([name,icon,tone],i)=>`<button class="metric" data-group="${i}" data-tone="${tone}"><i>${icon}</i><strong>${i===3?(completed.length?number(Math.round(100*passed.length/completed.length))+"%":"—"):number(desk.groups[i].length)}</strong><span>${name}</span></button>`).join("");
     desk.tasks=tasks;
     $("actions").innerHTML=actionBoard(tasks);
-    // Two plain entries: everything about quality, or everything about security. / مدخلين: الجودة أو الأمن.
-    $("tracks").innerHTML=[["quality",D("الجودة","Quality"),number(tasks.length)],["security",D("الأمن","Security"),number(Number($("sec-exceptions").dataset.count||0))]]
-      .map(([id,name,n])=>`<button type="button" data-track="${id}" aria-pressed="${(desk.track||"quality")===id}">${name} <b>${n}</b></button>`).join("");
-    $("tracks").onclick=e=>{const b=e.target.closest("button[data-track]");if(b){desk.track=b.dataset.track;showDesk();}};
   } else if(view==="reports") $("other").innerHTML=rows.map(r=>requestLink(r)).join("")||t("empty");
   else if(view==="activity") $("other").innerHTML=state.data.rows.filter(r=>!state.repo||r.submission.repository===state.repo).flatMap(r=>(r.events||[]).map(e=>({e,r}))).sort((a,b)=>Date.parse(b.e.at)-Date.parse(a.e.at)).map(({r,e})=>requestLink(r,t(e.kind)+(e.at?" · "+formatDate(e.at,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""),true)).join("")||t("noData");
   else if(view==="settings") $("other").innerHTML=`<h2>${D("تفضيلات العرض","Display preferences")}</h2><button class="control" data-pref="language">${t("language")}</button> <button class="control" data-pref="theme">${t("theme")}</button>`;
