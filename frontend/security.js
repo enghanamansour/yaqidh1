@@ -113,12 +113,15 @@ function fixes(rec) {
     const dec = rec.fix_decisions[id], stale = fx.commit !== rec.commit;
     const pill = stale ? ["bad", "قديم: الكود تغيّر"] : fx.proven ? ["good", "ثبت في Docker"] : ["bad", "ما ثبت"];
     const who = dec ? (dec === "approved" ? "وافق المطوّر" : "رفض المطوّر") : fx.proven && !stale ? "بانتظار قرار المطوّر" : "";
-    return `<div class="sx-body"><div class="actions"><span class="pill ${pill[0]}">${pill[1]}</span><small class="muted">${fx.attempts.length} محاولة · ${safe(who)}</small></div>
-      ${fx.explanation ? `<p>${safe(fx.explanation)}</p>` : ""}${fx.note ? `<small class="muted">${safe(fx.note)}</small>` : ""}
+    const f = rec.findings.find(x => (fx.fingerprints || []).includes(x.fingerprint));
+    const where = f ? `${safe(f.name)} · ${safe(f.file)}` : "";
+    return `<article class="sx-fix"><div class="sx-fix-top"><b>${safe(fx.explanation || (f ? f.name : "إصلاح مقترح"))}</b><span class="pill ${pill[0]}">${pill[1]}</span></div>
+      ${where ? `<small class="muted">${where}</small>` : ""}${fx.note ? `<small class="muted">${safe(fx.note)}</small>` : ""}
       ${fx.proven && fx.diff ? `<pre class="sx-diff">${diffHtml(fx.diff)}</pre>` : ""}
-      <ul class="sx-list">${fx.attempts.map(a => `<li>المحاولة ${a.number}: <span class="pill ${a.ok ? "good" : "bad"}">${a.ok ? "نجحت" : "فشلت"}</span>${a.failures.length ? " · " + a.failures.map(safe).join(" · ") : ""}</li>`).join("")}</ul></div>`;
+      <details class="sx-tries"><summary>المحاولات (${fx.attempts.length})${who ? " · " + safe(who) : ""}</summary>
+      <ul class="sx-list">${fx.attempts.map(a => `<li>المحاولة ${a.number}: <span class="pill ${a.ok ? "good" : "bad"}">${a.ok ? "نجحت" : "فشلت"}</span>${a.failures.length ? " · " + a.failures.map(safe).join(" · ") : ""}</li>`).join("")}</ul></details></article>`;
   }).join("") : '<p class="rep-note muted">لا يوجد إصلاح مقترح. يبدأ من مرحلة المطوّر.</p>';
-  return section("الإصلاح المقترح", entries.length, entries.length > 0, body);
+  return section("الإصلاح المقترح", entries.length, entries.length > 0, `<div class="sx-body">${body}</div>`);
 }
 
 function historyBlock(rec) {

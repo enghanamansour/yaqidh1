@@ -272,3 +272,9 @@
 .sx-dl{margin-inline-start:auto;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid color-mix(in srgb,var(--brand,#6d3fd8) 35%,transparent);background:transparent;color:var(--brand,#6d3fd8);cursor:pointer;flex:none}
 .sx-dl:hover,.sx-dl:focus-visible{background:color-mix(in srgb,var(--brand,#6d3fd8) 12%,transparent)}
 .sx-rep .rep-ico{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--brand,#6d3fd8) 12%,transparent);color:var(--brand,#6d3fd8);flex:none;font-size:16px}
+.sx-fix{display:grid;gap:8px;padding:14px 0;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
+.sx-fix:first-child{border-top:0;padding-top:0}
+.sx-fix-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sx-fix-top b{font-size:15px;line-height:1.5}
+.sx-fix .sx-diff{margin:0}
+.sx-tries summary{cursor:pointer;color:var(--brand,#6d3fd8);font-size:13px}
