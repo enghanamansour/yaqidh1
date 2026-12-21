@@ -6,6 +6,8 @@
 .ld-roles span.past { color:var(--ok); border-color:color-mix(in srgb,var(--ok) 50%,var(--line)); }
 .ld-roles span.on { color:#fff; border-color:transparent; background:linear-gradient(125deg,#8144ff,#5620ce); font-weight:600; }
 .ld-stage { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:22px; align-items:center; }
+.ld-shot { margin:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:0 14px 40px #1e0a5a24; }
+.ld-shot img { display:block; width:100%; height:auto; }
 .ld-guide { display:flex; flex-direction:column; align-items:flex-end; gap:12px; }
 .ld-bubble { position:relative; width:100%; display:grid; gap:10px; padding:16px 18px; border-radius:18px; background:#5a37d6; color:#fff; border:1px solid #5a37d6; box-shadow:0 18px 50px #1e0a5a59; animation:ld-pop .45s ease-out; }
 .ld-bubble::after { content:""; position:absolute; bottom:-9px; inset-inline-end:44px; width:16px; height:16px; background:#5a37d6; transform:rotate(45deg); }
@@ -19,21 +21,6 @@
 @keyframes ld-pop { 0% { transform:scale(.96); opacity:.4; } 100% { transform:scale(1); opacity:1; } }
 html[data-theme=dark] .ld-bubble { background:#f3eeff; color:#1e1633; border-color:#f3eeff; }
 html[data-theme=dark] .ld-bubble::after { background:#f3eeff; }
-.ld-window { border:1px solid var(--line); border-radius:16px; background:var(--panel); overflow:hidden; }
-.ld-bar { display:flex; align-items:center; gap:6px; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--inset); }
-.ld-bar i { width:9px; height:9px; border-radius:50%; background:var(--line); }
-.ld-bar span { margin-inline-start:auto; color:var(--muted); font-size:.85rem; }
-.ld-page { padding:18px; display:grid; gap:10px; min-height:190px; }
-.ld-page h4 { margin:0; font-size:1.05rem; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.ld-page p { margin:0; line-height:1.8; }
-.ld-meta { color:var(--muted); font-size:.88rem; }
-.ld-ok { color:var(--ok); }
-.ld-list { margin:0; padding:0; list-style:none; display:grid; gap:8px; line-height:1.7; }
-.ld-pill { padding:2px 10px; border-radius:999px; font-size:.78rem; font-weight:600; border:1px solid currentColor; }
-.ld-pill.ok { color:var(--ok); } .ld-pill.bad { color:var(--bad); } .ld-pill.warn { color:var(--warn); }
-.ld-code { margin:0; padding:12px; background:var(--inset); border-radius:10px; overflow:auto; text-align:left; font:.84rem/1.9 monospace; display:block; }
-.ld-code span { display:block; white-space:pre; }
-.ld-code .del { color:var(--bad); } .ld-code .ins { color:var(--ok); } .ld-code .mark { background:#ff855520; color:var(--warn); }
 .ld-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .ld-actions button { border-radius:12px; padding:9px 18px; font:inherit; font-weight:600; cursor:pointer; background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.55); }
 .ld-actions button.main { background:#fff; color:#4a2bc0; border-color:#fff; font-weight:700; }
@@ -48,7 +35,7 @@ html[data-theme=dark] .ld-actions button.main { background:#5a37d6; color:#fff; 
   .ld-roles { flex-wrap:nowrap; gap:6px; }
   .ld-roles span { flex:1 1 0; min-width:0; padding:7px 2px; font-size:.78rem; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ld-actions button { flex:1 1 100%; }
-  .ld-page { padding:14px; min-height:0; }
-  .ld-code { font-size:.76rem; }
-}
+    }
 @media (prefers-reduced-motion:reduce) { .ld-agent,.ld-bubble { animation:none; } }
+/* The landing page decorations made it pan sideways on phones. */
+html:has(body.landing), body.landing { overflow-x:clip; }
