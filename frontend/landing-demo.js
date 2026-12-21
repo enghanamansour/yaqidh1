@@ -15,7 +15,7 @@
     { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], say: ["أنت الآن في دور المطوّر. اضغط على «ارفع على GitHub»، وسيبدأ يَقِـــظ بفحص التغييرات تلقائيًا.", "You are now in the developer role. Press “Push to GitHub” and Yaqidh will start checking the changes automatically."],
       go: [["ارفع على GitHub", "Push to GitHub", 1]] },
     { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["يَقِـــظ الآن مختبر جودة (QA Tester).", "Yaqidh is now your QA tester."],
-      extra: "demo-step2b.png?v=5",
+      extra: "demo-step2b.png?v=6",
       then: ["وأنت الآن في دور المطوّر.", "And you are now in the developer role."],
       // Shown one after another instead of a screenshot, so the testing is seen happening. / تظهر وحدة بعد وحدة بدل الصورة.
       checks: [["ok", "فتح التطبيق في المتصفح", "Opened the app in a browser"], ["ok", "جرّب الخصائص المطلوبة", "Tried the required features"], ["bad", "وجد مشكلة وحدّد مكانها", "Found a problem and located it"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
