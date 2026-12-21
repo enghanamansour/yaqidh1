@@ -36,7 +36,7 @@
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
       <p>${esc(L(step.say[0], step.say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>
-      <img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=2" alt="${L("صورة من صفحة: " + step.title[0], "Screenshot: " + step.title[1])}">
+      <img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=3" alt="${L("صورة توضيحية: " + step.title[0], "Illustration: " + step.title[1])}">
       <div class="ld-actions">${step.go.map(([act, ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}">${L(ar, en)}</button>`).join("")}</div></div>`;
     root.innerHTML = `<ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
