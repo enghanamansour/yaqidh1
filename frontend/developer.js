@@ -998,7 +998,7 @@ function homeContent(L) {
     <section id="workflow"><small>02  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div><p>${L("إذا رفض فريق الجودة أو الأمن النسخة، تعود للمطوّر مع الملاحظات.","If either team rejects the revision, it returns to the developer with feedback.")}</p></section>
     <section id="try"><small>03  /  DEMO</small><h2>${L("جرّب يقظ بنفسك","Try Yaqidh yourself")}</h2>
-    <p>${L("اتبع الوكيل في قصة طلب دمج واحد: تلعب دور المطوّر ثم الجودة ثم الأمن حتى الإصدار.","Follow the agent through one pull request: play the developer, QA and security until release.")}</p>
+    <p>${L("العب دور المطوّر ثم الجودة ثم الأمن حتى الإصدار مع يقِـــظ.","Play the developer, then QA, then security until release, with Yaqidh.")}</p>
     <div id="guide"></div></section>
     <section id="people"><small>04  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
     <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
