@@ -90,9 +90,10 @@ function findings(rec) {
   const body = items.map(f => {
     const s = stop.has(f.fingerprint), exc = rec.exceptions[f.fingerprint];
     const link = /^https:\/\//.test(f.link || "") ? `<a href="${safe(f.link)}" target="_blank" rel="noopener noreferrer">${safe(f.link)}</a>` : "";
-    const excForm = s && !exc ? (st.form === "exc:" + f.fingerprint
+    const canExc = f.original_severity === "medium"; // نفس قاعدة السياسة (allowed_for)، والسيرفر هو الحكم النهائي
+    const excForm = s && !exc && !canExc ? '<p class="muted">هذه الثغرة لا تقبل استثناء حسب السياسة.</p>' : s && !exc ? (st.form === "exc:" + f.fingerprint
       ? `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="exception-reason" placeholder="مبرر الاستثناء (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">تأكيد الاستثناء</button><button type="button" data-act="cancel">إلغاء</button></div><small class="muted">السياسة تقرر هل تقبل الثغرة استثناء. السيرفر يرفض لو ما تقبل.</small></div>`
-      : `<div class="actions"><button type="button" data-act="excform" data-id="${safe(f.fingerprint)}">طلب استثناء…</button></div>`) : "";
+      : `<div class="actions"><button type="button" data-act="excform" data-id="${safe(f.fingerprint)}">منح استثناء</button></div>`) : "";
     return `<details class="sx-find"><summary><span><b>${safe(f.name)}</b><br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? '<span class="pill wait">استثناء</span> ' : ""}<span class="pill ${s ? "bad" : "good"}">${f.severity === "high" ? "high" : "low"} · ${s ? "يوقف" : "يمر"}</span></span></summary>
       <div class="sx-body"><p>${safe(f.description)}</p><dl class="sx-kv">
         ${f.package ? `<dt>الحزمة</dt><dd>${safe(f.package)} ${safe(f.installed_version)}${f.fixed_version ? " ← " + safe(f.fixed_version) : ""}</dd>` : ""}

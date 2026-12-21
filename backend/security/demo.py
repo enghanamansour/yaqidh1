@@ -70,7 +70,7 @@ def build() -> list[SecurityRecord]:
     cve2 = _finding("trivy", "CVE-2024-35195", "requirements.txt", None, "high", "high",
                     "مكتبة requests تتجاهل التحقق من الشهادة بعد أول طلب.", "D-cve02",
                     package="requests", installed_version="2.31.0", fixed_version="2.32.0")
-    cve3 = _finding("trivy", "CVE-2024-6345", "requirements.txt", None, "low", "medium",
+    cve3 = _finding("trivy", "CVE-2024-6345", "requirements.txt", None, "high", "medium",
                     "ثغرة متوسطة في setuptools عند تنزيل حزم من روابط.", "D-cve03",
                     package="setuptools", installed_version="65.5.0", fixed_version="70.0.0")
     cve4 = _finding("trivy", "CVE-2024-22195", "requirements.txt", None, "low", "medium",
@@ -81,7 +81,7 @@ def build() -> list[SecurityRecord]:
         return {"result": "fail", "blocking": fps, "reasons": [f"{len(fps)} ثغرات high"]}
 
     ok = {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات high"]}
-    maktabati = _record("ABC1", _c("a4c91e80"), [sql, xss, cve1, cve3, hdr], blocked(["D-sql01", "D-xss01", "D-cve01"]),
+    maktabati = _record("ABC1", _c("a4c91e80"), [sql, xss, cve1, cve3, hdr], blocked(["D-cve03", "D-sql01", "D-xss01", "D-cve01"]),
         fixes={"fix1": _fix(["D-sql01"], _c("a4c91e80"), "app/books.py",
                             "    cur.execute(\"SELECT * FROM books WHERE t='\"+t+\"'\")", "    cur.execute(\"SELECT * FROM books WHERE t=?\", (t,))",
                             "استعلام بمعاملات بدل دمج النص.", attempts=2),
@@ -97,7 +97,7 @@ def build() -> list[SecurityRecord]:
     closed_no = _record("ABC7", _c("1f6b9d02"), [sql, cve1], blocked(["D-sql01", "D-cve01"]),
                         rejected_commit=_c("1f6b9d02"), reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
     closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
-    _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 3)])
+    _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 4)])
     _history(yaqidh, [(8, 2, 1), (4, 5, 3), (0, 4, 3)])
     _history(notrun, [(5, 1, 0), (0, 1, 0)])
     _history(clean, [(4, 4, 0), (0, 3, 0)])
