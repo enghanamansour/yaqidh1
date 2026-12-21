@@ -12,7 +12,7 @@
   // after: where a new push goes when a reviewer sent the request back to this step.
   // after: الخطوة اللي يوصلها الرفع الجديد بعد ما يرجّع المراجع الطلب.
   const STEPS = [
-    { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], say: ["مرحبًا بك في تجربة يَقِـــظ!\nجرّب يَقِـــظ على مستودع حقيقي في GitHub يحتوي على ثغرات أمنية متعمّدة، تتيح لك استكشاف قدرات يَقِـــظ في فحص الكود واكتشاف الثغرات وشرحها باللغة العربية.\nلنبدأ التجربة\nأنت الآن في دور المطوّر. اضغط على «ارفع على GitHub»، وسيبدأ يَقِـــظ بفحص التغييرات تلقائيًا.", "Welcome to the Yaqidh experience!\nTry Yaqidh on a real GitHub repository that contains deliberately planted vulnerabilities, so you can explore how Yaqidh scans code, finds vulnerabilities and explains them in Arabic.\nLet's start\nYou are now in the developer role. Press “Push to GitHub” and Yaqidh will start checking the changes automatically."],
+    { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], say: ["أنت الآن في دور المطوّر. اضغط على «ارفع على GitHub»، وسيبدأ يَقِـــظ بفحص التغييرات تلقائيًا.", "You are now in the developer role. Press “Push to GitHub” and Yaqidh will start checking the changes automatically."],
       go: [["ارفع على GitHub", "Push to GitHub", 1]] },
     { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["فحص الجودة فشل، واقترحتُ إصلاحًا وجرّبته في نسخة معزولة ونجح. القرار لك: اعتمده وارفعه.", "The quality check failed. I proposed a fix, tried it on an isolated copy, and it passed. Your call: approve and push it."],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
@@ -34,8 +34,6 @@
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
   const ROLE_WORDS = /(دورك الآن |أنت الآن في دور |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
 
-  const HEADINGS = /^(مرحبًا بك في تجربة يَقِـــظ!|لنبدأ التجربة|Welcome to the Yaqidh experience!|Let&#39;s start|Let's start)$/gm;
-
   window.guideDemo = function (L) {
     const root = document.getElementById("guide");
     if (!root) return;
@@ -46,7 +44,7 @@
     // The story is a chain: finished links turn green, only the current one is open.
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
-      <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(HEADINGS, "<strong>$1</strong>")}</p>
+      <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>
       <img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=4" alt="${L("صورة توضيحية: " + step.title[0], "Illustration: " + step.title[1])}">
       <div class="ld-actions">${go.map(([ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}"${kind ? " data-back" : ""}>${L(ar, en)}</button>`).join("")}</div></div>`;
     root.innerHTML = `<ol class="ld-chain">${STEPS.map((item, i) => {

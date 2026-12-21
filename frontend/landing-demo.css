@@ -29,4 +29,3 @@
 html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-card .ld-role { color:var(--accent); font-weight:700; }
 .ld-actions button:disabled { opacity:.55; cursor:wait; }
-.ld-card p { white-space:pre-line; }
