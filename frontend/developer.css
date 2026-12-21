@@ -750,7 +750,7 @@ body.landing { background:var(--bg); }
 }
 .diff code b { color:var(--accent); font-weight:600; }
 #desk-name.with-avatar { display:flex; align-items:center; gap:12px; }
-.with-avatar::before { content:"M"; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; font:600 1rem Inter,sans-serif; color:white; background:linear-gradient(130deg,#a16cff,#5725ce); }
+.with-avatar::before { content:"س"; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; font:600 1rem Inter,sans-serif; color:white; background:linear-gradient(130deg,#a16cff,#5725ce); }
 
 /* The selected task drives the preview and opens a full-width review. */
 /* المهمة المحددة تتحكم في المعاينة وتفتح المراجعة بعرض المساحة. */
@@ -1016,3 +1016,13 @@ body.landing { background:var(--bg); }
 .dev-choice {justify-content:flex-start;margin-top:15px}
 .dev-choice button:first-child,#dev-profile button {background:#682fd7;color:white}
 #dev-account {overflow:hidden;text-overflow:ellipsis;max-width:180px;white-space:nowrap}
+html[lang=en] .with-avatar::before { content:"S"; }
+/* Phones: the menu is one row you swipe, and the profile chip is hidden to save space. */
+@media(max-width:700px) {
+  #desk-nav, .compact #desk-nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:4px; }
+  #desk-nav::-webkit-scrollbar { display:none; }
+  #desk-nav button, .compact #desk-nav button { flex:0 0 auto; }
+  #desk-nav #fold { display:none; }
+  .compact #desk-nav span { display:inline; }
+  #dev-account { display:none; }
+}

@@ -305,7 +305,7 @@ function showDesk() {
   $("dashboard").classList.toggle("compact",desk.compact);
   $("desk-name").classList.toggle("with-avatar",overview && !!state.data.demo);
   $("desk-name").hidden=false;
-  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا بك","Welcome"):t("title")):nav[view][1];
+  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا سما","Welcome, Sama"):t("title")):nav[view][1];
   $("workspace").hidden=!review;
   $("analytics").hidden=$("metrics").hidden=$("actions").hidden=!overview;
   $("other").hidden=overview||review;
