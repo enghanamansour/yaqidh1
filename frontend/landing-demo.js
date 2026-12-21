@@ -52,12 +52,20 @@
       return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""}><span class="ld-node">${kind === "done" ? "✓" : i + 1}</span>
         <div class="ld-link"><span class="ld-title">${L(item.title[0], item.title[1])}</span>${kind === "now" ? card : ""}</div></li>`;
     }).join("")}</ol>${state.step && state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}`;
-    root.querySelectorAll("button[data-to]").forEach(button => button.onclick = () => {
+    const move = button => {
       state.step = Number(button.dataset.to);
       state.returned = button.hasAttribute("data-back");
       window.guideDemo(L);
       const bubble = root.querySelector(".ld-chain li.now");
       if (bubble && bubble.getBoundingClientRect().top < 0) bubble.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    // A developer push is followed by a short scan before the next screen. / بعد رفع المطوّر لحظة فحص قبل الشاشة التالية.
+    const pushes = step.role === 0 && step !== STEPS[4];
+    root.querySelectorAll("button[data-to]").forEach(button => button.onclick = () => {
+      if (!pushes || !button.closest(".ld-actions")) return move(button);
+      root.querySelectorAll(".ld-actions button").forEach(other => other.disabled = true);
+      root.querySelector(".ld-card p").textContent = L("يَقِـــظ يفحص الطلب...", "Yaqidh is checking the request...");
+      setTimeout(() => move(button), 1200);
     });
   };
 })();

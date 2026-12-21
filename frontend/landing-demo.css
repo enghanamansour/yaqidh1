@@ -28,3 +28,4 @@
 /* The landing page decorations made it pan sideways on phones. */
 html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-card .ld-role { color:var(--accent); font-weight:700; }
+.ld-actions button:disabled { opacity:.55; cursor:wait; }
