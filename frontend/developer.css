@@ -1074,3 +1074,4 @@ html[lang=en] .with-avatar::before { content:"S"; }
 }
 /* أسود في المظهر الفاتح، وفاتح في الغامق عشان يبقى مقروء */
 #try .lets-go { color:var(--text); }
+#try .key-phrase { color:var(--accent); font-weight:700; }
