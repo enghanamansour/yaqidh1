@@ -39,3 +39,5 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-checks li.bad, .ld-checks li.bad i { color:#c0264f; font-weight:700; }
 @keyframes ld-check { from { opacity:0; transform:translateY(6px); } }
 @media (prefers-reduced-motion:reduce) { .ld-checks li { animation:none; } }
+.ld-card .ld-then { animation:ld-check .35s ease 2.4s both; }
+@media (prefers-reduced-motion:reduce) { .ld-card .ld-then { animation:none; } }
