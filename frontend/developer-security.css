@@ -8,7 +8,6 @@
 .sec-state.good { color:var(--ok); }
 .sec-state.wait, .sec-state.bad { color:var(--muted); }
 /* Shown on the overview only. */
-#metrics[hidden] ~ #sec-exceptions { display:none; }
 #sec-exceptions ul + h3 { margin-top:22px; }
 .sec-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 #sec-exceptions details { flex:1 0 100%; min-width:0; }
