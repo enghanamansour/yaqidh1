@@ -268,3 +268,4 @@
 .sx-exc-tag{display:inline-block;margin-inline-start:8px;color:#8a5d10;font-weight:700;font-size:13px}
 .sx-find-med{background:color-mix(in srgb,#c08a2b 20%,var(--surface,#fff));border-color:color-mix(in srgb,#c08a2b 65%,transparent);box-shadow:inset 4px 0 0 #c08a2b}
 [dir=rtl] .sx-find-med{box-shadow:inset -4px 0 0 #c08a2b}
+.sx-decide button[disabled]{opacity:.5;cursor:not-allowed}

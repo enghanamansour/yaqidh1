@@ -105,6 +105,11 @@ function findings(rec) {
   return section("الثغرات", rec.findings.length, true, `<div class="sx-body">${body || '<p class="muted">لا توجد ثغرات.</p>'}</div>`);
 }
 
+function blockedDecision(rec) {
+  const why = rec.tools_not_run.length ? "الفحص غير مكتمل: " + rec.tools_not_run.map(safe).join("، ") + " لم تعمل." : "توجد ثغرات موقِفة. تُعالج، أو يُمنح استثناء للمتوسطة منها.";
+  return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">قرارك</h3><div class="sx-body"><p class="muted">${why}</p><div class="actions"><button type="button" class="primary" disabled>الموافقة على الإطلاق</button></div></div></section>`;
+}
+
 function decisionBlock(rec) {
   const total = rec.findings.length, blocking = rec.decision?.blocking?.length || 0;
   const done = rec.approved_commit === rec.commit || rec.rejected_commit === rec.commit;
@@ -119,7 +124,7 @@ function decisionBlock(rec) {
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>`;
   } else {
-    body = `<p class="muted">هذا هو القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">موافقة</button></div>`;
+    body = `<p class="muted">هذا هو القرار النهائي لهذا الـcommit.</p><div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform">الموافقة على الإطلاق</button></div>`;
   }
   return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">قرارك</h3><div class="sx-body">${body}${err}</div></section>`;
 }
@@ -288,7 +293,8 @@ function draw() {
     return;
   }
   const row = st.rec && st.list.find(r => r.release_id === st.rec.release_id);
-  const decide = row && st.tab === "awaiting" && group(row) === "awaiting" ? decisionBlock(st.rec) : "";
+  const g = row && group(row);
+  const decide = row && st.tab === g && g === "awaiting" ? decisionBlock(st.rec) : row && st.tab === g && g === "open" ? blockedDecision(st.rec) : "";
   const below = decide + (st.rec ? findings(st.rec) : "") + tools();
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">→ كل الطلبات</button><header class="greet"><p class="greet-hi">أهلًا بك</p><h1 class="greet-title">لوحة متابعة الأمن السيبراني</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
