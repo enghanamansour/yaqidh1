@@ -19,7 +19,7 @@
       // Shown one after another instead of a screenshot, so the testing is seen happening. / تظهر وحدة بعد وحدة بدل الصورة.
       checks: [["ok", "فتح التطبيق في المتصفح", "Opened the app in a browser"], ["ok", "جرّب الخصائص المطلوبة", "Tried the required features"], ["bad", "وجد مشكلة وحدّد مكانها", "Found a problem and located it"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
-    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["أعدتُ الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات. دورك الآن مراجع الجودة: وافق، أو أرجع الطلب للمطوّر.", "I re-ran the check on the new revision and every test passed. You are the QA reviewer: approve, or send it back to the developer."],
+    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة: وافق، أو أرجع الطلب للمطوّر.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the QA reviewer: approve, or send it back to the developer."],
       go: [["موافقة الجودة", "Approve quality", 3], ["إرجاع للمطوّر", "Send back to the developer", 1, "ghost"]] },
     { role: 0, after: 4, title: ["فحص الأمن", "Security check"], say: ["الجودة وافقت وبدأ الفحص الأمني: لقيت ثغرات خطيرة (منها حقن SQL) وثغرة متوسطة في مكتبة. جهّزتُ إصلاحًا وجرّبته في نسخة معزولة. اعتمده وارفعه.", "Quality approved and the security check started: I found high findings (including SQL injection) and a medium library issue. I prepared a fix and tried it on an isolated copy. Approve and push it."],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 4]] },
