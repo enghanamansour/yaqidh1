@@ -39,3 +39,5 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-checks li.bad, .ld-checks li.bad i { color:#c0264f; font-weight:700; }
 @keyframes ld-check { from { opacity:0; transform:translateY(6px); } }
 @media (prefers-reduced-motion:reduce) { .ld-checks li { animation:none; } }
+/* شارة الدور: مين يشتغل في هذي الخطوة */
+.ld-role-tag { display:flex; justify-content:center; gap:8px; align-items:center; width:fit-content; margin:0 auto 10px; padding:6px 16px; border-radius:999px; border:1px solid var(--accent); color:var(--accent); font-weight:700; font-size:.9rem; }
