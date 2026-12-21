@@ -1000,7 +1000,7 @@ function homeContent(L) {
     <section id="workflow"><small>02  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div><p>${L("إذا رفض فريق الجودة أو الأمن النسخة، تعود للمطوّر مع الملاحظات.","If either team rejects the revision, it returns to the developer with feedback.")}</p></section>
     <section id="try"><small>03  /  DEMO</small><h2>${L("مرحبًا بك في تجربة يَقِـــظ!","Welcome to the Yaqidh experience!")}</h2>
-    <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub يحتوي على ثغرات أمنية متعمّدة، تتيح لك استكشاف قدرات يَقِـــظ في فحص الكود واكتشاف الثغرات واقتراح تعديلها.","Try Yaqidh on a real GitHub repository that contains deliberately planted vulnerabilities, so you can explore how Yaqidh scans code, finds vulnerabilities and suggests how to fix them.")}</p>
+    <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، واقتراح الإصلاحات المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and suggests suitable fixes.")}</p>
     <p><strong>${L("لنبدأ التجربة","Let's start")}</strong></p>
     <div id="guide"></div></section>
     <section id="people"><small>04  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
