@@ -37,7 +37,11 @@ class ScanRequest(BaseModel):
 
 class ExceptionRequest(BaseModel):
     fingerprint: str
-    justification: str
+    justification: str = ""  # القرار بيد صاحب الأمن، والمبرر اختياري (السياسة تقرر هل هو إلزامي)
+
+
+class ExceptionAskRequest(BaseModel):
+    fingerprint: str
 
 
 class FixRequest(BaseModel):
@@ -113,6 +117,25 @@ def record(release_id: str, service: Service) -> SecurityRecord:
     try:
         return service.get(release_id)
     except ValueError as e:
+        raise _bad(e) from e
+
+
+@router.post("/{release_id}/exception-requests")
+def request_exception(release_id: str, body: ExceptionAskRequest, service: Service,
+                      who: Principal = Depends(require_role("developer"))) -> ScanSummary:
+    """المطوّر يطلب استثناء لثغرة متوسطة. صاحب الأمن هو اللي يقرر."""
+    try:
+        return service.request_exception(release_id, body.fingerprint, who.name)
+    except (SecurityError, ValueError) as e:
+        raise _bad(e) from e
+
+
+@router.post("/{release_id}/exception-requests/reject")
+def reject_exception_request(release_id: str, body: ExceptionAskRequest, service: Service,
+                             who: Principal = Depends(require_role("security"))) -> ScanSummary:
+    try:
+        return service.reject_exception_request(release_id, body.fingerprint, who.name)
+    except (SecurityError, ValueError) as e:
         raise _bad(e) from e
 
 

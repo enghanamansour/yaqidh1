@@ -90,10 +90,13 @@ function findings(rec) {
   const body = items.map(f => {
     const s = stop.has(f.fingerprint), exc = rec.exceptions[f.fingerprint];
     const link = /^https:\/\//.test(f.link || "") ? `<a href="${safe(f.link)}" target="_blank" rel="noopener noreferrer">${safe(f.link)}</a>` : "";
-    const canExc = f.original_severity === "medium"; // نفس قاعدة السياسة (allowed_for)، والسيرفر هو الحكم النهائي
-    const excForm = s && !exc && !canExc ? '<p class="muted">هذه الثغرة لا تقبل استثناء حسب السياسة.</p>' : s && !exc
-      ? `<div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">الموافقة على الاستثناء</button></div>` : "";
-    return `<details class="sx-find${s && !exc && canExc ? " sx-find-med" : ""}"><summary><span><b>${safe(f.name)}</b>${s && !exc && f.original_severity === "medium" ? '<small class="sx-exc-tag">طلب استثناء</small>' : ""}<br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? '<span class="pill wait">استثناء</span> ' : ""}<span class="pill ${s ? (f.original_severity === "medium" ? "warn" : "bad") : "good"}">${f.original_severity === "medium" ? "medium" : f.severity === "high" ? "high" : "low"} · ${s ? "يوقف" : "يمر"}</span></span></summary>
+    const ask = (rec.exception_requests || {})[f.fingerprint], canExc = !!ask && ask.status === "pending"; // الاستثناء يطلبه المطوّر، وصاحب الأمن يقرر
+    const excForm = s && !exc && canExc
+      ? `<p class="muted">طلب استثناء من ${safe(ask.requested_by)}.</p><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">الموافقة على الاستثناء</button><button type="button" data-act="excrej" data-id="${safe(f.fingerprint)}">رفض الطلب</button></div>`
+      : s && !exc && ask?.status === "rejected" ? '<p class="muted">رُفض طلب الاستثناء.</p>'
+      : s && !exc && f.original_severity !== "medium" ? '<p class="muted">هذه الثغرة لا تقبل استثناء حسب السياسة.</p>'
+      : s && !exc ? '<p class="muted">لم يُرسل المطوّر طلب استثناء لهذه الثغرة.</p>' : "";
+    return `<details class="sx-find${s && !exc && canExc ? " sx-find-med" : ""}"><summary><span><b>${safe(f.name)}</b>${s && !exc && canExc ? '<small class="sx-exc-tag">طلب استثناء</small>' : ""}<br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? '<span class="pill wait">استثناء</span> ' : ""}<span class="pill ${s ? (f.original_severity === "medium" ? "warn" : "bad") : "good"}">${f.original_severity === "medium" ? "medium" : f.severity === "high" ? "high" : "low"} · ${s ? "يوقف" : "يمر"}</span></span></summary>
       <div class="sx-body"><p>${safe(f.description)}</p><dl class="sx-kv">
         ${f.package ? `<dt>الحزمة</dt><dd>${safe(f.package)} ${safe(f.installed_version)}${f.fixed_version ? " ← " + safe(f.fixed_version) : ""}</dd>` : ""}
         ${f.cwe ? `<dt>CWE</dt><dd>${safe(f.cwe)}</dd>` : ""}<dt>مستوى الأداة</dt><dd>${safe(f.original_severity)}${f.tool_confidence ? " · ثقة " + safe(f.tool_confidence) : ""}</dd>
@@ -105,7 +108,7 @@ function findings(rec) {
 }
 
 function blockedDecision(rec) {
-  const why = rec.tools_not_run.length ? "الفحص غير مكتمل: " + rec.tools_not_run.map(safe).join("، ") + " لم تعمل." : "توجد ثغرات موقِفة. تُعالج، أو يُمنح استثناء للمتوسطة منها.";
+  const why = rec.tools_not_run.length ? "الفحص غير مكتمل: " + rec.tools_not_run.map(safe).join("، ") + " لم تعمل." : "توجد ثغرات موقِفة. تُعالج، أو يطلب المطوّر استثناء للمتوسطة منها ويُوافَق عليه.";
   return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">قرارك</h3><div class="sx-body"><p class="muted">${why}</p><div class="actions"><button type="button" class="primary" disabled>الموافقة على الإطلاق</button></div></div></section>`;
 }
 
@@ -364,6 +367,7 @@ function wire() {
       cancel: () => { st.form = ""; draw(); },
       approve: () => act(() => api("/security/" + encodeURIComponent(st.id) + "/approve", {})),
       reject: () => act(async note => { if (!note) throw new Error("يجب كتابة سبب الرفض."); await api("/security/" + encodeURIComponent(st.id) + "/reject", { reason: note }); }),
+      excrej: () => act(async () => { await api("/security/" + encodeURIComponent(st.id) + "/exception-requests/reject", { fingerprint: id }); }),
       exc: () => act(async () => { await api("/security/" + encodeURIComponent(st.id) + "/exceptions", { fingerprint: id, justification: "" }); }),
     })[a]?.();
   });

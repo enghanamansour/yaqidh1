@@ -62,8 +62,39 @@ def test_tool_that_did_not_run_gives_no_decision_and_is_named(tmp_path):
 def test_exception_for_medium_unblocks_and_is_logged(tmp_path):
     s = service(tmp_path, semgrep=FakeTool("semgrep", [MED]))
     s.scan("r1", C1, tmp_path)
+    s.request_exception("r1", "F-2", "محمد")
     out = s.grant_exception("r1", "F-2", "ما يوصله مستخدم", "سارة")
-    assert out.decision == "pass" and s.get("r1").history[-1].kind == "exception"
+    rec = s.get("r1")
+    assert out.decision == "pass" and rec.history[-1].kind == "exception"
+    assert rec.exception_requests["F-2"].status == "approved" and rec.exception_requests["F-2"].decided_by == "سارة"
+
+
+def test_security_cannot_grant_an_exception_nobody_requested(tmp_path):
+    s = service(tmp_path, semgrep=FakeTool("semgrep", [MED]))
+    s.scan("r1", C1, tmp_path)
+    with pytest.raises(SecurityError):
+        s.grant_exception("r1", "F-2", "x", "سارة")
+
+
+def test_exception_request_only_for_levels_the_policy_accepts(tmp_path):
+    s = service(tmp_path, semgrep=FakeTool("semgrep", [HIGH]))
+    s.scan("r1", C1, tmp_path)
+    with pytest.raises(SecurityError):
+        s.request_exception("r1", "F-1", "محمد")
+
+
+def test_exception_request_can_be_rejected_and_asked_again(tmp_path):
+    s = service(tmp_path, semgrep=FakeTool("semgrep", [MED]))
+    s.scan("r1", C1, tmp_path)
+    s.request_exception("r1", "F-2", "محمد")
+    with pytest.raises(SecurityError):
+        s.request_exception("r1", "F-2", "محمد")  # طلب قائم
+    s.reject_exception_request("r1", "F-2", "سارة")
+    assert s.get("r1").exception_requests["F-2"].status == "rejected"
+    with pytest.raises(SecurityError):
+        s.grant_exception("r1", "F-2", "", "سارة")  # الطلب انرفض
+    s.request_exception("r1", "F-2", "محمد")  # يقدر يطلب من جديد
+    assert s.get("r1").exception_requests["F-2"].status == "pending"
 
 
 def test_exception_for_unknown_finding_is_refused(tmp_path):
@@ -76,11 +107,12 @@ def test_exception_for_unknown_finding_is_refused(tmp_path):
 def test_new_commit_voids_approvals_and_exceptions(tmp_path):
     s = service(tmp_path, semgrep=FakeTool("semgrep", [MED]))
     s.scan("r1", C1, tmp_path)
+    s.request_exception("r1", "F-2", "محمد")
     s.grant_exception("r1", "F-2", "مبرر", "سارة")
     s.approve("r1", "سارة")
     out = s.scan("r1", C2, tmp_path)
     rec = s.get("r1")
-    assert out.decision == "fail" and rec.exceptions == {} and rec.approved_commit == ""
+    assert out.decision == "fail" and rec.exceptions == {} and rec.exception_requests == {} and rec.approved_commit == ""
     assert any(e.kind == "new_commit" for e in rec.history)
 
 
@@ -179,6 +211,8 @@ def test_api_flow_scan_record_exception_and_gate(client, tmp_path):
     assert client.post("/security/r1/approve", headers=dev).status_code == 403  # المطوّر ما يوافق أمنياً
     assert client.post("/security/r1/approve", headers=AUTH).status_code == 403  # ولا النظام نفسه
     assert client.post("/security/r1/exceptions", headers=dev, json={"fingerprint": "F-1", "justification": "x"}).status_code == 403
+    assert client.post("/security/r1/exception-requests", headers=sec, json={"fingerprint": "F-1"}).status_code == 403  # الأمن ما يطلب
+    assert client.post("/security/r1/exception-requests", headers=dev, json={"fingerprint": "F-1"}).status_code == 409  # high ما يقبل
 
 
 def test_api_bad_release_id_is_a_clean_error(client):

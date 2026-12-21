@@ -25,6 +25,15 @@ class ScanPoint(BaseModel):
     blocking: int
 
 
+class ExceptionAsk(BaseModel):
+    """طلب استثناء يرسله المطوّر. صاحب الأمن يوافق أو يرفض، وما يمنح استثناء بدون طلب."""
+    fingerprint: str
+    requested_by: str
+    requested_at: str
+    status: str = "pending"  # pending / approved / rejected
+    decided_by: str = ""
+
+
 class SecurityRecord(BaseModel):
     release_id: str
     commit: str = ""  # آخر commit انفحص. أي commit جديد يصفّر الموافقات
@@ -36,6 +45,7 @@ class SecurityRecord(BaseModel):
     tools_not_run: list[str] = Field(default_factory=list)
     decision: Decision | None = None
     exceptions: dict[str, ExceptionRecord] = Field(default_factory=dict)
+    exception_requests: dict[str, ExceptionAsk] = Field(default_factory=dict)  # fingerprint -> طلب المطوّر
     fixes: dict[str, FixProposal] = Field(default_factory=dict)
     fix_decisions: dict[str, str] = Field(default_factory=dict)  # fix_id -> approved / rejected
     approved_commit: str = ""
@@ -52,6 +62,7 @@ class SecurityRecord(BaseModel):
         if self.commit and self.commit != commit:
             self.log("new_commit", detail=f"{self.commit[:8]} إلى {commit[:8]}: الموافقات القديمة انلغت")
             self.decision, self.exceptions, self.fixes, self.fix_decisions = None, {}, {}, {}
+            self.exception_requests = {}
             self.approved_commit = self.rejected_commit = self.reject_reason = ""
         self.commit = commit
 
