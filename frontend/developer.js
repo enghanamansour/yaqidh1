@@ -897,14 +897,9 @@ function drawLanding(L) {
   bookDemo(L);
   $("orbit").innerHTML = `<div class="circuit" dir="ltr">
     <svg class="wires" viewBox="0 0 1000 540" preserveAspectRatio="none" fill="none" aria-hidden="true">
-      <defs><linearGradient id="halo"><stop stop-color="var(--accent)"/><stop offset=".52" stop-color="#9457ff" stop-opacity=".25"/><stop offset="1" stop-color="var(--ok)"/></linearGradient></defs>
-      ${[-10,10].map(a=>`<g transform="rotate(${a} 500 270)" stroke="url(#halo)">
-        <ellipse cx="500" cy="270" rx="424" ry="182" opacity=".45"/>
-        <ellipse cx="500" cy="270" rx="439" ry="196" stroke-dasharray="1 8" opacity=".5"/>
-        <ellipse class="drift" cx="500" cy="270" rx="424" ry="182" pathLength="100" stroke-width="3" stroke-dasharray="4 96"/>
-      </g>`).join("")}
-      ${Object.entries(back).map(([k,d])=>`<path id="back-${k}" d="${d}" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="7 7" opacity=".55"/>`).join("")}
-      <path d="${arc}" opacity=".4"/><path id="flight" d="${arc}" stroke="var(--tone)" stroke-width="3" pathLength="100" stroke-dasharray="100"/>
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" stroke="var(--warn)" stroke-width="1.6" fill="none"/></marker><linearGradient id="halo"><stop stop-color="var(--accent)"/><stop offset=".52" stop-color="#9457ff" stop-opacity=".25"/><stop offset="1" stop-color="var(--ok)"/></linearGradient></defs>
+      ${Object.entries(back).map(([k,d])=>`<path id="back-${k}" d="${d}" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="7 7" marker-end="url(#arrow)" opacity=".7"/>`).join("")}
+      <path d="${arc}" stroke="url(#halo)" stroke-width="1.8" opacity=".7"/><path id="flight" d="${arc}" stroke="var(--tone)" stroke-width="3" pathLength="100" stroke-dasharray="100"/>
     </svg>
     ${nodes.map(([x,y,ar,en,d])=>`<div class="station" style="left:${x/10}%;top:${y/5.4}%">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${L(ar,en)}</span></div>`).join("")}
@@ -948,7 +943,7 @@ function drawLanding(L) {
     const route = story[index][2] ? $("back-"+story[index][2]) : null;
     const from = index ? positions[story[index-1][0]] : 0;
     const f = Math.min(1,(time%1)*3), eased = f*f*(3-2*f);
-    document.querySelectorAll("[id^=back-]").forEach(path => path.style.opacity = path === route ? 1 : .55);
+    document.querySelectorAll("[id^=back-]").forEach(path => path.style.opacity = path === route ? 1 : .7);
     let point, progress;
     if (route) {
       // Follow the return line for this step, and keep the main line at the rejecting team.
