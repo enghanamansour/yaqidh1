@@ -190,8 +190,7 @@ function navigation() {
     issues:["M12 3 2 21h20ZM12 10v4m0 3v1",D("المشكلات","Issues")],
     fixes:["M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17 4h6",D("الإصلاحات المجرّبة","Verified fixes")],
     reports:["M5 2h10l5 5v15H5ZM9 12h7M9 16h5",D("التقارير","Reports")],
-    activity:["M3 12a9 9 0 1 1 3 7M3 6v6h6M12 7v6l4 2",t("timeline")],
-    settings:["M3 7h6m4 0h8M3 17h10m4 0h4M9 5h4v4H9zM13 15h4v4h-4z",D("الإعدادات","Settings")]
+    activity:["M3 12a9 9 0 1 1 3 7M3 6v6h6M12 7v6l4 2",t("timeline")]
   };
 }
 function openDesk(view,filter=null,key=null,revision=null) {
