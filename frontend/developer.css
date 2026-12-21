@@ -1037,3 +1037,12 @@ html[lang=en] .with-avatar::before { content:"S"; }
 html[lang=en] .with-avatar::before { content:"S"; }
 /* No initial circle beside the greeting. */
 #desk-name.with-avatar::before { content:none; }
+/* Phones: header is one row (☰, logo, theme); the rest moved to the page and the side menu. */
+.drawer-extra { display:none; }
+@media(max-width:700px) {
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-inner { flex-wrap:nowrap; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions { width:auto; margin-inline-start:auto; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) :is(#header-title,#access,#language) { display:none; }
+  #developer .desk-body > #repo { display:block; width:100%; margin:0 0 12px; }
+  #developer #desk-nav .drawer-extra { display:grid; gap:4px; margin-top:auto; padding-top:10px; border-top:1px solid var(--line); }
+}
