@@ -32,7 +32,7 @@
   const RETURNED = ["المراجع رجّع الطلب للمطوّر. دورك الآن مطوّر: عدّل الكود وارفعه من جديد ليفحصه يَقِـــظ مرة أخرى.", "The reviewer sent the request back. You are the developer: change the code and push again so Yaqidh re-checks it."];
 
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
-  const ROLE_WORDS = /(دورك الآن |أنت الآن في دور |You are (?:now in the |the )?)(مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
+  const ROLE_WORDS = /(دورك الآن |أنت الآن في دور |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
 
   const HEADINGS = /^(مرحبًا بك في تجربة يَقِـــظ!|لنبدأ التجربة|Welcome to the Yaqidh experience!|Let&#39;s start|Let's start)$/gm;
 
