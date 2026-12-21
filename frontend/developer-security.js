@@ -6,14 +6,18 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const get = async path => { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
-  let rows = [], fixes = [], note = "";
+  let rows = [], fixes = [], rejected = [], note = "";
 
   async function load() {
     try {
       const session = await get("/api/session");
       if (session.role !== "developer" || session.preview) return;
-      const releases = (await get("/security")).filter(r => !r.approved && !r.rejected);
-      const records = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
+      const releases = (await get("/security")).filter(r => !r.approved);
+      const all = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
+      // A rejected revision shows its reason only; nothing is left to decide on it.
+      const isRejected = rec => !!rec.rejected_commit && rec.rejected_commit === rec.commit;
+      rejected = all.filter(isRejected);
+      const records = all.filter(rec => !isRejected(rec));
       rows = records.flatMap(rec => rec.findings.filter(f => f.original_severity === "medium").map(f => ({
         release: rec.release_id, f, ask: (rec.exception_requests || {})[f.fingerprint], granted: !!rec.exceptions[f.fingerprint] })));
       // Only a fix that passed the isolated test, on the revision still under review.
@@ -21,7 +25,7 @@
         release: rec.release_id, id, fx, decision: rec.fix_decisions[id],
         names: rec.findings.filter(f => fx.fingerprints.includes(f.fingerprint)).map(f => f.name) })));
       draw();
-    } catch { rows = []; fixes = []; draw(); }
+    } catch { rows = []; fixes = []; rejected = []; draw(); }
   }
 
   function state(row) {
@@ -53,9 +57,12 @@
     <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن.", "You can request an exception; the security team decides.")}</p>
     <ul>${rows.map(row => `<li><span><strong><bdi>${esc(row.f.name)}</bdi></strong><span class="meta"><bdi>${esc(row.release)} · ${esc(row.f.file)}${row.f.line ? ":" + esc(row.f.line) : ""}</bdi></span></span><span class="sec-actions">${state(row)}</span></li>`).join("")}</ul>`;
 
+  const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن", "Rejected by security")}</h3>
+    <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(rec.release_id)}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;
+
   function draw() {
-    host.hidden = !rows.length && !fixes.length;
-    host.innerHTML = fixBlock() + exceptionBlock() + `<p class="meta" role="status">${esc(note)}</p>`;
+    host.hidden = !rows.length && !fixes.length && !rejected.length;
+    host.innerHTML = rejectedBlock() + fixBlock() + exceptionBlock() + `<p class="meta" role="status">${esc(note)}</p>`;
   }
 
   host.addEventListener("click", async event => {
