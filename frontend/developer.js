@@ -591,7 +591,7 @@ function summaryMarkup(row, historical) {
     (!historical&&!row.decision?`<div class="dev-choice">
       <button class="control" data-dev-choice="approved">${D("قبول الاقتراح","Accept suggestion")}</button>
       <button class="control" data-dev-choice="rejected">${D("رفض الاقتراح","Decline suggestion")}</button>
-      <span role="status"></span></div>`:row.decision?`<p class="dev-choice" role="status">${row.decision==="approved"?D("✓ قبلت الاقتراح، بانتظار رفع التعديل","✓ Accepted, awaiting your push"):D("رفضت الاقتراح","You declined this suggestion")}</p>`:"")+'</div>' : "") + '</div>' + eventMarkup;
+      <span role="status"></span></div>`:row.decision?`<p class="dev-choice dev-done ${row.decision==="approved"?"yes":"no"}" role="status">${row.decision==="approved"?D("✓ قبلت الاقتراح","✓ Suggestion accepted"):D("رفضت الاقتراح","You declined this suggestion")}</p>`:"")+'</div>' : "") + '</div>' + eventMarkup;
 }
 
 // Count original scan outcomes, excluding isolated patch verification.
