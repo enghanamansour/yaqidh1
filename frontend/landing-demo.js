@@ -53,8 +53,7 @@
     if (!root) return;
     const state = window.guideDemo.state || (window.guideDemo.state = { step: 0 });
     const step = STEPS[state.step];
-    root.innerHTML = `<p class="ld-note">${L("سيناريو تجريبي: البيانات وهمية ولا يتصل بأي مستودع.", "Demo scenario: the data is fake and nothing connects to a repository.")}</p>
-      <div class="ld-roles">${ROLES.map(([, ar, en], i) => `<span class="${i === step.role ? "on" : i < step.role ? "past" : ""}">${L(ar, en)}</span>`).join("")}</div>
+    root.innerHTML = `<div class="ld-roles">${ROLES.map(([, ar, en], i) => `<span class="${i === step.role ? "on" : i < step.role ? "past" : ""}">${L(ar, en)}</span>`).join("")}</div>
       <div class="ld-stage">
         <div class="ld-window"><div class="ld-bar"><i></i><i></i><i></i><span>${L(ROLES[step.role][1], ROLES[step.role][2])}</span></div>
           <div class="ld-page">${step.page(L)}</div></div>
