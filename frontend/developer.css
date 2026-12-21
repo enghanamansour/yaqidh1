@@ -1054,3 +1054,4 @@ html[lang=en] .with-avatar::before { content:"S"; }
 }
 /* Phones: no preview card under the task list. */
 @media(max-width:700px) { #developer #actions .brief { display:none; } }
+#developer #demo[hidden] { display:none; }
