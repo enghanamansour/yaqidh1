@@ -351,7 +351,9 @@ document.addEventListener("click",event=>{
   const d=b.dataset;
   if(b.id==="fold"){desk.compact=!desk.compact; $("dashboard").classList.toggle("compact",desk.compact); b.setAttribute("aria-expanded",String(!desk.compact))}
   if(b.id==="scope") openDesk("requests");
-  if(d.preview){
+  // Phones have no preview card: a task opens its full report.
+  if(d.preview && innerWidth<=700) openDesk("requests",null,d.preview);
+  else if(d.preview){
     const scroll=$("actions").querySelector(".work-list").scrollTop;
     desk.preview=d.preview;
     $("actions").innerHTML=actionBoard(desk.tasks);

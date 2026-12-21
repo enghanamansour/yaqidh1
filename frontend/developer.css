@@ -1052,3 +1052,5 @@ html[lang=en] .with-avatar::before { content:"S"; }
   #developer .desk-body > #repo { display:block; width:100%; margin:0 0 12px; }
   #developer #desk-nav .drawer-extra { display:grid; gap:4px; margin-top:auto; padding-top:10px; border-top:1px solid var(--line); }
 }
+/* Phones: no preview card under the task list. */
+@media(max-width:700px) { #developer #actions .brief { display:none; } }
