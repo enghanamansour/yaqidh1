@@ -1042,7 +1042,13 @@ html[lang=en] .with-avatar::before { content:"S"; }
 @media(max-width:700px) {
   body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-inner { flex-wrap:nowrap; }
   body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions { width:auto; margin-inline-start:auto; }
-  body:has(#developer:not([hidden]) #dashboard:not([hidden])) :is(#header-title,#access,#language) { display:none; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) :is(#header-title,#access) { display:none; }
+  /* Language and theme are two square symbol buttons. */
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions { gap:8px; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions :is(#language,#theme) { flex:none; width:40px; height:40px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:12px; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions #language { font-size:0; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions #language::before { content:"EN"; font-size:.85rem; font-weight:700; }
+  html[lang=en] body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions #language::before { content:"ع"; font-size:1.1rem; }
   #developer .desk-body > #repo { display:block; width:100%; margin:0 0 12px; }
   #developer #desk-nav .drawer-extra { display:grid; gap:4px; margin-top:auto; padding-top:10px; border-top:1px solid var(--line); }
 }

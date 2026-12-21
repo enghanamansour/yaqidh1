@@ -1596,8 +1596,8 @@ else startPortal();
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") set(false); });
 })();
-// Phones: one-row header. Repositories move into the page; language and sign-out move into the side menu.
-// بالجوال: الهيدر سطر واحد، المستودعات داخل الصفحة، واللغة والخروج داخل القائمة.
+// Phones: one-row header. Repositories move into the page; sign-out moves into the side menu.
+// بالجوال: الهيدر سطر واحد، المستودعات داخل الصفحة، والخروج داخل القائمة.
 (() => {
   const nav = document.getElementById("desk-nav"), repo = document.getElementById("repo"), name = document.getElementById("desk-name");
   if (!nav || !repo || !name) return;
@@ -1605,14 +1605,12 @@ else startPortal();
   const place = () => phone.matches ? name.after(repo) : home.insertBefore(repo, next);
   const fill = () => {
     if (nav.querySelector(".drawer-extra")) return;
-    const box = document.createElement("div"), language = document.createElement("button"), out = document.createElement("button");
+    const box = document.createElement("div"), out = document.createElement("button");
     box.className = "drawer-extra";
-    language.type = out.type = "button";
-    language.textContent = document.getElementById("language").textContent;
+    out.type = "button";
     out.textContent = document.getElementById("access").textContent;
-    language.onclick = () => document.getElementById("language").click();
     out.onclick = () => document.getElementById("access").click();
-    box.append(language, out);
+    box.append(out);
     nav.append(box);
   };
   phone.addEventListener("change", place);
