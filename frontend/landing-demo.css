@@ -29,10 +29,10 @@ html[data-theme=dark] .ld-actions button.main { background:#5a37d6; color:#fff; 
 .ld-actions button:hover { filter:brightness(1.08); }
 @media (max-width:820px) {
   .ld-stage { grid-template-columns:100%; gap:14px; }
-  .ld-guide { order:-1; flex-direction:row; align-items:flex-start; gap:12px; }
+  .ld-guide { order:-1; flex-direction:row; align-items:center; gap:12px; }
   .ld-bubble { flex:1; min-width:0; padding:14px; }
-  .ld-bubble::after { bottom:auto; top:28px; inset-inline-end:-8px; }
-  .ld-agent { flex:none; width:72px; height:72px; margin:6px 0 0; }
+  .ld-bubble::after { bottom:auto; top:calc(50% - 8px); inset-inline-end:-8px; }
+  .ld-agent { flex:none; width:72px; height:72px; margin:0; }
   .ld-roles { flex-wrap:nowrap; gap:6px; }
   .ld-roles span { flex:1 1 0; min-width:0; padding:7px 2px; font-size:.78rem; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ld-actions button { flex:1 1 100%; }
