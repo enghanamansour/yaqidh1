@@ -83,6 +83,10 @@ def review_submission(
 
     # Mark a passing submitted revision as ready for human QA review.
     # هذه الحالة تعني أن النسخة جاهزة للمراجعة البشرية قبل قرار الدمج.
+    # Contradictory results must not enter the human QA queue.
+    # نتيجة نجاح مع وجود مشاكل لا تسمح بالتسليم للجودة.
+    if original_check.status is CheckStatus.PASSED and original_check.findings:
+        return DeveloperReport(submission, DeveloperStatus.CHECK_ERROR, original_check)
     if original_check.status is CheckStatus.PASSED:
         return DeveloperReport(submission, DeveloperStatus.READY_FOR_QA_REVIEW, original_check)
 
@@ -99,7 +103,7 @@ def review_submission(
         nonlocal trials, last_run
         trials += 1
         last_run = qa.check_isolated_patch(submission, diff)
-        if last_run.status is CheckStatus.PASSED:
+        if last_run.status is CheckStatus.PASSED and not last_run.findings:
             return []
         if last_run.status is CheckStatus.ERROR:
             raise _TrialError
@@ -108,7 +112,7 @@ def review_submission(
     try:
         proposal = propose_and_prove(
             list(original_check.findings), Path(project_dir), commit=submission.revision, proposer=fixer,
-            prove=prove, check_diff=lambda d: [f.detail for f in check_diff(d)], max_attempts=max_attempts)
+            prove=prove, check_diff=lambda d: [f.detail for f in check_diff(d)], max_attempts=min(MAX_FIX_ATTEMPTS, max_attempts))
     except _TrialError:
         # عند تعطل الأداة يرجع التقرير بحالة الخطأ، وتبقى تفاصيل المسودة داخل التجربة.
         return DeveloperReport(submission, DeveloperStatus.CHECK_ERROR, original_check,
@@ -117,6 +121,9 @@ def review_submission(
     # Publish a patch only after its isolated trial passes.
     # نجاح التجربة يجهّز الاقتراح للمطوّر، وتُفحص نسخة الطلب مجددًا بعد رفع التعديل.
     if proposal.proven:
+        # Never return rejected drafts nested in a successful proposal.
+        # لا نمرر مسودات فاشلة ضمن سجل الاقتراح الناجح.
+        proposal = proposal.model_copy(update={"attempts": []})
         return DeveloperReport(submission, DeveloperStatus.FIX_READY_FOR_DEVELOPER, original_check,
                                proposal=proposal, verification=last_run, fix_attempts=trials)
 
@@ -173,11 +180,3 @@ def run_developer_review(
 ) -> tuple[DeveloperReport, str]:
     report = review_submission(submission, qa, fixer, project_dir)
     return report, format_developer_report(report)
-
-
-# Integration example: call this from the authenticated PR event handler.
-# نقطة الربط: مرّر معرّف النسخة من الحدث، ومشغّل الجودة، ومجلد المشروع على نفس النسخة.
-# report, text = run_developer_review(submission, qa_runner, RuleBasedFixProposer(rules), project_dir)
-#
-# Integration example: save the report and hand off only the current passing revision.
-# نقطة الربط: اربط سجل الأدلة وتعليق GitHub، ثم سلّم النسخة الحالية عند جاهزيتها للجودة البشرية.

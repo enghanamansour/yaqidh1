@@ -55,7 +55,9 @@ def current_principal(request: Request, authorization: Annotated[str | None, Hea
         from backend.shared.auth import demo_session
 
         role = demo_session.session_role(request.cookies.get("yaqidh_demo", ""))
-        if role:
+        # Preview accounts cannot authorize workflow API operations.
+        # حسابات المعاينة الجديدة لا تمنح صلاحيات على عمليات سير العمل.
+        if role in ROLES:
             return Principal(role, role)
     if principal is None:
         raise HTTPException(status_code=401, detail="غير مصرّح")

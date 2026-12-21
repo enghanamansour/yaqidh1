@@ -174,3 +174,120 @@ def test_demo_data_exists_only_in_demo_mode(tmp_path, monkeypatch):
     svc.approve("ABC4", "x")  # النظيف يقدر يوافق عليه
     demo.seed(svc.store)  # الإعادة تمسح قرار الزائر
     assert svc.get("ABC4").approved_commit == ""
+
+
+# Sign in by username and verify that only the saved workspace opens.
+# نتحقق أن الدخول بالاسم يفتح اللوحة المسجلة وحدها.
+@pytest.mark.parametrize("workspace", ["developer", "qa", "security"])
+def test_local_member(client, workspace):
+    payload = {"username": "Example_1", "password": "Demo#123"}
+    def signup(**changes):
+        return client.post("/api/register", json=payload | {"role": workspace} | changes, headers=JSON).status_code
+    assert signup(role="admin") == 400
+    assert signup(username="admin") == 409
+    # Reject each missing requirement and a space used instead of a symbol.
+    # نختبر غياب كل شرط وحالة استخدام مسافة بدل الرمز.
+    for invalid in ("Aa1#abc", "demo#123", "DEMO#123", "Demo#abc", "Demo1234", "Demo 123"):
+        assert signup(password=invalid) == 400
+    assert signup() == 201
+    assert signup(username="example_1") == 409
+    assert client.post("/api/login", json=payload, headers=JSON).status_code == 204
+    assert client.get("/api/session").json()["role"] == workspace
+    for target in ("developer", "qa", "security"):
+        assert client.get("/developer-data.js?role=" + target).status_code == (200 if target == workspace else 403)
+    assert client.post("/security/r1/approve").status_code == 401
+
+
+# Verify the admin can switch workspaces without receiving approval powers.
+# نتحقق من تنقل المشرف دون منحه صلاحية الاعتماد.
+def test_admin_preview(client, monkeypatch):
+    monkeypatch.setitem(demo_session.ACCOUNTS, "admin", demo_session.ACCOUNTS["developer"])
+    assert client.post("/api/login", json={"username":"admin","password":"pw-dev"}, headers=JSON).status_code == 204
+    for role in ("developer", "qa", "security"):
+        assert client.get("/developer-data.js?role=" + role).status_code == 200
+    assert client.get("/developer-data.js?role=admin").status_code == 403
+    assert client.post("/security/r1/approve").status_code == 401
+
+
+# Check direct visits, wrong roles, successful sign-in and logout.
+# نختبر الرابط المباشر ورفض غير المشرف والدخول والخروج.
+def test_admin_access(client, monkeypatch):
+    monkeypatch.setitem(demo_session.ACCOUNTS, "admin", demo_session.ACCOUNTS["developer"])
+    def visit():
+        return client.get("/admin", follow_redirects=False)
+    assert visit().headers["location"] == "/?role=login&next=admin"
+    assert login(client).status_code == 204
+    assert visit().status_code == 303
+    def enter(name, password):
+        return client.post("/api/admin/login", json={"username": name, "password": password}, headers=JSON)
+    assert enter("developer", "pw-dev").status_code == 401
+    assert enter("admin", "wrong").status_code == 401
+    assert visit().status_code == 303
+    assert enter("admin", "pw-dev").status_code == 204
+    assert visit().status_code == 200
+    assert client.post("/api/logout", headers=JSON).status_code == 204
+    assert visit().status_code == 303
+
+# Exercise admin isolation, redaction and workspace restrictions.
+# نختبر عزل الإدارة وحجب الأسرار وحدود تغيير المساحة.
+def test_admin_overview(client, monkeypatch):
+    monkeypatch.setitem(demo_session.ACCOUNTS, "admin", demo_session.ACCOUNTS["developer"])
+    path = "/api/admin/overview"
+    edit = "/api/admin/workspace"
+    payload = {"username": "tester", "password": "Demo#123", "role": "developer"}
+    move = {"name": "tester", "role": "developer", "new": "qa"}
+    assert client.get(path).status_code == 403
+    assert client.post("/api/register", json=payload, headers=JSON).status_code == 201
+    login_data = {"username": "tester", "password": "Demo#123"}
+    assert client.post("/api/login", json=login_data, headers=JSON).status_code == 204
+    assert client.post(edit, json=move, headers=JSON).status_code == 403
+    assert client.get(path).status_code == 403
+    client.cookies.clear()
+    assert client.post("/api/admin/login", json={"username":"admin","password":"pw-dev"}, headers=JSON).status_code == 204
+    data = client.get(path).json()
+    assert data["sessions"] == 1 and set(data["users"][0]) == {"name", "role", "fixed", "uid", "disabled"}
+    move["uid"] = data["users"][0]["uid"]
+    assert client.post(edit, json=move | {"new":"admin"}, headers=JSON).status_code == 409
+    assert client.post(edit, json=move, headers=JSON).status_code == 204
+    data = client.get(path).json()
+    assert data["sessions"] == 0 and data["users"][0]["role"] == "qa"
+    assert data["changes"][0]["name"] == "tester"
+
+
+# Verify removal against temporary accounts only.
+# نختبر الحذف على حسابات مؤقتة فقط.
+def test_admin_removal(client, monkeypatch):
+    monkeypatch.setitem(demo_session.ACCOUNTS, "admin", demo_session.ACCOUNTS["developer"])
+    ids = {}
+    def remove(name):
+        return client.post("/api/admin/remove", json={"name": name, "role": "developer", "uid": ids.get(name, 1)}, headers=JSON).status_code
+
+    payload = {"username": "tester", "password": "Demo#123", "role": "developer"}
+    assert client.post("/api/register", json=payload, headers=JSON).status_code == 201
+    token = demo_session.login(None, "Demo#123", None, "tester")
+    demo = demo_session.login("developer", "pw-dev", None)
+    assert token and demo and remove("tester") == 403
+    assert client.post("/api/admin/login", json={"username":"admin","password":"pw-dev"}, headers=JSON).status_code == 204
+    assert all(u["role"] != "admin" for u in client.get("/api/admin/overview").json()["users"])
+    ids.update({u["name"]:u["uid"] for u in client.get("/api/admin/overview").json()["users"]})
+    assert remove("admin") == 409
+    # Re-enabling requires a fresh login. Reusing a name never reuses its history.
+    # يتطلب التفعيل دخولًا جديدًا ولا تنتقل السجلات عند إعادة استخدام الاسم.
+    target = {"name":"tester", "role":"developer", "uid":ids["tester"]}
+    assert client.post("/api/admin/disable", json=target, headers=JSON).status_code == 204
+    assert not demo_session.session_role(token)
+    assert not demo_session.login(None, "Demo#123", None, "tester")
+    assert client.post("/api/admin/enable", json=target, headers=JSON).status_code == 204
+    token = demo_session.login(None, "Demo#123", None, "tester")
+    assert token
+    assert remove("tester") == 204 and remove("tester") == 409
+    assert not demo_session.session_role(token) and demo_session.session_role(demo) == "developer"
+    assert client.post("/api/register", json=payload, headers=JSON).status_code == 201
+    assert remove("tester") == 409
+    snapshot = client.get("/api/admin/overview").json()
+    assert snapshot["users"][0]["uid"] != ids["tester"]
+    assert all(event["uid"] == ids["tester"] for event in snapshot["changes"])
+    assert remove("developer") == 204
+    assert not demo_session.session_role(demo)
+    assert not demo_session.login("developer", "pw-dev", None)
+    assert client.get("/api/admin/overview").json()["sessions"] == 0

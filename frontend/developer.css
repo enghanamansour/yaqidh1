@@ -105,14 +105,16 @@ code,pre,.mono { font-family:"IBM Plex Mono",Consolas,monospace; }
 .plot-day small { display:none; position:absolute; inset:0 0 auto; z-index:1; padding:6px; background:var(--panel); border:1px solid var(--line); border-radius:8px; font-size:.8rem; color:var(--text); pointer-events:none; }
 .plot-day:is(:hover,:focus) { background:var(--wash); }
 .plot-day:is(:hover,:focus) small { display:block; }
-.trial-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-evenly; gap:16px; padding-top:10px; }
-.trial-ring { width:136px; height:136px; border-radius:50%; padding:14px; background:conic-gradient(var(--ok) 0 var(--a),var(--accent) var(--a) var(--b),var(--warn) var(--b)); }
-.trial-ring div { display:grid; align-content:center; text-align:center; height:100%; border-radius:50%; background:var(--panel); font-size:.78rem; color:var(--muted); }
-.trial-ring strong { font-size:1.7rem; color:var(--text); }
-.trial-key { flex:1; min-width:116px; font-size:.86rem; }
-.trial-key div { display:flex; gap:7px; padding:6px 0; }
-.trial-key b { color:var(--tone); }
-.trial-key strong { margin-inline-start:auto; }
+/* Keep counts above their columns in both reading directions. */
+/* تبقى الأعداد فوق الأعمدة وتتبع المحاولات اتجاه لغة الواجهة. */
+.trial-total { display:flex; align-items:center; gap:10px; font-size:.88rem; color:var(--muted); }
+.trial-total strong { color:var(--accent); background:var(--wash); border-radius:9px; padding:2px 10px; }
+.trial-bars { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); list-style:none; margin:36px 0 0; padding:0; text-align:center; }
+.trial-column { height:144px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; border-bottom:1px solid var(--muted); background:repeating-linear-gradient(to top,transparent 0 35px,var(--line) 35px 36px); }
+.trial-column strong { flex:none; line-height:26px; font-size:1rem; color:var(--text); }
+.trial-column i { flex:none; width:min(52%,52px); border-radius:7px 7px 0 0; background:var(--tone); }
+.trial-bars span { display:block; margin-top:10px; font-size:.82rem; color:var(--muted); }
+
 .chart-row { display:flex; align-items:center; justify-content:space-between; gap:14px; }
 .header-inner { min-height:72px; }
 .brand { justify-content:flex-start; font-weight:600; }
@@ -857,10 +859,6 @@ body.landing { background:var(--bg); }
 .signin form { padding:clamp(24px,4vw,54px); min-width:0; }
 #portal .signin h1 { font-size:2.2rem; margin:12px 0 4px; }
 #portal .signin p { font-size:.97rem; }
-.role-picker { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:24px 0; }
-.role-picker button { border:1px solid var(--line); background:var(--inset); color:var(--muted); border-radius:13px; padding:13px 3px; font-size:.9rem; }
-.role-picker b { display:block; font:600 1.15rem monospace; margin-bottom:6px; }
-.role-picker button:is(:hover,[aria-pressed=true]) { border-color:var(--accent); background:var(--wash); color:var(--accent); }
 .signin label { display:block; font-size:.93rem; margin:16px 0 6px; }
 .signin input { width:100%; padding:12px 15px; background:var(--inset); border-radius:10px; }
 #identity,.login-note { color:var(--muted); }
@@ -877,5 +875,144 @@ body.landing { background:var(--bg); }
   .signin aside h2 { font-size:1rem; }
   .signin aside p,.signin .role-route,.login-symbol { display:none; }
   .signin form { padding:20px; }
-  .role-picker button { font-size:.78rem; }
 }
+
+/* Separate demo selection from personal sign-in and registration. */
+/* نفصل اختيار حساب العرض عن الدخول الشخصي والتسجيل. */
+.account-modes { display:flex; gap:4px; padding:4px; border:1px solid var(--line); background:var(--inset); border-radius:14px; margin:18px 0 }
+.account-modes button { flex:1; border:0; border-radius:10px; padding:10px 3px; background:transparent; color:var(--muted); font:inherit; font-size:.88rem; cursor:pointer }
+.account-modes button[aria-pressed=true] { background:var(--wash); color:var(--accent); font-weight:700 }
+#identity:not([readonly]) {color:inherit}
+#switch-space {max-width:190px}
+.header-actions:has(#switch-space) {flex-wrap:wrap}
+@media(max-width:700px){.header-inner:has(#switch-space){flex-wrap:wrap;height:auto}.header-actions:has(#switch-space){justify-content:center;width:100%}}
+/* Match the registration selector to the other fields. */
+/* توحيد عرض اختيار النوع مع حقول التسجيل. */
+#workspace-type {width:100%; min-height:48px; margin-bottom:12px;}
+
+/* Show the strength meter in both themes. */
+/* نوضح قوة كلمة المرور في المظهرين. */
+#password-guide { margin:12px 0 16px; font-size:.85rem; color:var(--muted); --meter:var(--bad) }
+.strength-label { display:flex; justify-content:space-between; align-items:center }
+.strength-track { display:flex; gap:5px; margin:7px 0 10px }
+.strength-track i { flex:1; height:5px; background:var(--line); border-radius:5px; transition:background .18s }
+#password-guide[data-level="2"] { --meter:var(--warn) }
+#password-guide[data-level="3"] { --meter:var(--ok) }
+#password-guide:not([data-level="0"]) strong {color:var(--meter)}
+#password-guide[data-level="1"] i:first-child,#password-guide[data-level="2"] i:nth-child(-n+2),#password-guide[data-level="3"] i {background:var(--meter)}
+
+/* Field guidance uses text and borders so errors remain visible in both themes. */
+/* نميّز أخطاء الحقول بالنص والإطار في الوضعين الفاتح والداكن. */
+.signin .field-hint,.signin .field-error {display:block;font-size:.84rem;line-height:1.55;margin-top:5px;color:var(--muted)}
+.signin .field-error {color:var(--bad);font-weight:600}
+.signin .field-error:empty,.signin .field-hint:has(+ .field-error:not(:empty)){display:none}
+.signin [aria-invalid="true"] {border-color:var(--bad);outline:1px solid var(--bad)}
+.signin #workspace-type {margin-bottom:0}
+
+/* Distinguish server reports from the explicitly selected demo. */
+/* نميز تقارير الخادم عن العرض التجريبي المختار يدويًا. */
+.data-source {align-items:center;flex-wrap:wrap;gap:10px;margin-block:12px}
+.data-source #connection {color:var(--muted);font-size:.88rem;margin-inline-end:auto}
+.data-source .control {font-size:.86rem;padding:7px 12px}
+
+/* Scope the admin workspace to preserve the team dashboards. */
+/* نحصر تنسيق الإدارة حتى لا تتغير لوحات الفرق. */
+#portal:has(.adm) {max-width:1280px;padding-top:32px}
+.adm,#am-body {display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.adm .am-row,.adm nav,.adm button,.adm span,.am-user b {display:flex;align-items:center;gap:10px}
+.adm .am-row {justify-content:space-between;flex-wrap:wrap;overflow-wrap:anywhere}
+.adm small,.adm span {color:var(--muted);font-size:.92rem}
+.adm .am-heading>div:first-child small {color:var(--accent);font:bold .76rem monospace;letter-spacing:.16em}
+#portal .adm h1 {font-size:2rem;margin:5px 0}
+.adm h2 {font-size:1.14rem}
+.adm button,.adm input,.adm select {background:var(--inset);border:1px solid var(--line);border-radius:11px;padding:9px 14px;min-height:42px;font-size:.91rem;max-width:100%}
+.adm select {padding-inline-end:32px}
+.adm button {color:var(--accent);justify-content:center}
+.adm nav {position:static;width:100%;background:var(--panel);padding:6px;border:1px solid var(--line);border-radius:16px;display:grid;grid-template-columns:repeat(4,1fr)}
+.adm nav button {background:none;color:var(--muted);border-color:transparent;font-weight:600}
+.adm button:hover {background:var(--wash);color:var(--text)}
+.adm nav button[aria-pressed=true] {background:linear-gradient(115deg,#8047ec,#5b22c5);color:white;box-shadow:0 4px 14px #5115bd35}
+.am-stats,.am-pair {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.am-pair {grid-template-columns:1fr 1fr}
+.adm article {background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;min-width:0;box-shadow:0 7px 20px #15083209}
+.am-stats article {position:relative;background:linear-gradient(120deg,color-mix(in srgb,var(--tone) 10%,transparent),transparent 75%),var(--panel)}
+.adm strong {display:block;font:bold 2rem/1.25 system-ui;margin-top:6px}
+.adm em {display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font:600 .85rem monospace;color:var(--accent);background:var(--wash);flex:none}
+.am-stats em {position:absolute;inset-inline-end:18px;top:calc(50% - 22px);width:44px;height:44px;color:color-mix(in srgb,var(--tone) 78%,var(--text));background:color-mix(in srgb,var(--tone) 14%,transparent)}
+.am-stats svg {width:24px;height:24px}
+.am-chart {display:grid;grid-template-columns:43% 1fr;align-items:center;gap:8%;margin:20px 0 0}
+.am-ring {aspect-ratio:1;width:min(100%,190px);border-radius:50%;display:grid;place-items:center;margin:auto}
+.am-ring>div {background:var(--panel);border-radius:50%;width:80%;aspect-ratio:1;display:grid;place-content:center;text-align:center}
+.am-chart .am-row {padding:9px 0}
+.adm i {width:10px;height:10px;border-radius:50%}
+.am-service,.am-user {padding:13px 0;border-bottom:1px solid var(--line)}
+.am-service svg {color:var(--accent)}
+.adm .am-service:last-child {border:0}
+.adm .am-pill {background:var(--inset);padding:4px 11px;border-radius:30px;font-size:.82rem}
+.adm article>small {display:block;margin-top:14px;font-size:.83rem}
+.am-user {display:grid;grid-template-columns:2fr 1.4fr 1fr 1fr;gap:12px;align-items:center;overflow-wrap:anywhere}
+.am-user:hover {background:var(--inset)}
+.am-empty {display:grid;place-items:center;text-align:center;gap:12px;padding:40px 0;color:var(--muted)}
+.am-empty svg {color:var(--accent);width:38px;height:38px}
+
+/* Keep all controls visible on narrow screens. */
+/* نرتب أدوات التحكم في صفوف قصيرة لشاشات الجوال. */
+@media(max-width:950px){
+  .am-stats,.adm nav {grid-template-columns:1fr 1fr}
+  .am-pair {grid-template-columns:minmax(0,1fr)}
+  .am-user {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .adm article {padding:14px}
+  .adm nav button {padding:8px 3px;font-size:.83rem;gap:6px}
+  .am-stats,.adm nav {gap:8px}
+  .am-stats em {width:30px;height:30px;top:auto;bottom:16px;inset-inline-end:10px}
+  .am-stats svg {width:18px;height:18px}
+  .adm span,.adm small {font-size:.8rem}
+  .am-chart {grid-template-columns:37% 1fr;gap:5%}
+  .am-ring strong {font-size:1.3rem}
+  .adm .am-row {min-width:0}
+  .am-user b {flex-wrap:wrap}
+}
+
+/* Keep destructive actions separate from workspace selection. */
+/* نفصل إجراء الحذف عن اختيار مساحة الحساب. */
+.adm .am-actions {display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.adm .am-user {grid-template-columns:1.3fr 1fr 1fr minmax(405px,2fr)}
+.adm .am-remove {color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+.adm .am-remove:hover:not(:disabled) {background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.adm .am-remove:disabled {opacity:.45;cursor:not-allowed}
+.adm .am-confirm {background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:24px;width:min(440px,92vw)}
+.adm .am-confirm::backdrop {background:#09051dc9}
+.adm .am-confirm form {display:grid;gap:18px;overflow-wrap:anywhere}
+.adm .am-confirm input {display:block;width:100%;margin-top:8px}
+@media(max-width:950px){
+  .adm .am-user {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adm .am-actions {grid-column:1/-1;justify-content:flex-start}
+  .adm .am-actions:empty {display:none}
+}
+
+/* Keep each identifier next to its account on every screen. */
+/* نعرض المعرّف بجانب صاحبه على مختلف الشاشات. */
+.adm .am-id {display:grid;gap:2px;color:var(--text)}
+.adm .am-id small {font:normal .78rem monospace}
+
+/* Keep profile, inbox and decision controls within the developer workspace. */
+/* ننسق أدوات الملف والإشعارات والقرار ضمن مساحة المطوّر. */
+#dev-dialog {color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:20px;width:min(470px,94vw);padding:22px;max-height:84dvh;overflow:auto;box-shadow:0 22px 80px #0c061d66}
+#dev-dialog::backdrop {background:#0d0624a8;backdrop-filter:blur(4px)}
+.dev-title,.dev-identity,.dev-choice {display:flex;align-items:center;align-content:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dev-title {margin-bottom:20px}
+.dev-identity {background:var(--wash);padding:14px;border-radius:12px;color:var(--accent);margin-bottom:16px}
+#dev-profile,#dev-profile label,.dev-update {display:grid;gap:8px}
+#dev-profile label,#dev-profile details {margin-block:8px}
+#dev-profile input {min-width:0;width:100%;padding:10px;background:var(--inset);border:1px solid var(--line);border-radius:10px}
+#dev-profile summary {cursor:pointer;color:var(--accent)}
+#dev-profile small,.dev-update small,.dev-choice span {color:var(--muted);font-size:.86rem}
+#dev-note {color:var(--bad)}
+.dev-update {width:100%;background:var(--inset);border:1px solid var(--line);padding:14px;text-align:start;border-radius:12px;margin-top:10px;overflow-wrap:anywhere}
+.dev-update strong {color:var(--accent)}
+.dev-update:hover {border-color:var(--accent)}
+.dev-choice {justify-content:flex-start;margin-top:15px}
+.dev-choice button:first-child,#dev-profile button {background:#682fd7;color:white}
+#dev-account {overflow:hidden;text-overflow:ellipsis;max-width:180px;white-space:nowrap}

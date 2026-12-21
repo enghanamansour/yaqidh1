@@ -1,7 +1,7 @@
 # اقتراح إصلاح للمطوّر: قواعد إصلاح سطر واحد (كتبها محمد)، تشتغل داخل محرّك الإصلاح المشترك (backend/shared/fix).
 # المحرّك يتولى المحاولات (حتى ٣) والتجربة في النسخة المعزولة، وهذا الملف يبني الـ diff فقط.
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from difflib import unified_diff
 from pathlib import Path, PurePosixPath
@@ -17,6 +17,19 @@ class LineFixRule:
     original: str
     replacement: str
     explanation: str
+
+
+# Exact QA rule IDs and source lines only. Unknown findings need manual review.
+# نطابق معرّف الفحص والسطر الأصلي معًا، ونترك الحالات غير المعروفة للمراجعة اليدوية.
+DEFAULT_RULES = {
+    "blank": LineFixRule("    if not title:", "    if not title.strip():",
+                         "تجاهل الفراغات عند التحقق من عنوان الكتاب قبل الحفظ."),
+    "blank-title-js": LineFixRule("  if (!input.length) return false;",
+                                  "  if (!input.trim().length) return false;",
+                                  "ارفض العنوان المكوّن من مسافات قبل إضافة الكتاب."),
+    "required-title": LineFixRule("    required = False", "    required = True",
+                                  "اجعل إدخال العنوان إلزاميًا قبل حفظ النموذج."),
+}
 
 
 # Build a patch from a matching rule and the project folder at the exact revision.
@@ -90,3 +103,27 @@ class RuleBasedFixProposer:
                 return patch
 
         raise CannotPropose("ما فيه قاعدة إصلاح تنطبق على هذي المشكلة")
+
+
+# Optional provider contract. No network client or credentials are created here.
+# عقد اختياري لمولّد الاقتراحات ولا ننشئ هنا أي اتصال أو مفاتيح خارجية.
+@dataclass
+class GeneratedFixProposer:
+    generate: "Callable[[list[Finding], Path, list[str]], tuple[str, str]]"
+    _explanations: dict[str, str] = field(default_factory=dict)
+
+    def propose(self, findings, project_dir, previous_failures):
+        # Return a draft only. The shared policy and isolated QA must both pass.
+        # نعيد مسودة فقط ويجب أن تجتاز السياسة وفحص الجودة المعزول.
+        try:
+            patch, reason = self.generate(findings, Path(project_dir), list(previous_failures))
+        except Exception as exc:
+            raise CannotPropose("تعذّر توليد اقتراح") from exc
+        if (not isinstance(patch, str) or not patch.startswith("--- ") or len(patch)>100000
+                or not isinstance(reason, str) or not reason.strip() or len(reason)>2000):
+            raise CannotPropose("لم يُرجع المولّد تعديلًا صالحًا مع شرح")
+        self._explanations[patch] = reason
+        return patch
+
+    def explain_fix(self, diff):
+        return self._explanations.get(diff, "")

@@ -66,14 +66,17 @@ class Sandbox:
     def command(self, workdir: Path, command: list[str], *, network: bool = False,
                 mounts: dict[Path, str] | None = None, env: dict[str, str] | None = None) -> list[str]:
         """أمر docker run كامل. الحاوية بدون إنترنت وبصلاحيات أقل، وتنحذف بعد الانتهاء."""
+        # Use an unprivileged Linux container identity on Windows hosts.
+        # نستخدم مستخدم لينكس محدود الصلاحيات للحاوية على ويندوز.
+        user = "1000:1000" if os.name == "nt" else f"{os.getuid()}:{os.getgid()}"
         cmd = [self.docker, "run", "--rm"]
         if not network:
             cmd += ["--network", "none"]
         cmd += ["--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "512",
-                "--memory", "2g", "--cpus", "2", "--user", f"{os.getuid()}:{os.getgid()}",
-                "-v", f"{workdir}:/work", "-w", "/work"]
+                "--memory", "2g", "--cpus", "2", "--user", user,
+                "-v", f"{Path(workdir).as_posix()}:/work", "-w", "/work"]
         for host, inside in (mounts or {}).items():
-            cmd += ["-v", f"{host}:{inside}:ro"]
+            cmd += ["-v", f"{Path(host).as_posix()}:{inside}:ro"]
         for key, value in (env or {}).items():
             cmd += ["-e", f"{key}={value}"]
         return [*cmd, self.image, *command]

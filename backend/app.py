@@ -10,7 +10,7 @@ from fastapi import FastAPI
 
 from backend import web
 from backend.developer import api as developer_api
-from backend.developer.fix import RuleBasedFixProposer
+from backend.developer.fix import DEFAULT_RULES, RuleBasedFixProposer
 from backend.developer.github import GitHubApi, NoGitHub
 from backend.developer.service import DeveloperService
 from backend.developer.store import DeveloperStore
@@ -46,10 +46,13 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None) -
     if security_demo.enabled() and not app.state.security_service.store.all():
         security_demo.seed(app.state.security_service.store)  # وضع التجربة: طلبات جاهزة للزائر
     # مرحلة المطوّر: فحص الجودة (qa) توصله صاحبة مرحلة QA: app.state.developer_service.qa = ...
-    # قواعد إصلاح المطوّر يضيفها الفريق في RuleBasedFixProposer({...}).
+    # QA supplies check_revision and check_isolated_patch. Match its check IDs in DEFAULT_RULES.
+    # يربط مسؤول الجودة فحص النسخة وفحص التعديل المعزول وتُطابق معرّفات الفحوص بالقواعد.
     github = GitHubApi(settings.github_token, settings.github_api_url) if settings.github_token else NoGitHub()
+    # Future provider hook: pass GeneratedFixProposer(generate) as fixer after configuring isolated QA.
+    # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
     app.state.developer_service = DeveloperService(
-        DeveloperStore(data / "developer"), github, qa=None, fixer=RuleBasedFixProposer({}), dashboard_url=settings.dashboard_url)
+        DeveloperStore(data / "developer"), github, qa=None, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url)
     app.include_router(security_routes.router)
     app.include_router(developer_api.router)
     app.include_router(web.router)  # آخر شي، لأن مساره /{name} يلتقط أي رابط من مقطع واحد
