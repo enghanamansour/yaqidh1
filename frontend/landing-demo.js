@@ -27,7 +27,7 @@
       checks: [["ok", "بدأ الفحص الأمني وشغّل أداتَي Semgrep وTrivy", "Started the security check and ran Semgrep and Trivy"], ["bad", "رصد ثغرات خطيرة وثغرة متوسطة", "Found high findings and a medium one"], ["ok", "جهّز إصلاحًا وجرّبه في نسخة معزولة", "Prepared a fix and tried it on an isolated copy"]],
       then: ["وأنت الآن في دور المطوّر.", "And you are now in the developer role."],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 4]] },
-    { role: 0, title: ["طلب الاستثناء", "Exception request"], say: ["أعدتُ الفحص: أُغلقت الثغرات الخطيرة، وبقيت ثغرة واحدة متوسطة. دورك الآن مطوّر: اطلب لها استثناءً من فريق الأمن.", "I re-scanned: the high findings are closed and one medium finding remains. You are the developer: ask the security team for an exception."],
+    { role: 0, title: ["طلب الاستثناء", "Exception request"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة و أُغلقت الثغرات الخطيرة، وبقيت ثغرة واحدة متوسطة.\nدورك الآن كـ مطوّر: تبي تطلب لها استثناءً من فريق الأمن.", "Yaqidh re-scanned the new revision: the high findings are closed and one medium finding remains.\nYou are now in the developer role: ask the security team for an exception."],
       go: [["طلب استثناء", "Request exception", 5]] },
     { role: 2, title: ["قرار الاستثناء", "Exception decision"], say: ["وصل طلب الاستثناء من المطوّر. دورك الآن مراجع الأمن: وافق على الاستثناء، أو ارفض الطلب.", "The developer's exception request arrived. You are the security reviewer: approve the exception, or decline it."],
       go: [["الموافقة على الاستثناء", "Approve exception", 6], ["رفض الطلب", "Decline request", 3, "ghost"]] },
@@ -39,7 +39,7 @@
   const RETURNED = ["المراجع رجّع الطلب للمطوّر. دورك الآن مطوّر: عدّل الكود وارفعه من جديد ليفحصه يَقِـــظ مرة أخرى.", "The reviewer sent the request back. You are the developer: change the code and push again so Yaqidh re-checks it."];
 
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
-  const ROLE_WORDS = /(دورك الآن |أنت الآن في دور |وأنت الآن في دور |you are now in the |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
+  const ROLE_WORDS = /(دورك الآن كـ |دورك الآن |أنت الآن في دور |وأنت الآن في دور |you are now in the |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
 
   const NAMES = /يَقِـــظ|Yaqidh|QA Tester|QA tester|Security Tester/g;
 
