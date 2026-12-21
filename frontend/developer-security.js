@@ -51,14 +51,14 @@
 
   const fixBlock = () => !fixes.length ? "" : `<h3>${L("إصلاحات أمنية مقترحة", "Proposed security fixes")}</h3>
     <p class="meta">${L("نجحت في نسخة معزولة. القبول لا يطبّق التعديل تلقائيًا.", "Passed on an isolated copy. Accepting does not apply the patch.")}</p>
-    <ul>${fixes.map(row => `<li><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><bdi>${esc(row.names.join(", "))}</bdi></span></span>
+    <ul>${fixes.map(row => `<li><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.names.join(", "))}</bdi></span></span>
       ${row.decision ? `<span class="sec-actions">${fixState(row)}</span>` : ""}
       <details class="sec-review"><summary>${L("مراجعة الإصلاح", "Review fix")}</summary><pre dir="ltr">${diff(row.fx.diff)}</pre>
       ${row.decision ? "" : `<span class="sec-actions">${fixState(row)}</span>`}</details></li>`).join("")}</ul>`;
 
   const exceptionBlock = () => !rows.length ? "" : `<h3>${L("ثغرات أمنية متوسطة", "Medium security findings")}</h3>
     <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن.", "You can request an exception; the security team decides.")}</p>
-    <ul>${rows.map(row => `<li><span><strong><bdi>${esc(row.f.name)}</bdi></strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><bdi>${esc(row.f.file)}${row.f.line ? ":" + esc(row.f.line) : ""}</bdi></span></span><span class="sec-actions">${state(row)}</span></li>`).join("")}</ul>`;
+    <ul>${rows.map(row => `<li><span><strong><bdi>${esc(row.f.name)}</bdi></strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.f.file)}${row.f.line ? ":" + esc(row.f.line) : ""}</bdi></span></span><span class="sec-actions">${state(row)}</span></li>`).join("")}</ul>`;
 
   const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن", "Rejected by security")}</h3>
     <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(label(rec.release_id))}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;

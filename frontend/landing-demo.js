@@ -10,7 +10,7 @@
   // Each step: who plays, the screen it shows (assets/demo-step<n>.png), what the agent says, and the buttons.
   // كل خطوة: الدور الحالي، صورة من واجهته، كلام الوكيل، والأزرار.
   const STEPS = [
-    { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], shot: "developer", say: ["مرحبًا! أنا مساعد يَقِـــظ. دورك الآن مطوّر: عدّلت كود طلب الدمج وتريد رفعه على الـ GitHub. اضغط «ارفع طلب الدمج».", "Hi, I'm the Yaqidh assistant. You are the developer: you changed some code and want to push it to GitHub. Press “Push pull request”."],
+    { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], shot: "developer", say: ["مرحبًا! أنا مساعد يَقِـــظ. دورك الآن مطوّر: وتريد أن ترفع كودك على الـ GitHub. اضغط «ارفع طلب الدمج».", "Hi, I'm the Yaqidh assistant. You are the developer: and you want to push your code to GitHub. Press “Push pull request”."],
       go: [["push", "ارفع طلب الدمج", "Push pull request", 1]] },
     { role: 0, title: ["فحص الجودة", "Quality check"], shot: "developer", say: ["فحص الجودة فشل، واقترحتُ إصلاحًا وجرّبته في نسخة معزولة ونجح. القرار لك: اعتمده وارفعه.", "The quality check failed. I proposed a fix, tried it on an isolated copy, and it passed. Your call: approve and push it."],
       go: [["push", "اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
@@ -24,6 +24,9 @@
       go: [["restart", "ابدأ من جديد", "Start over", 0]] }
   ];
 
+  // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
+  const ROLE_WORDS = /(دورك الآن |You are (?:the )?)(مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
+
   window.guideDemo = function (L) {
     const root = document.getElementById("guide");
     if (!root) return;
@@ -32,8 +35,8 @@
     // The story is a chain: finished links turn green, only the current one is open.
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
-      <p>${esc(L(step.say[0], step.say[1]))}</p>
-      <img class="ld-shot" src="assets/demo-step${state.step + 1}.png" alt="${L("صورة من صفحة: " + step.title[0], "Screenshot: " + step.title[1])}">
+      <p>${esc(L(step.say[0], step.say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>
+      <img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=2" alt="${L("صورة من صفحة: " + step.title[0], "Screenshot: " + step.title[1])}">
       <div class="ld-actions">${step.go.map(([act, ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}">${L(ar, en)}</button>`).join("")}</div></div>`;
     root.innerHTML = `<ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
