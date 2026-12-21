@@ -9,3 +9,11 @@
 .sec-state.wait, .sec-state.bad { color:var(--muted); }
 /* Shown on the overview only. */
 #metrics[hidden] ~ #sec-exceptions { display:none; }
+#sec-exceptions ul + h3 { margin-top:22px; }
+.sec-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#sec-exceptions details { flex:1 0 100%; min-width:0; }
+#sec-exceptions summary { cursor:pointer; color:var(--muted); }
+#sec-exceptions pre { margin:8px 0 0; padding:10px; overflow-x:auto; border:1px solid var(--line); border-radius:10px; text-align:left; font-size:.8rem; }
+#sec-exceptions pre span { display:block; }
+#sec-exceptions pre .add { color:var(--ok); }
+#sec-exceptions pre .del { color:#c0392b; }
