@@ -17,3 +17,7 @@
 #sec-exceptions pre span { display:block; }
 #sec-exceptions pre .add { color:var(--ok); }
 #sec-exceptions pre .del { color:#c0392b; }
+#sec-exceptions .sec-review summary { list-style:none; text-align:center; padding:11px; font-weight:700; color:#fff; background:linear-gradient(120deg,#8536ee,#5d22ca); border:1px solid #9257f4; border-radius:12px; }
+#sec-exceptions .sec-review summary::-webkit-details-marker { display:none; }
+#sec-exceptions .sec-review .sec-actions { margin-top:10px; }
+#sec-exceptions .sec-review .sec-actions button { flex:1; }

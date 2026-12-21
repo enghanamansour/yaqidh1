@@ -264,7 +264,7 @@ function actionBoard(tasks) {
   return `<section class="panel work-table"><header><h2>${D("مهامي","My actions")} <span class="count">${number(tasks.length)}</span></h2><button class="control" data-group="1">${D("عرض الكل","View all")}</button></header>
     <div class="work-list">${tasks.map(r=>`<button data-preview="${esc(keyFor(r))}" aria-pressed="${keyFor(r)===key}"><code dir="ltr">#${r.submission.pull_request}</code>
     <span>${esc(local(r.title))}<small><bdi>${esc(r.submission.repository)}</bdi></small></span>${currentBadge(r)}
-    <code dir="ltr">${esc(r.submission.revision.slice(0,7))}</code></button>${verifiedPatch(r)&&!r.decision?`<button class="review-fix" data-fix-review data-inspect="${esc(keyFor(r))}">${D("مراجعة الإصلاح","Review fix")} ↗</button>`:""}`).join("")||esc(t("empty"))}</div></section>
+    <code dir="ltr">${esc(r.submission.revision.slice(0,7))}</code></button>`).join("")||esc(t("empty"))}</div></section>
     <aside class="panel brief">${preview}${selected?`<button class="primary-review" data-inspect="${esc(key)}">${verifiedPatch(selected)?D("مراجعة الإصلاح","Review fix"):D("فتح التقرير","Open report")} ↗</button>`:""}</aside>`;
 }
 function summaryCard(r,includeTrial=true) {
@@ -364,7 +364,6 @@ document.addEventListener("click",event=>{
   if(d.view) openDesk(d.view);
   if(d.pref) $(d.pref).click();
   if(d.inspect) openDesk("requests",null,d.inspect,d.version||null);
-  if(d.fixReview!==undefined) document.querySelector("#details .fix")?.scrollIntoView({block:"start"});
   if(d.group!==undefined){
     const selected=desk.groups[d.group];
     openDesk("requests",d.group==="0"?null:r=>selected.includes(r));

@@ -1054,9 +1054,3 @@ html[lang=en] .with-avatar::before { content:"S"; }
 }
 /* Phones: no preview card under the task list. */
 @media(max-width:700px) { #developer #actions .brief { display:none; } }
-/* Phones: the review button sits under the task that has a proven fix. */
-.review-fix { display:none; }
-@media(max-width:700px) {
-  #developer #actions .work-list .review-fix { display:block; width:100%; margin:8px 0 4px; padding:12px; text-align:center; font-weight:700; cursor:pointer; color:#fff; background:linear-gradient(120deg,#8536ee,#5d22ca); border:1px solid #9257f4; border-radius:12px; }
-  #details .fix { scroll-margin-top:12px; }
-}

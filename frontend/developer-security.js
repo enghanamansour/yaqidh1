@@ -45,8 +45,9 @@
   const fixBlock = () => !fixes.length ? "" : `<h3>${L("إصلاحات أمنية مقترحة", "Proposed security fixes")}</h3>
     <p class="meta">${L("نجحت في نسخة معزولة. القبول لا يطبّق التعديل تلقائيًا.", "Passed on an isolated copy. Accepting does not apply the patch.")}</p>
     <ul>${fixes.map(row => `<li><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(row.release)} · ${esc(row.names.join(", "))}</bdi></span></span>
-      <span class="sec-actions">${fixState(row)}</span>
-      <details><summary>${L("عرض التعديل", "Show the change")}</summary><pre dir="ltr">${diff(row.fx.diff)}</pre></details></li>`).join("")}</ul>`;
+      ${row.decision ? `<span class="sec-actions">${fixState(row)}</span>` : ""}
+      <details class="sec-review"><summary>${L("مراجعة الإصلاح", "Review fix")}</summary><pre dir="ltr">${diff(row.fx.diff)}</pre>
+      ${row.decision ? "" : `<span class="sec-actions">${fixState(row)}</span>`}</details></li>`).join("")}</ul>`;
 
   const exceptionBlock = () => !rows.length ? "" : `<h3>${L("ثغرات أمنية متوسطة", "Medium security findings")}</h3>
     <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن.", "You can request an exception; the security team decides.")}</p>
