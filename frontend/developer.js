@@ -1582,3 +1582,17 @@ function showPortal() {
 window.addEventListener("pageshow",event=>{if(event.persisted) location.reload()});
 if(location.hostname==="127.0.0.1" && location.port==="8765") location.replace("http://127.0.0.1:8766/"+location.search+location.hash);
 else startPortal();
+
+// Phones: ☰ opens the side menu; choosing an item or tapping outside closes it.
+// بالجوال: القائمة الجانبية تنفتح بالزر وتنقفل عند الاختيار أو الضغط خارجها.
+(() => {
+  const open = document.getElementById("menu-open"), nav = document.getElementById("desk-nav");
+  if (!open || !nav) return;
+  const set = on => { nav.classList.toggle("open", on); open.setAttribute("aria-expanded", on); };
+  document.addEventListener("click", event => {
+    const path = event.composedPath();
+    if (path.includes(open)) set(!nav.classList.contains("open"));
+    else if (!path.includes(nav) || path.some(el => el.tagName === "BUTTON")) set(false);
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") set(false); });
+})();

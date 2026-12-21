@@ -1017,19 +1017,16 @@ body.landing { background:var(--bg); }
 .dev-choice button:first-child,#dev-profile button {background:#682fd7;color:white}
 #dev-account {overflow:hidden;text-overflow:ellipsis;max-width:180px;white-space:nowrap}
 html[lang=en] .with-avatar::before { content:"S"; }
-/* Phones: the menu is one row you swipe, and the profile chip is hidden to save space. */
+/* Phones: the menu is a side drawer opened by the ☰ button; the profile chip is hidden to save space. */
+#menu-open { display:none; }
 @media(max-width:700px) {
-  #desk-nav, .compact #desk-nav { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; gap:4px; }
-  #desk-nav::-webkit-scrollbar { display:none; }
-  #desk-nav button, .compact #desk-nav button { flex:0 0 auto; }
-  #desk-nav #fold { display:none; }
-  .compact #desk-nav span { display:inline; }
+  #menu-open { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; margin-bottom:14px; font-size:1.3rem; cursor:pointer; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+  #developer #desk-nav { position:fixed; inset-block:0; inset-inline-start:0; z-index:60; display:none; flex-direction:column; flex-wrap:nowrap; gap:4px; width:min(270px,78vw); margin:0; padding:18px 12px; overflow-y:auto; border-radius:0; box-shadow:0 0 0 100vmax #0e081c8c; }
+  #developer #desk-nav.open { display:flex; }
+  #developer #desk-nav button, #developer .compact #desk-nav button { flex:none; justify-content:flex-start; width:100%; }
+  #developer .compact #desk-nav span { display:inline; }
   #dev-account { display:none; }
-}
-/* Phones: four equal menu tiles per swipe (no half-cut words), and the five numbers as one tidy list. */
-@media(max-width:700px) {
-  #developer #desk-nav { padding:8px; gap:0; scroll-snap-type:x mandatory; }
-  #developer #desk-nav button, #developer .compact #desk-nav button { flex:0 0 25%; flex-direction:column; justify-content:center; gap:6px; padding:10px 2px; font-size:.72rem; white-space:normal; text-align:center; line-height:1.35; scroll-snap-align:start; }
+  /* The five numbers as one tidy list. */
   #developer #metrics.metrics { display:block; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:4px 14px; }
   #developer #metrics .metric, #developer #metrics .metric:first-child { display:flex; align-items:center; gap:12px; width:100%; min-height:0; margin:0; padding:11px 0; background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; box-shadow:none; text-align:start; }
   #developer #metrics .metric:last-child { border-bottom:0; }
