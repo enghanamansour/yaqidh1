@@ -167,13 +167,13 @@ def test_demo_data_exists_only_in_demo_mode(tmp_path, monkeypatch):
     monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
     on = create_app(Settings(), tmp_path / "on")
     rows = {r.release_id: r for r in on.state.security_service.store.all()}
-    assert {"ABC1", "ABC4", "ABC6", "ABC7"} <= set(rows)
+    assert {"PR-128", "PR-123", "PR-121", "PR-127"} <= set(rows)
     svc = on.state.security_service
     with pytest.raises(Exception):
-        svc.approve("ABC1", "x")  # فيه ثغرات موقِفة
-    svc.approve("ABC4", "x")  # النظيف يقدر يوافق عليه
+        svc.approve("PR-128", "x")  # فيه ثغرات موقِفة
+    svc.approve("PR-123", "x")  # النظيف يقدر يوافق عليه
     demo.seed(svc.store)  # الإعادة تمسح قرار الزائر
-    assert svc.get("ABC4").approved_commit == ""
+    assert svc.get("PR-123").approved_commit == ""
 
 
 # Sign in by username and verify that only the saved workspace opens.

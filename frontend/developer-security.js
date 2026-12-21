@@ -6,7 +6,9 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const get = async path => { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
-  let rows = [], fixes = [], rejected = [], note = "";
+  let rows = [], fixes = [], rejected = [], titles = {}, note = "";
+  // "PR-128" reads as "#128 · title", the same way the developer's own list names it.
+  const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + titles[id] : "");
 
   async function load() {
     try {
@@ -14,6 +16,7 @@
       if (session.role !== "developer" || session.preview) return;
       const releases = (await get("/security")).filter(r => !r.approved);
       const all = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
+      titles = Object.fromEntries(all.map(rec => [rec.release_id, rec.title]));
       // A rejected revision shows its reason only; nothing is left to decide on it.
       const isRejected = rec => !!rec.rejected_commit && rec.rejected_commit === rec.commit;
       rejected = all.filter(isRejected);
@@ -48,17 +51,17 @@
 
   const fixBlock = () => !fixes.length ? "" : `<h3>${L("إصلاحات أمنية مقترحة", "Proposed security fixes")}</h3>
     <p class="meta">${L("نجحت في نسخة معزولة. القبول لا يطبّق التعديل تلقائيًا.", "Passed on an isolated copy. Accepting does not apply the patch.")}</p>
-    <ul>${fixes.map(row => `<li><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(row.release)} · ${esc(row.names.join(", "))}</bdi></span></span>
+    <ul>${fixes.map(row => `<li><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><bdi>${esc(row.names.join(", "))}</bdi></span></span>
       ${row.decision ? `<span class="sec-actions">${fixState(row)}</span>` : ""}
       <details class="sec-review"><summary>${L("مراجعة الإصلاح", "Review fix")}</summary><pre dir="ltr">${diff(row.fx.diff)}</pre>
       ${row.decision ? "" : `<span class="sec-actions">${fixState(row)}</span>`}</details></li>`).join("")}</ul>`;
 
   const exceptionBlock = () => !rows.length ? "" : `<h3>${L("ثغرات أمنية متوسطة", "Medium security findings")}</h3>
     <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن.", "You can request an exception; the security team decides.")}</p>
-    <ul>${rows.map(row => `<li><span><strong><bdi>${esc(row.f.name)}</bdi></strong><span class="meta"><bdi>${esc(row.release)} · ${esc(row.f.file)}${row.f.line ? ":" + esc(row.f.line) : ""}</bdi></span></span><span class="sec-actions">${state(row)}</span></li>`).join("")}</ul>`;
+    <ul>${rows.map(row => `<li><span><strong><bdi>${esc(row.f.name)}</bdi></strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><bdi>${esc(row.f.file)}${row.f.line ? ":" + esc(row.f.line) : ""}</bdi></span></span><span class="sec-actions">${state(row)}</span></li>`).join("")}</ul>`;
 
   const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن", "Rejected by security")}</h3>
-    <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(rec.release_id)}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;
+    <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(label(rec.release_id))}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;
 
   function draw() {
     host.hidden = !rows.length && !fixes.length && !rejected.length;
