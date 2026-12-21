@@ -8,8 +8,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="developer.css?v=38">
   <link rel="stylesheet" href="landing-demo.css?v=14">
+  <link rel="stylesheet" href="developer-security.css?v=1">
   <script src="landing-demo.js?v=12" defer></script>
   <script src="developer.js?v=40" defer></script>
+  <script src="developer-security.js?v=1" defer></script>
 </head>
 <body>
   <header class="header">
@@ -42,7 +44,7 @@
     <div id="load" role="status"></div>
     <div id="dashboard" hidden>
       <aside id="desk-nav"></aside><div class="desk-body"><h1 id="desk-name"></h1><button class="control" id="scope" hidden></button><div id="other" class="panel" hidden></div><section id="metrics" class="metrics" aria-labelledby="title"></section>
-      <div id="actions"></div><div id="workspace" class="workspace">
+      <div id="actions"></div><section id="sec-exceptions" hidden></section><div id="workspace" class="workspace">
         <section class="panel list-panel" aria-labelledby="pull-title">
           <div class="panel-title"><h2 id="pull-title"></h2><span id="pull-count" class="count"></span></div>
           <div class="filters">

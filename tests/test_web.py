@@ -295,3 +295,7 @@ def test_admin_removal(client, monkeypatch):
 
 def test_landing_demo_files_are_served(client):
     assert client.get("/landing-demo.js").status_code == 200 and client.get("/landing-demo.css").status_code == 200
+
+
+def test_developer_security_files_are_served(client):
+    assert client.get("/developer-security.js").status_code == 200 and client.get("/developer-security.css").status_code == 200

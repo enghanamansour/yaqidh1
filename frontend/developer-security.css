@@ -1,0 +1,11 @@
+#sec-exceptions { margin:16px 0; padding:18px; border:1px solid var(--line); border-radius:16px; background:var(--panel); }
+#sec-exceptions[hidden] { display:none; }
+#sec-exceptions h3 { margin:0 0 4px; }
+#sec-exceptions ul { list-style:none; margin:10px 0 0; padding:0; }
+#sec-exceptions li { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+#sec-exceptions li > span:first-child { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
+.sec-state { font-size:.85rem; font-weight:600; }
+.sec-state.good { color:var(--ok); }
+.sec-state.wait, .sec-state.bad { color:var(--muted); }
+/* Shown on the overview only. */
+#metrics[hidden] ~ #sec-exceptions { display:none; }
