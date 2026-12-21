@@ -13,7 +13,7 @@
   async function load() {
     try {
       const session = await get("/api/session");
-      if (session.role !== "developer" || session.preview) return;
+      if (session.role !== "developer" || session.preview) { draw(); return; }
       const releases = (await get("/security")).filter(r => !r.approved);
       const all = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
       titles = Object.fromEntries(all.map(rec => [rec.release_id, rec.title]));
@@ -64,8 +64,14 @@
     <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(label(rec.release_id))}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;
 
   function draw() {
-    host.hidden = !rows.length && !fixes.length && !rejected.length;
-    host.innerHTML = rejectedBlock() + fixBlock() + exceptionBlock() + `<p class="meta" role="status">${esc(note)}</p>`;
+    // How many requests have something here for the developer; shown on the security entry.
+    const count = new Set([...rows, ...fixes].map(r => r.release).concat(rejected.map(r => r.release_id))).size;
+    host.dataset.count = count;
+    const badge = document.querySelector('#tracks [data-track="security"] b');
+    if (badge) badge.textContent = count;
+    host.hidden = false;
+    const empty = count ? "" : `<p class="meta">${L("ما فيه شيء أمني ينتظرك الآن.", "Nothing on security is waiting for you.")}</p>`;
+    host.innerHTML = empty + rejectedBlock() + fixBlock() + exceptionBlock() + `<p class="meta" role="status">${esc(note)}</p>`;
   }
 
   host.addEventListener("click", async event => {

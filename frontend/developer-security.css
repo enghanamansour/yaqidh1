@@ -24,3 +24,13 @@
 /* Long lines of the proposed change wrap instead of scrolling sideways. */
 #sec-exceptions pre { white-space:pre-wrap; overflow-wrap:anywhere; }
 #sec-exceptions h3:not(:first-child) { margin-top:22px; }
+
+/* مدخلا الجودة والأمن في واجهة المطوّر */
+#tracks:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+#tracks button { padding:18px 12px; border-radius:18px; border:1px solid var(--line); background:var(--surface,transparent); color:var(--text); font:inherit; font-weight:700; font-size:1.15rem; cursor:pointer; }
+#tracks button b { display:inline-block; min-width:1.9em; margin-inline-start:6px; border-radius:999px; background:rgba(127,86,217,.14); }
+#tracks button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+#tracks button[aria-pressed="true"] b { background:rgba(255,255,255,.22); }
+#dashboard[data-view="overview"][data-track="quality"] #sec-exceptions,
+#dashboard[data-view="overview"][data-track="security"] :is(#actions,#analytics),
+#dashboard:not([data-view="overview"]) #sec-exceptions { display:none; }

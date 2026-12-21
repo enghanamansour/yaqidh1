@@ -306,7 +306,10 @@ function showDesk() {
   $("desk-name").hidden=false;
   $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا سما","Welcome, Sama"):t("title")):nav[view][1];
   $("workspace").hidden=!review;
-  $("analytics").hidden=$("metrics").hidden=$("actions").hidden=!overview;
+  $("analytics").hidden=$("actions").hidden=$("tracks").hidden=!overview;
+  $("metrics").hidden=true;
+  $("dashboard").dataset.view=view;
+  $("dashboard").dataset.track=desk.track||"quality";
   $("other").hidden=overview||review;
   $("scope").hidden=!desk.filter;
   $("scope").textContent=D("عرض كل الطلبات ×","Show all requests ×");
@@ -321,6 +324,10 @@ function showDesk() {
     $("metrics").innerHTML=cards.map(([name,icon,tone],i)=>`<button class="metric" data-group="${i}" data-tone="${tone}"><i>${icon}</i><strong>${i===3?(completed.length?number(Math.round(100*passed.length/completed.length))+"%":"—"):number(desk.groups[i].length)}</strong><span>${name}</span></button>`).join("");
     desk.tasks=tasks;
     $("actions").innerHTML=actionBoard(tasks);
+    // Two plain entries: everything about quality, or everything about security. / مدخلين: الجودة أو الأمن.
+    $("tracks").innerHTML=[["quality",D("الجودة","Quality"),number(tasks.length)],["security",D("الأمن","Security"),number(Number($("sec-exceptions").dataset.count||0))]]
+      .map(([id,name,n])=>`<button type="button" data-track="${id}" aria-pressed="${(desk.track||"quality")===id}">${name} <b>${n}</b></button>`).join("");
+    $("tracks").onclick=e=>{const b=e.target.closest("button[data-track]");if(b){desk.track=b.dataset.track;showDesk();}};
   } else if(view==="reports") $("other").innerHTML=rows.map(r=>requestLink(r)).join("")||t("empty");
   else if(view==="activity") $("other").innerHTML=state.data.rows.filter(r=>!state.repo||r.submission.repository===state.repo).flatMap(r=>(r.events||[]).map(e=>({e,r}))).sort((a,b)=>Date.parse(b.e.at)-Date.parse(a.e.at)).map(({r,e})=>requestLink(r,t(e.kind)+(e.at?" · "+formatDate(e.at,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""),true)).join("")||t("noData");
   else if(view==="settings") $("other").innerHTML=`<h2>${D("تفضيلات العرض","Display preferences")}</h2><button class="control" data-pref="language">${t("language")}</button> <button class="control" data-pref="theme">${t("theme")}</button>`;
