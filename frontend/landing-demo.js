@@ -59,17 +59,17 @@
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
       ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=7`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
       <div class="ld-actions">${go.map(([ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}"${kind ? " data-back" : ""}>${L(ar, en)}</button>`).join("")}</div></div>`;
+    // All numbers sit in one row on top; only the current step's card is below. / الأرقام بصف واحد فوق، وتحتها بطاقة الخطوة الحالية بس.
     root.innerHTML = `<ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
-      return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""}><span class="ld-node">${kind === "done" ? "✓" : i + 1}</span>
-        <div class="ld-link"><span class="ld-title">${L(item.title[0], item.title[1])}</span>${kind === "now" ? card : ""}</div></li>`;
-    }).join("")}</ol>${state.step && state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}`;
+      return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : i + 1}</span></li>`;
+    }).join("")}</ol><h3 class="ld-title">${L(step.title[0], step.title[1])}</h3>${card}${state.step && state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}`;
     const move = button => {
       state.step = Number(button.dataset.to);
       state.returned = button.hasAttribute("data-back");
       window.guideDemo(L);
       // Always bring the new step's number to the top, so the move is seen. / رقم الخطوة الجديدة يطلع فوق دائماً عشان يبان الانتقال.
-      const now = root.querySelector(".ld-chain li.now"), header = document.querySelector("header");
+      const now = root.querySelector(".ld-chain"), header = document.querySelector("header");
       if (now) window.scrollTo({ top: window.scrollY + now.getBoundingClientRect().top - (header?.getBoundingClientRect().bottom || 0) - 16,
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
