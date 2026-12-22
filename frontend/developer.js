@@ -1170,7 +1170,9 @@ function drawLanding(L) {
   const paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let elapsed = drawLanding.elapsed || 0, last = 0, active = -1;
   function tick(now) {
-    if (last && !paused) elapsed += Math.min(100,now-last);
+    // The first frame can be stamped before the first call, so time never runs backwards.
+    // أول إطار ممكن يكون وقته قبل أول استدعاء، فما نخلي الوقت يرجع لورا.
+    if (last && !paused) elapsed += Math.max(0,Math.min(100,now-last));
     last = now;
     drawLanding.elapsed = elapsed;
     const time = elapsed/2700;
