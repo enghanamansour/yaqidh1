@@ -299,3 +299,21 @@ def test_landing_demo_files_are_served(client):
 
 def test_developer_security_files_are_served(client):
     assert client.get("/developer-security.js").status_code == 200 and client.get("/developer-security.css").status_code == 200
+
+
+def enter(c, role="developer", headers=JSON):
+    return c.post("/api/demo/enter", json={"role": role}, headers=headers)
+
+
+def test_demo_entry_is_closed_outside_demo_mode(client, monkeypatch):
+    monkeypatch.delenv("YAQIDH_DEMO_MODE", raising=False)
+    assert enter(client).status_code == 404
+    assert client.get("/api/session").json() == {"role": None}
+
+
+def test_demo_entry_opens_only_a_demo_workspace_from_this_computer(client, monkeypatch):
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    assert enter(client, "admin").status_code == 400
+    assert enter(client, headers={**JSON, "Origin": "http://evil.example"}).status_code == 403
+    assert enter(client).status_code == 204
+    assert client.get("/api/session").json() == {"role": "developer"}

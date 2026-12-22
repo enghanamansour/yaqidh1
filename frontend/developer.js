@@ -1054,7 +1054,7 @@ function homeContent(L) {
   return `<section id="home"><div class="pitch"><small dir="ltr">YAQIDH  /  CODE REVIEW</small>
     <h1>${L("كودك تحت","Your code,")}<br><em>${L("عين يقظ.","in focus.")}</em></h1>
     <p>${L("وكيل ذكي يفحص جودة الكود وأمانه، ويختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh checks quality and security and tests fixes before suggesting them. It stays with you from pull request to release, and your team keeps the decision.")}</p>
-    <div class="cta"><a href="#people">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
+    <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
     <section id="about"><small>01  /  YAQIDH</small><h2>${L("عن يقظ","About Yaqidh")}</h2>
@@ -1068,7 +1068,7 @@ function homeContent(L) {
     <p><strong class="lets-go">${L("لنبدأ المحاكاة","Let's start")}</strong></p>
     <div id="guide"></div></section>
     <section id="people"><small>06  /  ROLES</small><h2>${L("العب دور الفريق","Play the team")}</h2><p>${L("اختر دورًا وادخل لوحته ببيانات تجريبية.","Choose a role to preview demo data.")}</p>
-    <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
+    <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}" data-demo="${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
     <section id="final"><h2>${L("جاهز تجرّب؟","Ready to try it?")}</h2>
     <div class="cta"><a href="https://yaqidh.onrender.com/dashboard" target="_blank" rel="noopener">${L("جرّب الديمو","Try the demo")}</a></div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
@@ -1203,6 +1203,15 @@ function drawLanding(L) {
 
   // Stop the previous animation on language or theme changes and respect reduced motion.
   // نوقف الحركة السابقة عند تبديل اللغة أو المظهر ونراعي تفضيل تقليل الحركة.
+  // In demo mode one click opens the workspace, otherwise the link works as usual.
+  // في وضع التجربة ضغطة وحدة تفتح اللوحة، وغير كذا الرابط يشتغل عادي.
+  $("portal").querySelectorAll("a[data-demo]").forEach(link => link.addEventListener("click", async event => {
+    event.preventDefault();
+    const role = link.dataset.demo;
+    const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role})}).catch(()=>null);
+    if (res && res.ok) location.assign("?role="+role);
+    else location.assign(link.getAttribute("href"));
+  }));
   cancelAnimationFrame(drawLanding.frame);
   const paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let elapsed = drawLanding.elapsed || 0, last = 0, active = -1;

@@ -10,6 +10,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Request, Response
 
+from backend.security import demo as security_demo
 from backend.shared.auth import demo_session
 
 ROOT = Path(__file__).resolve().parents[1] / "frontend"
@@ -111,6 +112,28 @@ async def login(request: Request) -> Response:
         return _reply(429)
     if not token:
         return _reply(401)
+    response = _reply(204)
+    response.set_cookie("yaqidh_demo", token, path="/", httponly=True, samesite="strict", max_age=demo_session.LIFETIME)
+    return response
+
+
+# One click into a demo workspace, only in demo mode and only from this computer.
+# دخول بضغطة للوحة التجريبية، في وضع التجربة فقط ومن نفس الجهاز.
+@router.post("/api/demo/enter")
+async def demo_enter(request: Request) -> Response:
+    if not security_demo.enabled():
+        return _reply(404)
+    if not _local(request) or not _same_origin(request):
+        return _reply(403)
+    try:
+        role = json.loads(await request.body())["role"]
+    except (ValueError, KeyError, TypeError):
+        return _reply(400)
+    if role not in ("developer", "qa", "security"):
+        return _reply(400)
+    token = await run_in_threadpool(demo_session.enter, role, _token(request))
+    if not token:
+        return _reply(403)
     response = _reply(204)
     response.set_cookie("yaqidh_demo", token, path="/", httponly=True, samesite="strict", max_age=demo_session.LIFETIME)
     return response
