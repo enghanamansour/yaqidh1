@@ -229,7 +229,7 @@ function inDesk(row) {
 
 // Only show a result recorded for this revision. A passed trial never grants approval.
 // كل مرحلة تتبع أدلة النسخة المختارة، ونجاح تجربة الإصلاح لا يمنح موافقة بشرية.
-function pipeline(row) {
+function railSteps(row) {
   const events=row.events||[];
   const has=k=>events.some(e=>e.kind===k);
   const qa=row.original_check?.status;
@@ -242,6 +242,22 @@ function pipeline(row) {
     [D("فريق الأمن","Security team"),has("security_rejected")?"error":has("security_approved")?"done":has("security_passed")?"active":"wait","security_approved"],
     [D("الإصدار","Release"),has("released")?"done":has("security_approved")?"active":"wait","released"]
   ];
+  return steps;
+}
+// A short strip on every request: where it is now. / شريط قصير أعلى كل طلب: وين وصل الحين.
+function whereNow(row) {
+  const steps=railSteps(row);
+  const at=steps.findIndex(([,phase])=>phase!=="done");
+  const [name,phase]=steps[at]||[];
+  const text=at<0?D("تم الإصدار","Released")
+    :phase==="attention"?D(`توقف عند ${name}: يحتاج تعديلك`,`Stopped at ${name}: needs your change`)
+    :phase==="error"?(at===2||at===5?D(`رفضه ${name}`,`Rejected by ${name}`):D(`تعذّر الفحص عند ${name}`,`Check failed at ${name}`))
+    :phase==="wait"?D(`بانتظار ${name}`,`Waiting for ${name}`)
+    :D(`الآن عند ${name}`,`Now with ${name}`);
+  return `<div class="where"><ol>${steps.map(([label,state],i)=>`<li data-phase="${state}" title="${esc(label)}" aria-label="${esc(label)}"${i===at?' aria-current="step"':""}>${({done:"✓",attention:"!",error:"×"})[state]||number(i+1)}</li>`).join("")}</ol><p>${esc(text)}</p></div>`;
+}
+function pipeline(row) {
+  const events=row.events||[], steps=railSteps(row);
   return `<div class="rail">${steps.map(([label,phase,kind],i)=> {
     const rejection=i===2?"qa_rejected":i===5?"security_rejected":null;
     const event=events.find(e=>e.kind===(phase==="error"&&rejection?rejection:kind));
@@ -554,7 +570,7 @@ function renderDetail(current) {
     '</button><span class="meta"><bdi>#' + esc(row.submission.pull_request) + ' · ' + esc(row.submission.repository) + '</bdi></span><h2>' +
     esc(local(row.title)) + '</h2></div><code dir="ltr">'+esc(row.submission.revision.slice(0,12))+'</code>' + (historical ? '<strong class="archived">'+t('prior')+'</strong>' + '<button class="control" type="button" data-current>' + esc(t("openCurrent")) + '</button>' :
       "") +
-    '</div><div class="tabs">' + ["summary","path","versions"].map(tab => '<button type="button" class="control" data-tab="' +
+    '</div>' + whereNow(row) + '<div class="tabs">' + ["summary","path","versions"].map(tab => '<button type="button" class="control" data-tab="' +
     tab + '" aria-pressed="' + (tab === state.tab) + '">' + esc(t(tab)) + '</button>').join("") +
     '<button class="control" data-save>'+D("تحميل التقرير","Download report")+'</button></div><div class="detail-content">' + content + '</div>';
 }

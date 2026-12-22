@@ -1075,3 +1075,16 @@ html[lang=en] .with-avatar::before { content:"S"; }
 /* أسود في المظهر الفاتح، وفاتح في الغامق عشان يبقى مقروء */
 #try .lets-go { color:var(--text); }
 #try .key-phrase { color:var(--accent); font-weight:700; }
+
+/* شريط المسار المختصر أعلى كل طلب */
+.where { margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--inset); }
+.where ol { display:flex; list-style:none; margin:0; padding:0; }
+.where li { position:relative; flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; border:1.5px solid var(--line); font-size:.75rem; color:var(--muted); }
+.where li:not(:last-child) { margin-inline-end:auto; }
+.where ol { justify-content:space-between; background:linear-gradient(var(--line),var(--line)) center/calc(100% - 24px) 2px no-repeat; }
+.where li:not(:last-child) { margin:0; }
+.where li { background:var(--inset); }
+.where li[data-phase=done] { border-color:var(--ok); color:var(--ok); }
+.where li[aria-current] { background:#5a37d6; border-color:#5a37d6; color:#fff; box-shadow:0 0 0 4px #8b5cff2e; }
+.where li[aria-current][data-phase=attention], .where li[aria-current][data-phase=error] { background:#c0264f; border-color:#c0264f; box-shadow:0 0 0 4px #c0264f26; }
+.where p { margin:10px 0 0; text-align:center; font-weight:700; font-size:.9rem; }
