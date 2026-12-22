@@ -1072,20 +1072,31 @@ function homeContent(L) {
 }
 // These branches illustrate the workflow without implying a live scan.
 // المسارات تشرح ترتيب المراحل ولا تعرض حالة فحص حقيقي.
-// The problem and the answer, from the old landing page, as one card with a switch.
-// المشكلة والحل من صفحتنا القديمة، ببطاقة وحدة ومفتاح تبديل.
+// The problem and the answer, drawn as in the old project: two sides passing the product back and forth.
+// المشكلة والحل بنفس رسمة مشروعنا القديم: طرفين والمنتج رايح جاي بينهم.
 function problemSection(L) {
-  const list=items=>`<ol>${items.map(([ar,en])=>`<li>${L(ar,en)}</li>`).join("")}</ol>`;
+  const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const shield="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", code="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14", loop="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5";
+  const seq=(kind,actors,steps,foot)=>`<div class="seq ${kind}"><div class="seq-head">${actors.map(([d,ar,en])=>`<div class="seq-actor">${icon(d)}<span>${L(ar,en)}</span></div>`).join("")}</div>
+    <ol>${steps.map(([to,ar,en])=>`<li class="${to}"><span>${L(ar,en)}</span><i aria-hidden="true"></i></li>`).join("")}</ol>${foot}</div>`;
+  const dev=[code,"المطوّر","Developer"];
   return `<section id="problem"><small>02  /  PROBLEM</small><h2>${L("كل مراجعة تعني دورة انتظار جديدة","Every review means a new round of waiting")}</h2>
-    <div class="ps-card"><input type="radio" name="ps" id="ps-without" checked><input type="radio" name="ps" id="ps-with">
-      <div class="ps-switch"><label for="ps-without">${L("بدون يَقِـــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِـــظ","With Yaqidh")}</label></div>
-      <div class="ps-pane ps-bad">${list([["يُرسل المنتج إلى فريقي الجودة والأمن","The product is sent to the QA and security teams"],["يفحصه الفريق وتُكتشف مشكلات وثغرات، فيعود للمطوّر","They find problems and vulnerabilities, so it returns to the developer"],["يُصلح المطوّر ويُعاد المنتج للتحقق من نجاح الإصلاحات","The developer fixes it and sends it back to be verified"],["وتُكتشف أخرى... فتتكرر الدورة","Then more appear... and the cycle repeats"]])}
-        <div class="ps-laps">${[1,2,3].map(n=>`<span>↻ ${L("لفّة "+n,"Round "+n)}</span>`).join("")}</div>
-        <p>${L("وقت أطول في المراجعات، وجهد متكرر بين المطوّر وفرق المراجعة، وتأخير في إطلاق المنتج.","Longer reviews, repeated effort between the developer and reviewers, and a delayed release.")}</p></div>
-      <div class="ps-pane ps-good">${list([["يرفع المطوّر تعديله على GitHub، فيُفحص تلقائيًا","The developer pushes to GitHub and the change is checked automatically"],["يكتشف المشكلات والثغرات ويشرحها للمطوّر","Yaqidh finds problems and vulnerabilities and explains them"],["يُصلح المطوّر، فيُعاد الفحص تلقائيًا للتحقق","The developer fixes, and the check re-runs to verify"],["تُغلق المشكلات المعالجة، وتتجهز النتائج للمراجعة","Fixed problems are closed and the results are ready for review"]])}
-        <div class="ps-laps"><span>${L("القرار النهائي لفرق المراجعة","The review teams make the final decision")}</span></div>
-        <p>${L("فحوصات مؤتمتة، ومراجعات أكثر وضوحًا، وطريق أسرع نحو إطلاق آمن.","Automated checks, clearer reviews, and a faster path to a safe release.")}</p></div>
-    </div></section>`;
+    <div class="seq-pair"><article><h3>${L("بدون يَقِـــظ","Without Yaqidh")}</h3>
+      ${seq("seq-without",[[shield,"فرق المراجعة","Review teams"],dev],[
+        ["to-start","يُرسل المنتج للمراجعة","The product is sent for review"],
+        ["to-end","تُكتشف مشكلات، فيعود للمطوّر","Problems are found, so it goes back"],
+        ["to-start","يُصلح المطوّر ويُرسله من جديد","The developer fixes and resends"],
+        ["to-end","تُكتشف أخرى... وتتكرر الدورة","More appear... and it repeats"]],
+        `<div class="seq-lap" aria-hidden="true">${[1,2,3].map(n=>`<span>↻ ${L("لفّة "+n,"Round "+n)}</span>`).join("")}</div>`)}
+      <p>${L("وقت أطول، وجهد متكرر، وتأخير في الإطلاق.","More time, repeated effort and a late release.")}</p></article>
+    <article><h3 class="seq-ours">${L("مع يَقِـــظ","With Yaqidh")}</h3>
+      ${seq("seq-with",[[loop,"يَقِـــظ","Yaqidh"],dev],[
+        ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
+        ["to-end","يكتشف المشكلات ويشرحها","Finds problems and explains them"],
+        ["to-start","يُصلح، فيُعاد الفحص تلقائيًا","A fix is re-checked automatically"],
+        ["to-end","تتجهز النتائج للمراجعة","Results are ready for review"]],
+        `<div class="seq-final"><span>${icon(shield)}${L("القرار النهائي لفرق المراجعة","The review teams decide")}</span></div>`)}
+      <p>${L("فحوصات مؤتمتة، وطريق أسرع نحو إطلاق آمن.","Automated checks and a faster, safe release.")}</p></article></div></section>`;
 }
 
 function drawLanding(L) {

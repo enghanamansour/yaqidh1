@@ -1113,22 +1113,32 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .journey li i.bad { background:var(--jm-bad); border-color:var(--jm-bad); color:#0b0b0b; }
 .journey li i.flag { color:var(--jm-good); border-color:var(--jm-good); }
 
-/* المشكلة والحل: بطاقة وحدة بمفتاح تبديل */
-.ps-card { position:relative; max-width:560px; margin:22px auto 0; padding:14px; border:1px solid var(--line); border-radius:22px; background:var(--panel); text-align:start; }
-.ps-card input { position:absolute; opacity:0; pointer-events:none; }
-.ps-switch { display:flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:999px; }
-.ps-switch label { flex:1; padding:9px; border-radius:999px; text-align:center; font-weight:700; cursor:pointer; }
-#ps-without:checked ~ .ps-switch label[for=ps-without], #ps-with:checked ~ .ps-switch label[for=ps-with] { background:linear-gradient(125deg,#8144ff,#5620ce); color:#fff; }
-#ps-without:focus-visible ~ .ps-switch label[for=ps-without], #ps-with:focus-visible ~ .ps-switch label[for=ps-with] { outline:2px solid var(--accent); outline-offset:2px; }
-.ps-pane { display:none; }
-#ps-without:checked ~ .ps-bad, #ps-with:checked ~ .ps-good { display:block; animation:ps-in .3s ease; }
-@keyframes ps-in { from { opacity:0; transform:translateY(8px); } }
-@media (prefers-reduced-motion:reduce) { .ps-pane { animation:none !important; } }
-.ps-pane ol { list-style:none; counter-reset:ps; margin:14px 0 0; padding:0; display:grid; gap:8px; }
-.ps-pane li { counter-increment:ps; display:flex; gap:10px; align-items:flex-start; padding:10px; border:1px solid var(--line); border-radius:14px; line-height:1.7; font-size:.92rem; }
-.ps-pane li::before { content:counter(ps); flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:.78rem; font-weight:700; color:#fff; }
-.ps-pane li::before { background:linear-gradient(125deg,#8144ff,#5620ce); }
-.ps-laps { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px; }
-.ps-laps span { padding:4px 14px; border-radius:999px; font-size:.82rem; font-weight:700; border:1px solid var(--line); }
-.ps-laps span { color:var(--accent); border-color:var(--accent); }
-.ps-pane p { margin:12px 0 0; text-align:center; font-size:.9rem; line-height:1.8; color:var(--muted); }
+/* المشكلة والحل: رسمة تسلسل مثل المشروع القديم بألوان موقعنا */
+.seq-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(28px,6vw,80px); margin-top:26px; text-align:center; }
+@media (max-width:760px) { .seq-pair { grid-template-columns:1fr; gap:44px; } }
+.seq-pair h3 { margin:0 0 16px; font-size:1.7rem; color:var(--muted); }
+.seq-pair h3.seq-ours { background:linear-gradient(100deg,#b58cff,#7c4dff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.seq { --tone:var(--muted); }
+.seq-with { --tone:#8b5cff; }
+.seq-head { display:grid; grid-template-columns:1fr 1fr; }
+.seq-actor { display:grid; justify-items:center; gap:6px; font-size:.92rem; }
+.seq-actor svg { width:52px; height:52px; box-sizing:border-box; padding:13px; border-radius:50%; border:1.5px solid var(--tone); background:color-mix(in srgb,var(--tone) 14%,transparent); fill:none; stroke:var(--tone); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.seq ol { position:relative; list-style:none; margin:0; padding:14px 0 6px; display:grid; gap:20px; }
+.seq ol::before, .seq ol::after { content:""; position:absolute; top:0; bottom:0; border-inline-start:1.5px dashed var(--line); }
+.seq ol::before { inset-inline-start:25%; } .seq ol::after { inset-inline-start:75%; }
+.seq li { position:relative; z-index:1; margin-inline:22%; display:grid; gap:8px; font-size:.86rem; line-height:1.6; opacity:.3; animation:seq-step 9s ease-in-out infinite; }
+.seq li:nth-child(2) { animation-delay:1.8s; } .seq li:nth-child(3) { animation-delay:3.6s; } .seq li:nth-child(4) { animation-delay:5.4s; }
+@keyframes seq-step { 0% { opacity:.3; } 8%, 45% { opacity:1; } 70%, 100% { opacity:.3; } }
+.seq li i { position:relative; display:block; height:2px; border-radius:2px; background:var(--tone); }
+.seq li i::after { content:""; position:absolute; top:-4px; border-block:5px solid transparent; }
+.seq li.to-start i::after { inset-inline-start:-1px; border-inline-end:9px solid var(--tone); }
+.seq li.to-end i::after { inset-inline-end:-1px; border-inline-start:9px solid var(--tone); }
+.seq-lap { position:relative; height:44px; display:grid; place-items:center; }
+.seq-lap span { position:absolute; padding:4px 18px; border-radius:999px; border:1px solid var(--tone); color:var(--text); font-weight:600; font-size:.85rem; opacity:0; animation:seq-lap 9s steps(1) infinite; }
+.seq-lap span:nth-child(2) { animation-delay:3s; } .seq-lap span:nth-child(3) { animation-delay:6s; }
+@keyframes seq-lap { 0% { opacity:1; } 33.3%, 100% { opacity:0; } }
+.seq-final { min-height:44px; display:grid; place-items:center; }
+.seq-final span { display:inline-flex; align-items:center; gap:8px; padding:7px 16px; border-radius:999px; border:1px solid var(--tone); background:color-mix(in srgb,var(--tone) 14%,transparent); font-weight:600; font-size:.85rem; }
+.seq-final svg { width:19px; height:19px; fill:none; stroke:var(--tone); stroke-width:1.8; stroke-linejoin:round; }
+.seq-pair p { margin:12px auto 0; max-width:36ch; color:var(--muted); font-size:.9rem; line-height:1.8; text-align:center; }
+@media (prefers-reduced-motion:reduce) { .seq li { animation:none; opacity:1; } .seq-lap span { animation:none; } .seq-lap span:first-child { opacity:1; } }
