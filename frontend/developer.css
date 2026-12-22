@@ -1076,15 +1076,38 @@ html[lang=en] .with-avatar::before { content:"S"; }
 #try .lets-go { color:var(--text); }
 #try .key-phrase { color:var(--accent); font-weight:700; }
 
-/* شريط المسار المختصر أعلى كل طلب */
-.where { margin:12px 0; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--inset); }
-.where ol { display:flex; list-style:none; margin:0; padding:0; }
-.where li { position:relative; flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; border:1.5px solid var(--line); font-size:.75rem; color:var(--muted); }
-.where li:not(:last-child) { margin-inline-end:auto; }
-.where ol { justify-content:space-between; background:linear-gradient(var(--line),var(--line)) center/calc(100% - 24px) 2px no-repeat; }
-.where li:not(:last-child) { margin:0; }
-.where li { background:var(--inset); }
-.where li[data-phase=done] { border-color:var(--ok); color:var(--ok); }
-.where li[aria-current] { background:#5a37d6; border-color:#5a37d6; color:#fff; box-shadow:0 0 0 4px #8b5cff2e; }
-.where li[aria-current][data-phase=attention], .where li[aria-current][data-phase=error] { background:#c0264f; border-color:#c0264f; box-shadow:0 0 0 4px #c0264f26; }
-.where p { margin:10px 0 0; text-align:center; font-weight:700; font-size:.9rem; }
+/* خريطة رحلة الطلب (نفس شكل المشروع القديم) */
+.journey { margin:12px 0; padding:14px 10px 12px; border:1px solid var(--line); border-radius:18px; background:var(--inset); }
+.journey h3 { margin:0 6px 8px; font-size:.95rem; color:var(--muted); }
+.journey svg { display:block; width:100%; max-width:640px; height:auto; margin-inline:auto; overflow:visible; }
+.journey svg text { text-anchor:middle; font-family:inherit; }
+.journey .jm-track { stroke:var(--line); stroke-width:4; stroke-linecap:round; stroke-dasharray:1 9; }
+.journey .jm-ok { stroke:var(--ok); stroke-width:5; stroke-linecap:round; }
+.journey .jm-next { stroke-width:5; stroke-linecap:round; }
+.journey .jm-next.bad { stroke:#f0708c; } .journey .jm-next.wait { stroke:#e3a73b; }
+.journey .jm-st { stroke-width:1.5; }
+.journey .jm-st.done { fill:var(--ok); stroke:var(--ok); }
+.journey .jm-st.todo { fill:var(--inset); stroke:var(--line); }
+.journey .jm-st.now.bad { fill:#f0708c; stroke:#f0708c; }
+.journey .jm-st.now.wait { fill:#e3a73b; stroke:#e3a73b; }
+.journey .jm-halo { fill:none; stroke-width:1.5; opacity:.45; }
+.journey .jm-halo.bad { stroke:#f0708c; } .journey .jm-halo.wait { stroke:#e3a73b; }
+.journey .jm-mark { font-size:13px; font-weight:700; fill:var(--muted); }
+.journey .jm-mark.done, .journey .jm-mark.now { fill:#0b0b0b; }
+.journey .jm-name { font-size:11.5px; fill:var(--text); }
+.journey .jm-name.todo { fill:var(--muted); }
+.journey .jm-name.now { font-weight:700; }
+.journey .jm-name.now.bad, .journey .jm-note.bad { fill:#f0708c; }
+.journey .jm-name.now.wait, .journey .jm-note.wait { fill:#e3a73b; }
+.journey .jm-note { font-size:12.5px; font-weight:700; }
+.journey .jm-note.good { fill:var(--ok); }
+.journey .jm-pin.bad { fill:#f0708c; } .journey .jm-pin.wait { fill:#e3a73b; } .journey .jm-pin.good { fill:var(--ok); }
+.journey .jm-pin-text { font-size:11.5px; font-weight:700; fill:#0b0b0b; }
+.journey .jm-back { fill:none; stroke:#f0708c; stroke-width:1.5; stroke-dasharray:4 4; }
+.journey .jm-back-head { fill:none; stroke:#f0708c; stroke-width:1.5; }
+.journey ul { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; list-style:none; margin:10px 0 0; padding:10px 0 0; border-top:1px solid var(--line); }
+.journey li { display:flex; align-items:center; gap:7px; font-size:.78rem; color:var(--muted); }
+.journey li i { display:grid; place-items:center; width:20px; height:20px; border-radius:50%; border:1px solid var(--line); font-style:normal; font-weight:700; font-size:.68rem; }
+.journey li i.done { background:var(--ok); border-color:var(--ok); color:#0b0b0b; }
+.journey li i.bad { background:#f0708c; border-color:#f0708c; color:#0b0b0b; }
+.journey li i.flag { color:var(--ok); border-color:var(--ok); }

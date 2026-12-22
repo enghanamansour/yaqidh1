@@ -244,17 +244,48 @@ function railSteps(row) {
   ];
   return steps;
 }
-// A short strip on every request: where it is now. / شريط قصير أعلى كل طلب: وين وصل الحين.
-function whereNow(row) {
-  const steps=railSteps(row);
-  const at=steps.findIndex(([,phase])=>phase!=="done");
-  const [name,phase]=steps[at]||[];
-  const text=at<0?D("تم الإصدار","Released")
-    :phase==="attention"?D(`توقف عند ${name}: يحتاج تعديلك`,`Stopped at ${name}: needs your change`)
-    :phase==="error"?(at===2||at===5?D(`رفضه ${name}`,`Rejected by ${name}`):D(`تعذّر الفحص عند ${name}`,`Check failed at ${name}`))
-    :phase==="wait"?D(`بانتظار ${name}`,`Waiting for ${name}`)
-    :D(`الآن عند ${name}`,`Now with ${name}`);
-  return `<div class="where"><ol>${steps.map(([label,state],i)=>`<li data-phase="${state}" title="${esc(label)}" aria-label="${esc(label)}"${i===at?' aria-current="step"':""}>${({done:"✓",attention:"!",error:"×"})[state]||number(i+1)}</li>`).join("")}</ol><p>${esc(text)}</p></div>`;
+// The journey map from the old project, on every request: where it is now.
+// خريطة رحلة الطلب من مشروعنا القديم، أعلى كل طلب: وين وصل الحين.
+function journeyMap(row) {
+  const all=railSteps(row).map(step=>step[1]);
+  // Staging sits between QA approval and the security check, so it is shown on the latter.
+  const phases=[all[0],all[1],all[2],all[4],all[5],all[6]];
+  const names=[["فتح","الطلب","Request","opened"],["فحص","الجودة","Quality","check"],["موافقة","الجودة","QA","approval"],["الفحص","الأمني","Security","check"],["موافقة","الأمن","Security","approval"],["جاهز","للإطلاق","Ready to","release"]];
+  // An approved release (or a released one) has nothing left ahead of it.
+  const ready=all[6]!=="wait";
+  const cur=ready?5:Math.max(phases.findIndex(phase=>phase!=="done"),0);
+  const bad=!ready&&["attention","error"].includes(phases[cur]);
+  const tone=ready?"good":bad?"bad":"wait";
+  const note=ready?D("اعتمد المراجعان الطلب","Both reviewers approved")
+    :phases[cur]==="attention"?D("يحتاج تعديلك","Needs your change")
+    :phases[cur]==="error"?(cur===2?D("أرجعه مراجع الجودة","Returned by QA"):cur===4?D("أرجعه مراجع الأمن","Returned by security"):D("تعذّر الفحص","The check failed to run"))
+    :cur===2?D("بانتظار مراجع الجودة","Waiting for the QA reviewer")
+    :cur===4?D("بانتظار مراجع الأمن","Waiting for the security reviewer")
+    :cur===3&&all[3]==="active"?D("يجهّز بيئة التجربة","Preparing staging")
+    :D("جاري الفحص","Checking");
+  const rtl=document.documentElement.dir!=="ltr";
+  const X=i=>rtl?330-i*60:30+i*60;
+  const line=(cls,a,b)=>`<line class="${cls}" x1="${X(a)}" y1="62" x2="${X(b)}" y2="62"/>`;
+  let svg=line("jm-track",0,5);
+  if(cur>0) svg+=line("jm-ok",0,ready?5:cur-1);
+  if(cur>0&&!ready) svg+=line("jm-next "+tone,cur-1,cur);
+  names.forEach(([ar1,ar2,en1,en2],i)=>{
+    const done=ready||i<cur, here=!ready&&i===cur, x=X(i), kind=done?"done":here?"now "+tone:"todo";
+    if(here) svg+=`<circle class="jm-halo ${tone}" cx="${x}" cy="62" r="21"/>`;
+    svg+=`<circle class="jm-st ${kind}" cx="${x}" cy="62" r="${here?15:12}"/><text class="jm-mark ${kind}" x="${x}" y="67">${done?"✓":here?(bad?"✕":"…"):i===5?"⚑":i+1}</text>`;
+    svg+=`<text class="jm-name ${kind}" x="${x}" y="99">${D(ar1,en1)}<tspan x="${x}" dy="15">${D(ar2,en2)}</tspan></text>`;
+  });
+  const px=X(cur), pin=Math.min(Math.max(px,36),324);
+  svg+=`<rect class="jm-pin ${tone}" x="${pin-34}" y="4" width="68" height="22" rx="11"/><path class="jm-pin ${tone}" d="M${px-6} 25 L${px} 34 L${px+6} 25 Z"/><text class="jm-pin-text" x="${pin}" y="19">${ready?D("جاهز","Ready"):D("أنت هنا","You are here")}</text>`;
+  const noteX=x=>Math.min(Math.max(x,70),290);
+  if(bad&&cur>0){
+    const bx=X(cur-1);
+    svg+=`<path class="jm-back" d="M${px} 124 C${px} 148 ${bx} 148 ${bx} 130"/><path class="jm-back-head" d="M${bx-5} 137 L${bx} 128 L${bx+5} 137"/><text class="jm-note ${tone}" x="${noteX((px+bx)/2)}" y="166">${note}</text>`;
+  } else svg+=`<text class="jm-note ${tone}" x="${noteX(px)}" y="136">${note}</text>`;
+  const title=D("أين وصل طلبك","Where your request is");
+  const legend=[["done","✓",D("نجحت","Passed")],["bad","✕",D("فشلت","Failed")],["flag","⚑",D("جاهز للإطلاق","Ready to release")]]
+    .map(([cls,mark,text])=>`<li><i class="${cls}">${mark}</i>${text}</li>`).join("");
+  return `<section class="journey"><h3>${title}</h3><svg viewBox="0 0 360 ${bad&&cur>0?176:146}" role="img" aria-label="${title}: ${names[cur][rtl?0:2]} ${names[cur][rtl?1:3]}، ${note}">${svg}</svg><ul>${legend}</ul></section>`;
 }
 function pipeline(row) {
   const events=row.events||[], steps=railSteps(row);
@@ -570,7 +601,7 @@ function renderDetail(current) {
     '</button><span class="meta"><bdi>#' + esc(row.submission.pull_request) + ' · ' + esc(row.submission.repository) + '</bdi></span><h2>' +
     esc(local(row.title)) + '</h2></div><code dir="ltr">'+esc(row.submission.revision.slice(0,12))+'</code>' + (historical ? '<strong class="archived">'+t('prior')+'</strong>' + '<button class="control" type="button" data-current>' + esc(t("openCurrent")) + '</button>' :
       "") +
-    '</div>' + whereNow(row) + '<div class="tabs">' + ["summary","path","versions"].map(tab => '<button type="button" class="control" data-tab="' +
+    '</div>' + journeyMap(row) + '<div class="tabs">' + ["summary","path","versions"].map(tab => '<button type="button" class="control" data-tab="' +
     tab + '" aria-pressed="' + (tab === state.tab) + '">' + esc(t(tab)) + '</button>').join("") +
     '<button class="control" data-save>'+D("تحميل التقرير","Download report")+'</button></div><div class="detail-content">' + content + '</div>';
 }
