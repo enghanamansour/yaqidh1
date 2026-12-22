@@ -1508,6 +1508,8 @@ async function startPortal() {
     previewMode=!canReadReports;
     // فريق الأمن له لوحته الخاصة (security.html)، فنحوّله لها بعد التحقق من الجلسة (حسابات المعاينة لا تدخلها).
     if(session.role===role && role==="security" && !session.preview) { location.replace("security.html"); return; }
+    // وكذلك فريق الجودة (qa.html)، والمشرف يعاينها للقراءة.
+    if(role==="qa" && ((session.role==="qa" && !session.preview) || session.role==="admin")) { location.replace("qa.html"); return; }
     if(sessionRole===role || sessionRole==="admin") {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
@@ -1567,7 +1569,6 @@ function showPortal() {
     return true;
   }
   if (login) {signIn(L);return true;}
-  if (page === "qa" && ["qa","admin"].includes(sessionRole)) {drawQa();return true;}
   $("portal").innerHTML = `<section class="gateway"><b class="eyebrow">${t("demo")}</b><h1>${title}</h1><p>${local(roles[page].slice(2))}</p><div id="desks"></div></section>`;
   // Derive read-only queues from the latest revision and its last recorded event.
   // نعرض آخر نسخة وحدث لكل طلب دون منح صلاحيات اعتماد من الواجهة.
