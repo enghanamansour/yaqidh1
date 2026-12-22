@@ -1081,7 +1081,9 @@ function problemSection(L) {
     <ol>${steps.map(([to,ar,en])=>`<li class="${to}"><span>${L(ar,en)}</span><i aria-hidden="true"></i></li>`).join("")}</ol>${foot}</div>`;
   const dev=[code,"المطوّر","Developer"];
   return `<section id="problem"><small>02  /  PROBLEM</small><h2>${L("كل مراجعة تعني دورة انتظار جديدة","Every review means a new round of waiting")}</h2>
-    <div class="seq-pair"><article><h3>${L("بدون يَقِـــظ","Without Yaqidh")}</h3>
+    <div class="seq-pair"><input type="radio" name="ps" id="ps-without" checked><input type="radio" name="ps" id="ps-with">
+    <div class="ps-switch"><label for="ps-without">${L("بدون يَقِـــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِـــظ","With Yaqidh")}</label></div>
+    <article class="ps-bad">
       ${seq("seq-without",[[shield,"فرق المراجعة","Review teams"],dev],[
         ["to-start","يُرسل المنتج للمراجعة","The product is sent for review"],
         ["to-end","تُكتشف مشكلات، فيعود للمطوّر","Problems are found, so it goes back"],
@@ -1089,7 +1091,7 @@ function problemSection(L) {
         ["to-end","تُكتشف أخرى... وتتكرر الدورة","More appear... and it repeats"]],
         `<div class="seq-lap" aria-hidden="true">${[1,2,3].map(n=>`<span>↻ ${L("لفّة "+n,"Round "+n)}</span>`).join("")}</div>`)}
       <p>${L("وقت أطول، وجهد متكرر، وتأخير في الإطلاق.","More time, repeated effort and a late release.")}</p></article>
-    <article><h3 class="seq-ours">${L("مع يَقِـــظ","With Yaqidh")}</h3>
+    <article class="ps-good">
       ${seq("seq-with",[[loop,"يَقِـــظ","Yaqidh"],dev],[
         ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
         ["to-end","يكتشف المشكلات ويشرحها","Finds problems and explains them"],

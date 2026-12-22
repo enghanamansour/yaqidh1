@@ -1114,10 +1114,6 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .journey li i.flag { color:var(--jm-good); border-color:var(--jm-good); }
 
 /* المشكلة والحل: رسمة تسلسل مثل المشروع القديم بألوان موقعنا */
-.seq-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(28px,6vw,80px); margin-top:26px; text-align:center; }
-@media (max-width:760px) { .seq-pair { grid-template-columns:1fr; gap:44px; } }
-.seq-pair h3 { margin:0 0 16px; font-size:1.7rem; color:var(--muted); }
-.seq-pair h3.seq-ours { background:linear-gradient(100deg,#b58cff,#7c4dff); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .seq { --tone:var(--muted); }
 .seq-with { --tone:#8b5cff; }
 .seq-head { display:grid; grid-template-columns:1fr 1fr; }
@@ -1142,3 +1138,11 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .seq-final svg { width:19px; height:19px; fill:none; stroke:var(--tone); stroke-width:1.8; stroke-linejoin:round; }
 .seq-pair p { margin:12px auto 0; max-width:36ch; color:var(--muted); font-size:.9rem; line-height:1.8; text-align:center; }
 @media (prefers-reduced-motion:reduce) { .seq li { animation:none; opacity:1; } .seq-lap span { animation:none; } .seq-lap span:first-child { opacity:1; } }
+.seq-pair { position:relative; max-width:460px; margin:24px auto 0; text-align:center; }
+.seq-pair input { position:absolute; opacity:0; pointer-events:none; }
+.ps-switch { display:flex; gap:4px; padding:4px; margin-bottom:22px; border:1px solid var(--line); border-radius:999px; }
+.ps-switch label { flex:1; padding:10px; border-radius:999px; font-weight:700; cursor:pointer; }
+#ps-without:checked ~ .ps-switch label[for=ps-without], #ps-with:checked ~ .ps-switch label[for=ps-with] { background:linear-gradient(125deg,#8144ff,#5620ce); color:#fff; }
+#ps-without:focus-visible ~ .ps-switch label[for=ps-without], #ps-with:focus-visible ~ .ps-switch label[for=ps-with] { outline:2px solid var(--accent); outline-offset:2px; }
+.seq-pair article { display:none; }
+#ps-without:checked ~ .ps-bad, #ps-with:checked ~ .ps-good { display:block; }
