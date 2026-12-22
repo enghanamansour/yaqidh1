@@ -1118,8 +1118,7 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .ps-card input { position:absolute; opacity:0; pointer-events:none; }
 .ps-switch { display:flex; gap:4px; padding:4px; border:1px solid var(--line); border-radius:999px; }
 .ps-switch label { flex:1; padding:9px; border-radius:999px; text-align:center; font-weight:700; cursor:pointer; }
-#ps-without:checked ~ .ps-switch label[for=ps-without] { background:#c0264f; color:#fff; }
-#ps-with:checked ~ .ps-switch label[for=ps-with] { background:#5a37d6; color:#fff; }
+#ps-without:checked ~ .ps-switch label[for=ps-without], #ps-with:checked ~ .ps-switch label[for=ps-with] { background:linear-gradient(125deg,#8144ff,#5620ce); color:#fff; }
 #ps-without:focus-visible ~ .ps-switch label[for=ps-without], #ps-with:focus-visible ~ .ps-switch label[for=ps-with] { outline:2px solid var(--accent); outline-offset:2px; }
 .ps-pane { display:none; }
 #ps-without:checked ~ .ps-bad, #ps-with:checked ~ .ps-good { display:block; animation:ps-in .3s ease; }
@@ -1128,19 +1127,8 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .ps-pane ol { list-style:none; counter-reset:ps; margin:14px 0 0; padding:0; display:grid; gap:8px; }
 .ps-pane li { counter-increment:ps; display:flex; gap:10px; align-items:flex-start; padding:10px; border:1px solid var(--line); border-radius:14px; line-height:1.7; font-size:.92rem; }
 .ps-pane li::before { content:counter(ps); flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:.78rem; font-weight:700; color:#fff; }
-.ps-bad li::before { background:#c0264f; } .ps-good li::before { background:#5a37d6; }
+.ps-pane li::before { background:linear-gradient(125deg,#8144ff,#5620ce); }
 .ps-laps { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:12px; }
 .ps-laps span { padding:4px 14px; border-radius:999px; font-size:.82rem; font-weight:700; border:1px solid var(--line); }
-.ps-bad .ps-laps span { color:#e5627f; border-color:#c0264f66; }
+.ps-laps span { color:var(--accent); border-color:var(--accent); }
 .ps-pane p { margin:12px 0 0; text-align:center; font-size:.9rem; line-height:1.8; color:var(--muted); }
-/* ألوان القسم من المشروع القديم: وردي ناعم للمشكلة، وبنفسجي للحل */
-.ps-card { --ps-bad:#ffa3c1; --ps-brand:#bc96ff; --ps-surface:#1e1928; }
-[data-theme=light] .ps-card { --ps-bad:#a32555; --ps-brand:#6835a3; --ps-surface:#fff; }
-.ps-card { background:var(--ps-surface); }
-#ps-without:checked ~ .ps-switch label[for=ps-without] { background:color-mix(in srgb,var(--ps-bad) 30%,var(--ps-surface)); color:var(--ps-bad); }
-#ps-with:checked ~ .ps-switch label[for=ps-with] { background:linear-gradient(100deg,#b58cff,#7c5cff 45%,#ff8fc2); color:#fff; }
-.ps-bad li { border-color:color-mix(in srgb,var(--ps-bad) 50%,var(--line)); }
-.ps-bad li::before { background:color-mix(in srgb,var(--ps-bad) 30%,var(--ps-surface)); color:var(--ps-bad); }
-.ps-good li::before { background:linear-gradient(100deg,#b58cff,#7c5cff 45%,#ff8fc2); }
-.ps-bad .ps-laps span { color:var(--ps-bad); border-color:var(--ps-bad); }
-.ps-good .ps-laps span { border-color:var(--ps-brand); background:color-mix(in srgb,var(--ps-brand) 12%,var(--ps-surface)); }
