@@ -4,7 +4,6 @@
 # كل فحص ينزّل الكود بنفسه على نفس الـ commit، فما يعتمد على مجلد أحد ثاني، والنسخة المؤقتة تنحذف بعدها.
 from __future__ import annotations
 
-import subprocess
 import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import replace
@@ -12,7 +11,7 @@ from pathlib import Path
 
 from backend.developer import CheckRun, CheckStatus, Submission
 from backend.developer.github import GitHubError
-from backend.shared.fix import SandboxError
+from backend.shared.fix import SandboxError, apply_diff
 from backend.shared.models import Finding
 
 from .checks import APP, CHECKS, LABELS, RETRIES, TEST, UNCLEAR, AppServer, Check, PlaywrightRunner, QaScan, QaToolError
@@ -22,20 +21,6 @@ from .store import HealRegistry
 
 # fetch_source(repo, sha, dest): نفس دالة GitHub حقت مرحلة المطوّر (GitHub.fetch_source).
 FetchSource = Callable[[str, str, Path], None]
-
-
-def apply_patch(workdir: Path, diff: str) -> None:
-    """يطبّق diff بصيغة unified، ويرفضه كله لو أي جزء ما انطبق. نفس apply_diff المشترك (backend/shared/fix)،
-    بس نرسل الـ diff بايتات UTF-8: النص في ويندوز يتحوّل لنهايات CRLF وترميز الجهاز، فما ينطبق على كود GitHub (LF)
-    ولا على سطر فيه عربي."""
-    data = (diff if diff.endswith("\n") else diff + "\n").encode("utf-8")
-    try:
-        proc = subprocess.run(["git", "apply", "-p1", "--whitespace=nowarn", "-"], cwd=workdir, input=data,
-                              capture_output=True, timeout=60)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        raise SandboxError(f"ما قدرنا نطبّق التعديل: {type(e).__name__}") from e
-    if proc.returncode != 0:
-        raise SandboxError(f"التعديل ما انطبق على الكود: {proc.stderr.decode('utf-8', 'replace').strip()[:300]}")
 
 
 def to_check_run(scan: QaScan) -> CheckRun:
@@ -84,7 +69,7 @@ class QaService:
                 return CheckRun(CheckStatus.ERROR, details=(str(e),))
             if diff:
                 try:
-                    apply_patch(work, diff)
+                    apply_diff(work, diff)
                 except SandboxError as e:
                     # A patch that does not apply is a bad draft, not a broken checker: the engine retries with this reason.
                     # التعديل اللي ما ينطبق اقتراح غلط، مو تعطّل فحص: محرّك الإصلاح يعيد المحاولة مع هذا السبب.

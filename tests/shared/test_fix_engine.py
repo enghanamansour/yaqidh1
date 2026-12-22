@@ -113,6 +113,14 @@ def test_apply_diff_rejects_everything_if_part_fails(tmp_path):
     assert (tmp_path / "a.py").read_text() == "one\n"
 
 
+def test_apply_diff_changes_an_arabic_line_in_lf_source(tmp_path):
+    # Regression: sent as text, Windows turned the diff into CRLF and the locale encoding, so it never applied.
+    # كان الـ diff ينرسل نص، وعلى ويندوز تخترب نهايات الأسطر والعربي فما ينطبق.
+    (tmp_path / "a.py").write_bytes("# تطبيق\nx = 1\n".encode())
+    apply_diff(tmp_path, "--- a/a.py\n+++ b/a.py\n@@ -1,2 +1,2 @@\n-# تطبيق\n-x = 1\n+# تطبيق مصلّح\n+x = 2\n")
+    assert (tmp_path / "a.py").read_text(encoding="utf-8").splitlines() == ["# تطبيق مصلّح", "x = 2"]
+
+
 def test_docker_command_has_no_network_and_dropped_privileges(tmp_path):
     cmd = Sandbox().command(tmp_path, ["pytest"])
     assert cmd[:3] == ["docker", "run", "--rm"] and ["--network", "none"] == cmd[3:5]

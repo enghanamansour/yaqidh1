@@ -95,13 +95,16 @@ class Sandbox:
 
 
 def apply_diff(workdir: Path, diff: str) -> None:
-    """يطبّق diff بصيغة unified. يرفضه كله لو أي جزء ما انطبق."""
+    """يطبّق diff بصيغة unified. يرفضه كله لو أي جزء ما انطبق.
+
+    نرسل الـ diff بايتات UTF-8: النص في ويندوز يتحوّل لنهايات CRLF وترميز الجهاز، فما ينطبق على كود LF ولا على سطر فيه عربي.
+    """
     if not diff.endswith("\n"):
         diff += "\n"
     try:
-        proc = subprocess.run(["git", "apply", "-p1", "--whitespace=nowarn", "-"], cwd=workdir, input=diff,
-                              capture_output=True, text=True, timeout=60)
+        proc = subprocess.run(["git", "apply", "-p1", "--whitespace=nowarn", "-"], cwd=workdir,
+                              input=diff.encode("utf-8"), capture_output=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise SandboxError(f"ما قدرنا نطبّق التعديل: {e}") from e
     if proc.returncode != 0:
-        raise SandboxError(f"التعديل ما انطبق على الكود: {proc.stderr.strip()[:300]}")
+        raise SandboxError(f"التعديل ما انطبق على الكود: {proc.stderr.decode('utf-8', 'replace').strip()[:300]}")
