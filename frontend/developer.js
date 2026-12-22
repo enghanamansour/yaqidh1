@@ -1103,16 +1103,15 @@ function problemSection(L) {
 // Only claims the code keeps.
 // ما نكتب إلا ميزة يسويها الكود فعلًا.
 function featuresSection(L) {
-  const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const items = [
-    ["M21 12a9 9 0 1 1-9-9h2M8 11l4 4 9-11", "إصلاح مجرَّب", "Tested fixes", "يُجرَّب الإصلاح في نسخة معزولة قبل اقتراحه.", "A fix is tried in an isolated copy before it is suggested."],
-    ["M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5", "شرح لكل مشكلة", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
-    ["M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M5 20c1-4 4-6 7-6s6 2 7 6", "القرار بيد الإنسان", "People decide", "يَقِـــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
-    ["M12 4v16M5 8h14M7 8l-3 6a3 3 0 0 0 6 0zM17 8l-3 6a3 3 0 0 0 6 0z", "قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
-    ["M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6", "سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
+    ["إصلاح مجرَّب", "Tested fixes", "يُجرَّب الإصلاح في نسخة معزولة قبل اقتراحه.", "A fix is tried in an isolated copy before it is suggested."],
+    ["شرح لكل مشكلة", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
+    ["القرار بيد الإنسان", "People decide", "يَقِـــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
+    ["قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
+    ["سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
   ];
   return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِـــظ","What sets Yaqidh apart")}</h2>
-    <ul class="feat">${items.map(([d,ar,en,textAr,textEn]) => `<li>${icon(d)}<div><h3>${L(ar,en)}</h3><p>${L(textAr,textEn)}</p></div></li>`).join("")}</ul></section>`;
+    <ol class="feat">${items.map(([ar,en,textAr,textEn], i) => `<li><b aria-hidden="true">0${i+1}</b><div><h3>${L(ar,en)}</h3><p>${L(textAr,textEn)}</p></div></li>`).join("")}</ol></section>`;
 }
 
 function drawLanding(L) {
