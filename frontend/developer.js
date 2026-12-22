@@ -1047,14 +1047,14 @@ function bookDemo(L) {
 // Local navigation keeps the demo and all role previews on this site.
 // تبقى التجربة ومعاينات الأدوار داخل الموقع دون ربط بمنصة خارجية.
 function homeContent(L) {
-  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"],["people","الأدوار","Roles"]];
+  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"],["people","العب دورك","Play"]];
   const nav = links.map(([id,a,b])=>`<a href="#${id}">${L(a,b)}</a>`).join("");
   $("home-nav").innerHTML = nav;
   $("home-nav").hidden = false;
   return `<section id="home"><div class="pitch"><small dir="ltr">YAQIDH  /  CODE REVIEW</small>
     <h1>${L("كودك تحت","Your code,")}<br><em>${L("عين يقظ.","in focus.")}</em></h1>
     <p>${L("وكيل ذكي يفحص جودة الكود وأمانه، ويختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh checks quality and security and tests fixes before suggesting them. It stays with you from pull request to release, and your team keeps the decision.")}</p>
-    <div class="cta"><a href="#workflow">${L("اكتشف كيف يعمل","Explore workflow")} ↓</a><a href="?role=login">${L("تسجيل الدخول","Sign in")}</a></div></div>
+    <div class="cta"><a href="#people">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
     <section id="about"><small>01  /  YAQIDH</small><h2>${L("عن يقظ","About Yaqidh")}</h2>
@@ -1067,7 +1067,7 @@ function homeContent(L) {
     <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
     <p><strong class="lets-go">${L("لنبدأ المحاكاة","Let's start")}</strong></p>
     <div id="guide"></div></section>
-    <section id="people"><small>06  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
+    <section id="people"><small>06  /  ROLES</small><h2>${L("العب دور الفريق","Play the team")}</h2><p>${L("اختر دورًا وادخل لوحته ببيانات تجريبية.","Choose a role to preview demo data.")}</p>
     <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
 }
