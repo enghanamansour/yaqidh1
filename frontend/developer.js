@@ -1096,7 +1096,7 @@ function problemSection(L) {
         ["to-end","يكتشف المشكلات ويقترح تعديلها","Finds problems and suggests a fix"],
         ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"],
         ["to-end","تبقى الموافقة النهائية بيد الإنسان","A human keeps the final approval"]], "")}
-      <p>${L("فحوصات مؤتمتة، وطريق أسرع نحو إطلاق آمن.","Automated checks and a faster, safe release.")}</p></article></div></section>`;
+      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِـــظ معكم.","From the first merge to release, Yaqidh keeps watch with you.")}</p></article></div></section>`;
 }
 
 function drawLanding(L) {
