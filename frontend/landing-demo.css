@@ -57,26 +57,3 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 @keyframes ld-enter { from { opacity:0; transform:translateY(24px); } }
 @media (prefers-reduced-motion:reduce) { .ld-chain li.done:has(+ li.now)::before, .ld-chain li.now .ld-node, #guide .ld-card { animation:none; } }
 .ld-node svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-/* المرشد صغير بالزاوية اليمين واسمه تحته */
-.ld-card { position:relative; }
-.ld-card .ld-head { position:absolute; top:10px; inset-inline-start:10px; flex-direction:column; gap:0; }
-.ld-card .ld-head .ld-art { width:26px; height:26px; }
-.ld-card .ld-head b { font-size:.62rem; white-space:nowrap; }
-#guide .ld-card p:first-of-type { margin-top:14px; }
-/* المرشد برا البوكس، فوقه باليمين */
-.ld-main { padding-top:50px; }
-.ld-card .ld-head { top:-50px; inset-inline-start:6px; }
-.ld-card .ld-head .ld-art { width:30px; height:30px; }
-.ld-card .ld-head b { font-size:.68rem; }
-#guide .ld-card p:first-of-type { margin-top:0; }
-/* اسم المرحلة جنب المرشد، برا البوكس */
-#guide .ld-card .ld-count { position:absolute; top:-43px; inset-inline-start:82px; white-space:nowrap; }
-#guide .ld-card .ld-count { background:none; color:var(--text); padding-inline:0; }
-#guide .ld-card .ld-count { border:1.5px solid var(--accent); padding:4px 16px; }
-/* شكل الفقاعة: اسم المرحلة فوق، والمرشد على اليمين يتكلم */
-.ld-main { padding-top:40px; padding-inline-start:44px; }
-.ld-card { border-start-start-radius:4px; }
-.ld-card .ld-head { top:0; inset-inline-start:-44px; width:38px; flex-direction:column; gap:2px; }
-.ld-card .ld-head .ld-art { width:32px; height:32px; }
-.ld-card .ld-head b { white-space:normal; text-align:center; line-height:1.3; font-size:.62rem; }
-#guide .ld-card .ld-count { position:absolute; top:-40px; inset-inline-start:-44px; margin:0; padding:0; border:0; background:none; color:var(--text); font-size:1.1rem; }
