@@ -1132,6 +1132,23 @@ function drawLanding(L) {
     [4,"ok"],
     [5,"ok"]
   ];
+  // One short line per step of the story, in the same order.
+  // سطر قصير يشرح كل خطوة، بنفس ترتيب القصة.
+  const notes = [
+    ["المطوّر يرفع تعديله","The developer pushes a change"],
+    ["وكيل الجودة يفحص التعديل","The QA agent checks it"],
+    ["وجد مشكلة، ويقترح إصلاحها","It finds a problem and suggests a fix"],
+    ["يعود للمطوّر ليوافق على الإصلاح","Back to the developer to approve the fix"],
+    ["يُعاد فحص الجودة وينجح","The QA check runs again and passes"],
+    ["فريق الجودة يراجع ويوافق","The QA team reviews and approves"],
+    ["وكيل الأمن يفحص التعديل","The security agent scans it"],
+    ["وجد ثغرة، ويقترح إصلاحها","It finds a vulnerability and suggests a fix"],
+    ["يعود للمطوّر ليوافق على الإصلاح","Back to the developer to approve the fix"],
+    ["الكود تغيّر، فيُعاد فحص الجودة","The code changed, so QA checks it again"],
+    ["ثم يُعاد فحص الأمن وينجح","Then the security scan passes"],
+    ["فريق الأمن يراجع ويوافق","The security team reviews and approves"],
+    ["المنتج جاهز للإصدار","Ready for release"]
+  ];
   const arc = "M300 93 A395 205 0 0 0 105 270 A395 205 0 0 0 300 447 Q500 530 700 447 A395 205 0 0 0 895 270 A395 205 0 0 0 700 93";
   $("portal").innerHTML = homeContent(L);
   guideDemo(L);
@@ -1150,6 +1167,9 @@ function drawLanding(L) {
     <b id="packet" aria-hidden="true">&lt;/&gt;</b>
   </div>
 `;
+  const note = document.createElement("p");
+  note.className = "orbit-note";
+  $("orbit").after(note);
   const circuit = $("portal").querySelector(".circuit");
   const stations = circuit.querySelectorAll(".station");
   const flight = $("flight");
@@ -1181,6 +1201,8 @@ function drawLanding(L) {
     if (active !== index) {
       active = index;
       circuit.dataset.tone = tone;
+      note.dataset.tone = tone;
+      note.textContent = L(...notes[index]);
       stations.forEach((node,i)=>node.classList.toggle("live",i===stage));
 
 
