@@ -1047,7 +1047,7 @@ function bookDemo(L) {
 // Local navigation keeps the demo and all role previews on this site.
 // تبقى التجربة ومعاينات الأدوار داخل الموقع دون ربط بمنصة خارجية.
 function homeContent(L) {
-  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","جرّب يقظ","Demo"],["people","الأدوار","Roles"]];
+  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"],["people","الأدوار","Roles"]];
   const nav = links.map(([id,a,b])=>`<a href="#${id}">${L(a,b)}</a>`).join("");
   $("home-nav").innerHTML = nav;
   $("home-nav").hidden = false;
@@ -1063,9 +1063,9 @@ function homeContent(L) {
     <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div></section>
     ${featuresSection(L)}
-    <section id="try"><small>05  /  DEMO</small><h2>${L("مرحبًا بك في تجربة يَقِـــظ!","Welcome to the Yaqidh experience!")}</h2>
+    <section id="try"><small>05  /  SIMULATION</small><h2>${L("مرحبًا بك في محاكاة يَقِـــظ!","Welcome to the Yaqidh simulation!")}</h2>
     <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
-    <p><strong class="lets-go">${L("لنبدأ التجربة","Let's start")}</strong></p>
+    <p><strong class="lets-go">${L("لنبدأ المحاكاة","Let's start")}</strong></p>
     <div id="guide"></div></section>
     <section id="people"><small>06  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
     <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
