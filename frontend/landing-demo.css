@@ -65,3 +65,9 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-name { order:1; margin-top:4px; font-size:.64rem; line-height:1.35; text-align:center; color:var(--muted); }
 .ld-chain li.done .ld-name { color:var(--ok); }
 .ld-chain li.now .ld-name { color:var(--text); font-weight:700; }
+/* المرشد صغير بزاوية البوكس اليمين واسمه تحته */
+.ld-card { position:relative; }
+.ld-card .ld-head { position:absolute; top:8px; inset-inline-start:8px; flex-direction:column; gap:0; }
+.ld-card .ld-head .ld-art { width:24px; height:24px; }
+.ld-card .ld-head b { font-size:.56rem; white-space:nowrap; }
+#guide .ld-card p:first-of-type { margin-top:30px; }
