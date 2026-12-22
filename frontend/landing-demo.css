@@ -57,3 +57,4 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 @keyframes ld-beat { 50% { transform:scale(1.25); box-shadow:0 0 0 10px #8b5cff1f; } }
 @keyframes ld-enter { from { opacity:0; transform:translateY(24px); } }
 @media (prefers-reduced-motion:reduce) { .ld-chain li.done:has(+ li.now)::before, .ld-chain li.now .ld-node, #guide .ld-card { animation:none; } }
+.ld-node svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }

@@ -43,6 +43,19 @@
 
   const NAMES = /يَقِـــظ|Yaqidh|QA Tester|QA tester|Security Tester/g;
 
+  // One line icon per step, in the steps' order. / أيقونة لكل خطوة بنفس ترتيبها.
+  const ICONS = [
+    "M12 16V4M7 9l5-5 5 5M5 20h14",
+    "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l4.5 4.5",
+    "M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M2.5 20c1-4 3.5-5.5 6.5-5.5 1.5 0 2.800.4 3.900 1.200M14.500 17.500l2.200 2.200 4.300-4.400",
+    "M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z",
+    "M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6",
+    "M12 4v16M7 20h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z",
+    "M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-4.500",
+    "M5 15c-1.500 1-2 5-2 6 1 0 5-.5 6-2M9 15l-1-4c2-5 6-8 13-8 0 7-3 11-8 13l-4-1zM15 8.500h.01"
+  ];
+  const icon = i => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg>`;
+
   window.guideDemo = function (L) {
     // Every picture is shown as a phone screen. / كل صورة تنعرض كشاشة جوال.
     const shot = (file, alt, white) => `<div class="ld-phone${white ? " white" : ""}"><img src="assets/${file}" alt="${L("صورة توضيحية: " + alt[0], "Illustration: " + alt[1])}"></div>`;
@@ -62,7 +75,7 @@
     // All numbers sit in one column beside the card, none above or below it. / الأرقام بعمود واحد بجنب البطاقة، مو فوقها ولا تحتها.
     root.innerHTML = `<div class="ld-row"><ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
-      return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : i + 1}</span></li>`;
+      return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : icon(i)}</span></li>`;
     }).join("")}</ol><div class="ld-main"><h3 class="ld-title">${L(step.title[0], step.title[1])}</h3>${card}</div></div>${state.step && state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}`;
     const move = button => {
       state.step = Number(button.dataset.to);
