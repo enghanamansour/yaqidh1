@@ -20,7 +20,7 @@
       // Shown one after another instead of a screenshot, so the testing is seen happening. / تظهر وحدة بعد وحدة بدل الصورة.
       checks: [["ok", "فتح التطبيق في المتصفح", "Opened the app in a browser"], ["ok", "جرّب الخصائص المطلوبة", "Tried the required features"], ["bad", "وجد مشكلة وحدّد مكانها", "Found a problem and located it"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
-    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة: وافق، أو أرجع الطلب للمطوّر.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the QA reviewer: approve, or send it back to the developer."],
+    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة البشري: وافق، أو أرجع الطلب للمطوّر.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the human QA reviewer: approve, or send it back to the developer."],
       go: [["موافقة الجودة", "Approve quality", 3], ["إرجاع للمطوّر", "Send back to the developer", 1, "ghost"]] },
     { role: 0, after: 4, title: ["فحص الأمن", "Security check"], say: ["يَقِـــظ الآن مختبر الأمن (Security Tester).", "Yaqidh is now your Security Tester."],
       extra: "demo-step4b.png", alt: ["المطوّر يوافق على إصلاح أمني على الجوال", "the developer approves a security fix on a phone"],
@@ -29,9 +29,9 @@
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 4]] },
     { role: 0, title: ["طلب الاستثناء", "Exception request"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة و أُغلقت الثغرات الخطيرة، وبقيت ثغرة واحدة متوسطة.\nدورك الآن كـ مطوّر: تبي تطلب لها استثناءً من فريق الأمن.", "Yaqidh re-scanned the new revision: the high findings are closed and one medium finding remains.\nYou are now in the developer role: ask the security team for an exception."],
       go: [["طلب استثناء", "Request exception", 5]] },
-    { role: 2, title: ["قرار الاستثناء", "Exception decision"], say: ["وصل طلب الاستثناء من المطوّر. دورك الآن مراجع الأمن: وافق على الاستثناء، أو ارفض الطلب.", "The developer's exception request arrived. You are the security reviewer: approve the exception, or decline it."],
+    { role: 2, title: ["قرار الاستثناء", "Exception decision"], say: ["وصل طلب الاستثناء من المطوّر. دورك الآن مراجع الأمن البشري: وافق على الاستثناء، أو ارفض الطلب.", "The developer's exception request arrived. You are the human security reviewer: approve the exception, or decline it."],
       go: [["الموافقة على الاستثناء", "Approve exception", 6], ["رفض الطلب", "Decline request", 3, "ghost"]] },
-    { role: 2, title: ["قرار الأمن", "Security decision"], say: ["لم تعد هناك ثغرات توقف الإطلاق. دورك الآن مراجع الأمن: وافق على الإطلاق أو ارفض.", "Nothing blocks the release now. You are the security reviewer: approve the release or reject."],
+    { role: 2, title: ["قرار الأمن", "Security decision"], say: ["لم تعد هناك ثغرات توقف الإطلاق. دورك الآن مراجع الأمن البشري: وافق على الإطلاق أو ارفض.", "Nothing blocks the release now. You are the human security reviewer: approve the release or reject."],
       go: [["الموافقة على الإطلاق", "Approve the release", 7], ["رفض مع السبب", "Reject with a reason", 3, "ghost"]] },
     { role: 3, title: ["الإصدار", "Release"], say: ["انتهت القصة: الطلب جاهز للإطلاق. الموافقة مربوطة بهذه النسخة فقط، وأي تعديل جديد يعيد الفحص من البداية.", "That's the story: the request is ready to release. The approval is bound to this revision only; any new change starts the checks again."],
       go: [["ابدأ من جديد", "Start over", 0]] }
@@ -39,7 +39,7 @@
   const RETURNED = ["المراجع رجّع الطلب للمطوّر. دورك الآن مطوّر: عدّل الكود وارفعه من جديد ليفحصه يَقِـــظ مرة أخرى.", "The reviewer sent the request back. You are the developer: change the code and push again so Yaqidh re-checks it."];
 
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
-  const ROLE_WORDS = /(دورك الآن كـ |دورك الآن |أنت الآن في دور |وأنت الآن في دور |you are now in the |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة|مراجع الأمن|developer|QA reviewer|security reviewer)/;
+  const ROLE_WORDS = /(دورك الآن كـ |دورك الآن |أنت الآن في دور |وأنت الآن في دور |you are now in the |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة البشري|مراجع الأمن البشري|developer|human QA reviewer|human security reviewer)/;
 
   const NAMES = /يَقِـــظ|Yaqidh|QA Tester|QA tester|Security Tester/g;
 
