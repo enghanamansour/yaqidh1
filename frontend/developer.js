@@ -1706,6 +1706,9 @@ function showPortal() {
   $("nav-inbox").parentElement.hidden = true;
   $("access").textContent = home ? L("تسجيل الدخول","Sign in") : login ? L("الرئيسية","Home") : L("تسجيل الخروج","Sign out");
   $("access").href = login ? "./" : "?role=login";
+  // The landing page has no sign-in button; visitors come in through the demo.
+  // الرئيسية بدون زر دخول، والزائر يدخل من العرض.
+  $("access").hidden = home;
   if (!home && !login) $("access").onclick=async e=>{
     e.preventDefault();
     const res=await fetch("/api/logout",{method:"POST"});

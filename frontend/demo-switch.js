@@ -31,8 +31,7 @@
   };
   label();
   new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-  // Under the page header, or first on the page when the header is drawn later.
-  // تحت هيدر الصفحة، أو أول الصفحة إذا الهيدر ينرسم بعدين.
-  const header = document.querySelector("body > header");
-  if (header) header.after(bar); else document.body.prepend(bar);
+  // Above the header on every dashboard.
+  // فوق الهيدر في كل اللوحات.
+  document.body.prepend(bar);
 })();
