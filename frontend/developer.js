@@ -1062,11 +1062,12 @@ function homeContent(L) {
     ${problemSection(L)}
     <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div></section>
-    <section id="try"><small>04  /  DEMO</small><h2>${L("مرحبًا بك في تجربة يَقِـــظ!","Welcome to the Yaqidh experience!")}</h2>
+    ${featuresSection(L)}
+    <section id="try"><small>05  /  DEMO</small><h2>${L("مرحبًا بك في تجربة يَقِـــظ!","Welcome to the Yaqidh experience!")}</h2>
     <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
     <p><strong class="lets-go">${L("لنبدأ التجربة","Let's start")}</strong></p>
     <div id="guide"></div></section>
-    <section id="people"><small>05  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
+    <section id="people"><small>06  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
     <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
 }
@@ -1097,6 +1098,21 @@ function problemSection(L) {
         ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"],
         ["to-end","تبقى الموافقة النهائية بيد الإنسان","A human keeps the final approval"]], "")}
       <p>${L("من أول دمج إلى الإطلاق، وعين يَقِـــظ معكم.","From the first merge to release, Yaqidh keeps watch with you.")}</p></article></div></section>`;
+}
+
+// Only claims the code keeps.
+// ما نكتب إلا ميزة يسويها الكود فعلًا.
+function featuresSection(L) {
+  const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const items = [
+    ["M21 12a9 9 0 1 1-9-9h2M8 11l4 4 9-11", "إصلاح مجرَّب", "Tested fixes", "يُجرَّب الإصلاح في نسخة معزولة قبل اقتراحه.", "A fix is tried in an isolated copy before it is suggested."],
+    ["M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5", "شرح لكل مشكلة", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
+    ["M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M5 20c1-4 4-6 7-6s6 2 7 6", "القرار بيد الإنسان", "People decide", "يَقِـــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
+    ["M12 4v16M5 8h14M7 8l-3 6a3 3 0 0 0 6 0zM17 8l-3 6a3 3 0 0 0 6 0z", "قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
+    ["M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6", "سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
+  ];
+  return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِـــظ","What sets Yaqidh apart")}</h2>
+    <ul class="feat">${items.map(([d,ar,en,textAr,textEn]) => `<li>${icon(d)}<div><h3>${L(ar,en)}</h3><p>${L(textAr,textEn)}</p></div></li>`).join("")}</ul></section>`;
 }
 
 function drawLanding(L) {
