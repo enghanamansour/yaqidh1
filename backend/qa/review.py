@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from threading import RLock
 from typing import Literal
@@ -98,7 +99,7 @@ class QaReview:
         return QAStatus(scanned_commit=dev.revision, passed=passed, approved_commit=dev.revision if approved else "")
 
     def queue(self) -> list[dict]:
-        """طلبات الدمج اللي خلص عليها فحص QA، الأحدث أولاً، مع حالة QA وعدد اقتراحات إصلاح الاختبار."""
+        """طلبات الدمج اللي خلص عليها فحص QA، الأحدث أولاً، مع حالة QA وتصنيف المشاكل وعدد اقتراحات إصلاح الاختبار."""
         rows = []
         for dev in self.developer.all():
             if dev.status not in SCANNED or not dev.repository:
@@ -109,6 +110,7 @@ class QaReview:
                          "branch": dev.branch, "developer_status": dev.status,
                          "qa": self.status(dev.repository, dev.pull_request).model_dump(),
                          "decision": decision.decision if decision else "", "findings": len(dev.findings),
+                         "kinds": dict(Counter(f.raw_report.get("kind") or "unclear" for f in dev.findings)),
                          "heals": len(self._pending_heals(dev, rec)),
                          "updated_at": dev.history[-1].at if dev.history else ""})
         return sorted(rows, key=lambda r: r["updated_at"], reverse=True)

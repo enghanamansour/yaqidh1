@@ -17,6 +17,11 @@
 .qa-flow i { font-style:normal; }
 [dir=ltr] .qa-flow > span { transform:scaleX(-1); }
 .qa-desk .metrics { margin-bottom:18px; }
+.qa-brief { margin:0 0 16px; padding:16px 19px; font-size:1.05rem; font-weight:500; color:var(--text); border-inline-start:4px solid var(--accent); }
+.qa-todo { margin-bottom:4px; }
+.qa-todo .request { width:100%; }
+.qa-kind { padding:7px 2px; border-inline-start:4px solid var(--tone); padding-inline-start:10px; margin-top:6px; font-size:.875rem; }
+.qa-desk .chart-panel > [data-tone] + [data-tone] { margin-top:10px; }
 .qa-workspace { grid-template-columns:minmax(280px,340px) minmax(0,1fr); align-items:start; }
 .qa-requests { display:grid; }
 .qa-finding { display:grid; gap:8px; justify-items:start; }

@@ -3,7 +3,7 @@
 // تستخدم أدوات لوحة المطوّر نفسها ($ وesc وD وdiffMarkup وfindingMarkup) عشان الشكل والسلوك يكونون واحد.
 // الخادم يحسم الصلاحيات: مراجع QA يقرر، والمشرف يعاين للقراءة بس.
 
-const qaDesk = {rows:null, error:"", selected:null, report:null, view:"requests", note:"", busy:false, timer:null, bound:false};
+const qaDesk = {rows:null, error:"", selected:null, report:null, view:"overview", note:"", busy:false, timer:null, bound:false};
 const qaKinds = {app:["bad",["خطأ في التطبيق","App defect"]], test:["warn",["اختبار مكسور","Broken test"]],
   unclear:["accent",["غير واضح، يحتاج مراجعة","Unclear, needs review"]]};
 const qaKey = row => row.repository + "#" + row.pull_request;
@@ -49,6 +49,51 @@ function qaMetrics(rows) {
   ];
   return '<section class="metrics">' + cards.map(([name, icon, tone, n]) =>
     '<div class="metric" data-tone="' + tone + '"><i>' + icon + '</i><strong>' + number(n) + '</strong><span>' + esc(name) + '</span></div>').join("") + '</section>';
+}
+
+// The overview answers one question first: what needs the reviewer now, then how the requests stand.
+// النظرة العامة تجاوب أول شي: وش يحتاج المراجع الحين، بعدها وين وصلت الطلبات.
+function qaOverview(rows) {
+  const count = test => rows.filter(test).length;
+  const parts = [
+    [count(r => r.qa.passed && !r.decision), D("بانتظار قرارك","awaiting your decision")],
+    [count(r => !r.qa.passed && r.heals && !r.decision), D("فيها إصلاح اختبار بانتظارك","with a test fix awaiting you")],
+    [count(r => !r.qa.passed && !r.heals && !r.decision), D("بانتظار إصلاح المطوّر","waiting for the developer")],
+    [count(r => r.qa.approved_commit), D("وصلت فريق الأمن","handed to security")],
+  ].filter(([n]) => n).map(([n, text]) => number(n) + " " + text);
+  const brief = rows.length ? number(rows.length) + " " + D("طلبات دمج: ","pull requests: ") + parts.join(D("، ",", ")) + "." : D("ما فيه طلبات دمج خلص عليها فحص الجودة.","No pull requests have finished a QA scan.");
+  const todo = rows.filter(r => !r.decision && (r.qa.passed || r.heals));
+  const action = '<section class="panel qa-todo"><div class="panel-title"><h2>' + esc(D("يحتاج تدخلك","Needs you")) + '</h2><span class="count">' + number(todo.length) +
+    '</span></div>' + (todo.map(row => {
+      const [tone, text] = qaStage(row);
+      return '<button class="request" type="button" data-qa-row="' + esc(qaKey(row)) + '"><span><strong>' + esc(row.branch || row.repository) +
+        '</strong><span class="meta"><bdi>#' + esc(row.pull_request) + ' · ' + esc(row.repository) + '</bdi></span></span>' + qaTag(tone, text) + '</button>';
+    }).join("") || '<p class="empty">' + esc(D("ما عليك شي الحين.","Nothing needs you right now.")) + '</p>') + '</section>';
+
+  const stages = new Map();
+  for (const row of rows) { const [tone, text] = qaStage(row); stages.set(text, [tone, (stages.get(text)?.[1] || 0) + 1]); }
+  const stageChart = [...stages].map(([text, [tone, n]]) => '<div data-tone="' + tone + '"><div class="chart-row"><span>' + esc(text) + '</span><strong>' + number(n) +
+    '</strong></div><div class="track"><i style="width:' + (100 * n / rows.length) + '%;background:var(--tone)"></i></div></div>').join("");
+
+  const kinds = Object.keys(qaKinds).map(kind => [kind, rows.reduce((n, r) => n + (r.kinds?.[kind] || 0), 0)]).filter(([, n]) => n);
+  const total = kinds.reduce((n, [, k]) => n + k, 0);
+  let angle = 0;
+  const arcs = kinds.map(([kind, n]) => { const start = angle; angle += 100 * n / total; return "var(--" + qaKinds[kind][0] + ") " + start + "% " + angle + "%"; });
+  const kindChart = total ? '<div class="gauge" style="background:conic-gradient(' + arcs.join(",") + ')"><b>' + number(total) + '</b></div>' +
+    kinds.map(([kind, n]) => '<div class="chart-row qa-kind" data-tone="' + qaKinds[kind][0] + '"><span>' + esc(local(qaKinds[kind][1])) + '</span><strong>' + number(n) + '</strong></div>').join("")
+    : '<p class="empty">' + esc(D("ما فيه مشاكل.","No findings.")) + '</p>';
+
+  const decisions = [[D("وافقت","Approved"), "ok", count(r => r.decision === "approved")], [D("رفضت","Rejected"), "bad", count(r => r.decision === "rejected")],
+    [D("بدون قرار","No decision"), "accent", count(r => !r.decision)]];
+  const peak = Math.max(1, ...decisions.map(([, , n]) => n));
+  const decisionChart = '<ol class="trial-bars">' + decisions.map(([name, tone, n]) => '<li data-tone="' + tone + '"><div class="trial-column"><strong>' + number(n) +
+    '</strong><i aria-hidden="true" style="height:' + (100 * n / peak) + '%"></i></div><span>' + esc(name) + '</span></li>').join("") + '</ol>';
+
+  const panel = (title, body) => '<div class="panel chart-panel"><h3>' + esc(title) + '</h3>' + body + '</div>';
+  return '<p class="panel qa-brief">' + esc(brief) + '</p>' + qaMetrics(rows) + action + '<section class="analytics"><div class="section-title"><h2>' +
+    esc(D("تحليلات الجودة","QA analytics")) + '</h2></div><div class="charts">' +
+    panel(D("وين وصلت الطلبات","Where requests stand"), stageChart || '<p class="empty">' + esc(D("ما فيه طلبات.","No requests.")) + '</p>') +
+    panel(D("سبب الفشل","Why checks failed"), kindChart) + panel(D("قرارات الجودة","QA decisions"), decisionChart) + '</div></section>';
 }
 
 function qaList(rows) {
@@ -142,13 +187,14 @@ function drawQa() {
   const canDecide = sessionRole === "qa";
   if (!qaDesk.bound) qaBind();
   if (qaDesk.rows === null && !qaDesk.error) qaLoad();
-  const nav = [["requests", "M6 6v12M4 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0M4 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0M18 20V9q0-5-5-5m3-3-3 3 3 3", D("طلبات الدمج","Pull requests")],
+  const nav = [["overview", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", D("نظرة عامة","Overview")], ["requests", "M6 6v12M4 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0M4 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0M18 20V9q0-5-5-5m3-3-3 3 3 3", D("طلبات الدمج","Pull requests")],
     ["heals", "M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17 4h6", D("الإصلاحات المعتمدة","Approved fixes")]];
   const rows = qaDesk.rows || [];
   const body = qaDesk.error ? '<p class="empty">' + esc(qaDesk.error) + ' <button class="control" data-qa-retry>' + esc(D("إعادة التحميل","Retry")) + '</button></p>'
     : qaDesk.rows === null ? '<p class="empty">' + esc(D("جارٍ تحميل الطلبات…","Loading pull requests…")) + '</p>'
     : qaDesk.view === "heals" ? qaHeals(qaDesk.heals || {}, canDecide)
-    : qaMetrics(rows) + '<div class="workspace qa-workspace">' + qaList(rows) + '<section class="panel details">' + qaDetail(canDecide) + '</section></div>';
+    : qaDesk.view === "overview" ? qaOverview(rows)
+    : '<div class="workspace qa-workspace">' + qaList(rows) + '<section class="panel details">' + qaDetail(canDecide) + '</section></div>';
   $("portal").innerHTML = '<div class="qa-desk"><aside class="qa-nav"><span>✓ ' + esc(D("مساحة الجودة","Quality")) + '</span>' + nav.map(([id, path, name]) =>
     '<button data-qa-view="' + id + '" aria-pressed="' + (id === qaDesk.view) + '"><svg viewBox="0 0 24 24"><path d="' + path + '"/></svg><span>' + esc(name) +
     '</span></button>').join("") + '</aside><div class="qa-body"><div class="qa-top"><h1>' + esc(D("فريق الجودة","Quality assurance")) + '</h1>' +
@@ -205,7 +251,7 @@ function qaBind() {
     if (!b || page !== "qa") return;
     const d = b.dataset, report = qaDesk.report, row = report && qaDesk.rows.find(r => qaKey(r) === qaDesk.selected);
     if (d.qaView) { qaDesk.view = d.qaView; drawQa(); }
-    if (d.qaRow) { qaDesk.note = ""; qaOpen(d.qaRow); }
+    if (d.qaRow) { qaDesk.note = ""; qaDesk.view = "requests"; qaOpen(d.qaRow); }
     if (d.qaRefresh !== undefined || d.qaRetry !== undefined) { qaDesk.rows = null; qaDesk.error = ""; drawQa(); }
     if (d.qaDecide && row) qaAct(qaPath(row) + "/decision", {revision:report.revision, decision:d.qaDecide, reason:$("qa-reason")?.value || ""},
       d.qaDecide === "approved" ? D("تم تسجيل الموافقة. النسخة عند فريق الأمن الحين.","Approval recorded. The revision is with security now.") : D("تم تسجيل الرفض.","Rejection recorded."));

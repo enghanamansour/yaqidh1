@@ -167,7 +167,7 @@ def test_the_queue_lists_scanned_requests_with_their_qa_state(app, client):
     assert client.get("/qa/reports", headers=DEV).status_code == 403
     [row] = client.get("/qa/reports", headers=QA).json()
     assert (row["pull_request"], row["revision"], row["heals"], row["findings"]) == (PR, REV, 1, 1)
-    assert row["qa"]["passed"] is False and row["decision"] == ""
+    assert row["qa"]["passed"] is False and row["decision"] == "" and row["kinds"] == {"test": 1}
     assert client.get(URL, headers=QA).json()["findings"][0]["expected"] == ""
 
 
