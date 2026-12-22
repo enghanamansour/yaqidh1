@@ -1671,7 +1671,7 @@ async function startPortal() {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.onload=resolve; script.onerror=reject;
-        script.src="developer-data.js?v=37&role="+role;
+        script.src="developer-data.js?v=38&role="+role;
         document.head.append(script);
       });
       await load();
@@ -1729,7 +1729,7 @@ function showPortal() {
     return true;
   }
   if (login) {signIn(L);return true;}
-  $("portal").innerHTML = `<section class="gateway"><b class="eyebrow">${t("demo")}</b><h1>${title}</h1><p>${local(roles[page].slice(2))}</p><div id="desks"></div></section>`;
+  $("portal").innerHTML = `<section class="gateway"><h1>${title}</h1><p>${local(roles[page].slice(2))}</p><div id="desks"></div></section>`;
   // Derive read-only queues from the latest revision and its last recorded event.
   // نعرض آخر نسخة وحدث لكل طلب دون منح صلاحيات اعتماد من الواجهة.
   if (!state.data) {

@@ -15,7 +15,7 @@
     ["qa", "نجح فحص الجودة. دورك كمراجع جودة: وافق، أو أرجع الطلب للمطوّر.", "The QA check passed. As the QA reviewer, approve it or return it.", [["qa_approve","موافقة","Approve"],["qa_return","أرجع للمطوّر","Return"]]],
     ["developer", "الجودة وافقت، والفحص الأمني وجد ثغرات. راجع <b>الإصلاحات الأمنية المقترحة</b> في لوحتك، ثم ارفع التعديل.", "QA approved, and the security scan found vulnerabilities. Review the <b>proposed security fixes</b>, then push.", [["push","ارفع التعديل","Push the fix"]]],
     ["developer", "أُغلقت الثغرات العالية وبقيت متوسطة. اضغط <b>«طلب استثناء»</b> على الثغرة في <b>#128</b>.", "The high ones are closed; one medium remains. Press <b>Request exception</b> on <b>#128</b>.", []],
-    ["security", "دورك كمراجع أمن: افتح <b>PR-128</b>، وافق على الاستثناء ثم وافق على الإطلاق، أو ارفض.", "As the security reviewer, open <b>PR-128</b>, approve the exception and then the release, or reject.", []],
+    ["security", "دورك كمراجع أمن: افتح <b>#128</b>، وافق على الاستثناء ثم وافق على الإطلاق، أو ارفض.", "As the security reviewer, open <b>#128</b>, approve the exception and then the release, or reject.", []],
     [null, "انتهت القصة: الطلب <b>#128</b> جاهز للإطلاق، والموافقة مربوطة بنسخة الكود.", "Done: request <b>#128</b> is ready to release, approved for this exact revision.", []]
   ];
 
@@ -59,7 +59,7 @@
       <p>${mine ? L(ar,en) : L(`الدور الآن على <b>${names[who][0]}</b>.`, `Now it is the <b>${names[who][1]}</b>'s turn.`)}</p>
       <div>${mine ? actions.map(([id,a,e],i) => `<button type="button" class="${i ? "" : "main"}" data-act="${id}">${L(a,e)}</button>`).join("")
         : `<button type="button" class="main" data-go="${who}">${L("بدّل إلى","Switch to")} ${L(...names[who])}</button>`}</div>
-      <button type="button" class="again" data-restart>${L("↻ ابدأ من جديد","↻ Start over")}</button>`;
+      <button type="button" class="again" data-restart>${L("ابدأ من جديد","Start over")}</button>`;
   }
   box.addEventListener("click", event => {
     const button = event.target.closest("button");

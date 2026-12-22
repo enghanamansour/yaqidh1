@@ -62,8 +62,8 @@ window.loadDeveloperReports = async function (demo) {
     ["تحسين نموذج التسجيل", "Improve registration form"],
   ];
   const categories = [
-    { id:"validation", label:["التحقق من المدخلات","Input validation"], file:"app/forms.py", line:18 },
-    { id:"navigation", label:["التنقل","Navigation"], file:"app/views.py", line:42 },
+    { id:"validation", label:["التحقق من المدخلات","Input validation"], file:"app/forms.js", line:18 },
+    { id:"navigation", label:["التنقل","Navigation"], file:"app/views.js", line:42 },
     { id:"rendering", label:["عرض الواجهة","Rendering"], file:"ui/catalog.js", line:27 },
   ];
   const findings = [
@@ -71,7 +71,7 @@ window.loadDeveloperReports = async function (demo) {
     { description:["زر الرجوع يفقد نتائج البحث السابقة.","Going back loses the previous search results."], expected:["استعادة نتائج البحث.","Restore the search results."], actual:["أُعيد ضبط النتائج.","Search results were reset."] },
     { description:["لا يظهر نص الحالة الفارغة.","The empty state message is missing."], expected:["ظهور رسالة عند خلو القائمة.","Show a message for an empty list."], actual:["ظهرت مساحة فارغة.","A blank area was shown."] },
   ];
-  const states = ["fix_ready_for_developer","needs_fix","ready_for_qa_review","check_error","running","ready_for_qa_review","needs_fix","ready_for_qa_review","check_error","needs_fix"];
+  const states = ["fix_ready_for_developer","ready_for_qa_review","ready_for_qa_review","ready_for_qa_review","running","ready_for_qa_review","needs_fix","ready_for_qa_review","ready_for_qa_review","ready_for_qa_review"];
   const date = (days, minutes = 0) => {
     const value = new Date();
     value.setDate(value.getDate() - days);
@@ -121,7 +121,10 @@ window.loadDeveloperReports = async function (demo) {
     const events = [{ kind:"opened", at }];
     if (status !== "running") events.push({ kind:passed ? "qa_ready" : "checked", at });
     if (proposal) events.push({ kind:"proven", at });
-    if (index === 5) events.push({kind:"qa_approved", at}, {kind:"staging", at}, {kind:"security_running", at});
+    // Requests the security team holds (127, 126, 125, 123, 119) passed QA first.
+    // الطلبات الموجودة عند الأمن مرّت على الجودة قبلها.
+    if ([1,2,3,5,9].includes(index)) events.push({kind:"qa_approved", at}, {kind:"staging", at}, {kind:"security_running", at});
+    if (index === 1) events.push({kind:"security_rejected", at});
     if (index === 7) events.push({kind:"qa_approved", at}, {kind:"staging", at}, {kind:"security_approved", at});
     return {
       title, status, checked_at:status === "running" ? null : at, updated_at:at,

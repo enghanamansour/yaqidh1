@@ -48,6 +48,10 @@ function tone(r) {
   return r.approved ? "good" : "wait";
 }
 
+// Request numbers read the same on every dashboard.
+// رقم الطلب يظهر بنفس الشكل في كل اللوحات.
+const num = id => String(id).replace(/^PR-/, "#");
+
 function header() {
   const light = theme() === "light";
   const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
@@ -59,7 +63,7 @@ function header() {
 function rail() {
   const groups = [["awaiting", L("تنتظر موافقتك", "Awaiting you")], ["open", L("مفتوحة", "Open")], ["closed", L("مغلقة", "Closed")]];
   const rows = st.list.filter(r => group(r) === st.tab);
-  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="pick">${rows.some(r => r.release_id === st.id) ? "" : '<option value="">${L("اختر من القائمة…", "Choose from the list…")}</option>'}${rows.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(r.release_id)}</option>`).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="pick">${rows.some(r => r.release_id === st.id) ? "" : '<option value="">${L("اختر من القائمة…", "Choose from the list…")}</option>'}${rows.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(num(r.release_id))}</option>`).join("")}</select></label>`;
   return `<aside class="qa-rail"><div class="rail-tabs" role="tablist">${groups.map(([g, l]) => `<button type="button" role="tab" aria-selected="${g === st.tab}" class="${g === st.tab ? "on" : ""}" data-act="tab" data-id="${g}">${l}<b>${st.list.filter(r => group(r) === g).length}</b></button>`).join("")}</div>${pick}</aside>`;
 }
 
@@ -156,7 +160,7 @@ function decisionBlock(rec) {
   if (done) {
     body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? L("تمت الموافقة", "Approved") : L("تم الرفض: ", "Rejected: ") + safe(rec.reject_reason)}</span></p>`;
   } else if (st.form === "approve") {
-    body = `<div class="sx-card"><p>${L("الموافقة على", "Approve")} <b>commit ${short(rec.commit)}</b> ${L("في", "in")} <b>${safe(rec.release_id)}</b>؟</p>
+    body = `<div class="sx-card"><p>${L("الموافقة على", "Approve")} <b>commit ${short(rec.commit)}</b> ${L("في", "in")} <b>${safe(num(rec.release_id))}</b>؟</p>
       <ul class="sx-list"><li>${L("الثغرات", "Vulnerabilities")}: ${total}${blocking ? ` (<b>${blocking}</b> ${L(L("موقِفة", "Blocking"), "blocking")})` : ""}</li><li>${L("القرار يُسجَّل باسمك وبهذا الـcommit، وأي commit جديد يلغيه.", "The decision is recorded under your name for this commit; a new commit cancels it.")}</li></ul>
       <div class="actions"><button type="button" class="primary" data-act="approve">${L("تأكيد الموافقة", "Confirm approval")}</button><button type="button" data-act="cancel">${L("إلغاء", "Cancel")}</button></div></div>`;
   } else if (st.form === "reject") {
@@ -238,7 +242,7 @@ function scoped(active) {
 function scopePick(active) {
   if (!active.some(r => r.release_id === st.trendReq)) st.trendReq = "";
   const ids = [...active].map(r => r.release_id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  return `<label class="sx-pick dv-scope"><span>${L("العرض", "Show")}</span><select class="request-pick" data-act="trendreq"><option value="">${L("كل الطلبات المفتوحة", "All open requests")}</option>${ids.map(id => `<option value="${safe(id)}"${st.trendReq === id ? " selected" : ""}>${safe(id)}</option>`).join("")}</select></label>`;
+  return `<label class="sx-pick dv-scope"><span>${L("العرض", "Show")}</span><select class="request-pick" data-act="trendreq"><option value="">${L("كل الطلبات المفتوحة", "All open requests")}</option>${ids.map(id => `<option value="${safe(id)}"${st.trendReq === id ? " selected" : ""}>${safe(num(id))}</option>`).join("")}</select></label>`;
 }
 function change(d) {
   return d < 0 ? L(`انخفضت بمقدار ${-d} عن الفحص السابق`, `down ${-d} since the previous scan`)
@@ -265,7 +269,7 @@ function reqCards(active) {
     const [tone, text] = r.approved ? ["good", L("معتمد", "Approved")] : r.rejected ? ["bad", L("مرفوض", "Rejected")] : r.tools_not_run.length ? ["wait", L("فحص غير مكتمل", "Incomplete")] : r.blocking ? ["bad", L("موقوف", "Blocked")] : ["good", L("جاهز للاعتماد", "Ready")];
     const pass = r.findings - r.blocking;
     const bar = r.findings ? `<i class="bad" style="flex:${r.blocking}"></i><i class="good" style="flex:${pass}"></i>` : `<i class="none" style="flex:1"></i>`;
-    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(r.release_id)}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} ${L(L("موقِفة", "Blocking"), "blocking")}</span> · <span class="${pass ? "t-good" : ""}">${pass} ${L(L("تمر", "Passing"), "passing")}</span></small></button>`;
+    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} ${L(L("موقِفة", "Blocking"), "blocking")}</span> · <span class="${pass ? "t-good" : ""}">${pass} ${L(L("تمر", "Passing"), "passing")}</span></small></button>`;
   }).join("")}</div>`;
 }
 
@@ -317,7 +321,7 @@ function overview() {
     const top = (rec?.findings || []).filter(f => (rec.decision?.blocking || []).includes(f.fingerprint)).map(f => safe(f.name));
     const names = top.length ? top.slice(0, 3).map(n => `<span>${n}</span>`).join("") + (top.length > 3 ? `<span class="muted">+${top.length - 3} ${L("أخرى", "more")}</span>` : "") : "";
     const meta = [(r.findings ? vuln(r.findings) : L("بدون ثغرات", "No vulnerabilities")) + (r.findings ? L(" بالمجموع", " in total") : ""), r.fixes_waiting ? (r.fixes_waiting === 1 ? L("إصلاح مقترح", "1 suggested fix") : r.fixes_waiting === 2 ? L("إصلاحان مقترحان", "2 suggested fixes") : L(r.fixes_waiting + " إصلاحات مقترحة", r.fixes_waiting + " suggested fixes")) : ""].filter(Boolean).join(" · ");
-    return { order, g, html: `<button type="button" class="qa-card sx-ov ${tone}" data-act="open" data-id="${safe(r.release_id)}"><div class="sx-ov-top"><b>${safe(r.release_id)}</b><span class="pill ${tone}">${text}</span></div>${names ? `<div class="sx-ov-names">${names}</div>` : ""}<small class="muted">${meta} · commit ${short(r.commit)}</small></button>` };
+    return { order, g, html: `<button type="button" class="qa-card sx-ov ${tone}" data-act="open" data-id="${safe(r.release_id)}"><div class="sx-ov-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></div>${names ? `<div class="sx-ov-names">${names}</div>` : ""}<small class="muted">${meta} · commit ${short(r.commit)}</small></button>` };
   }).sort((a, b) => a.order - b.order);
   const groups = [["awaiting", L("تنتظر موافقتك", "Awaiting you")], ["open", L("مفتوحة", "Open")], ["closed", L("مغلقة", "Closed")]];
   const count = g => st.list.filter(r => group(r) === g).length;

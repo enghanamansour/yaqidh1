@@ -9,6 +9,11 @@
   if (!roles.some(([id]) => id === current)) return sessionStorage.removeItem(FLAG);
   if (!sessionStorage.getItem(FLAG)) return;
 
+  // A demo visit has nothing to sign in or out of, so every header shows the same items.
+  // العرض ما فيه دخول ولا خروج، فكل اللوحات لها نفس الهيدر.
+  const style = document.createElement("style");
+  style.textContent = "#access,.hdr-account,.top-back{display:none!important}.header-inner{flex-wrap:nowrap!important}.header-actions{width:auto!important;flex:0 0 auto!important;margin-inline-start:auto!important}";
+  document.head.append(style);
   const bar = document.createElement("nav");
   bar.style.cssText = "position:sticky;top:8px;z-index:60;margin:10px auto;width:min(340px,92%);box-sizing:border-box;display:flex;gap:4px;padding:5px;border-radius:999px;background:#17122a;border:1px solid #4a3a86;box-shadow:0 8px 26px #0008";
   const buttons = roles.map(([id]) => {
