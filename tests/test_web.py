@@ -27,6 +27,7 @@ def login(c, role="developer", password="pw-dev"):
 
 def test_dashboard_assets_are_served_only_from_the_whitelist(client):
     assert client.get("/").status_code == 200 and client.get("/developer.js").status_code == 200
+    assert client.get("/qa.js").status_code == 200 and client.get("/qa.css").status_code == 200
     assert client.get("/pyproject.toml").status_code == 404 and client.get("/.env").status_code == 404
 
 
@@ -155,6 +156,8 @@ def test_admin_preview(client, monkeypatch):
         assert client.get("/developer-data.js?role=" + role).status_code == 200
     assert client.get("/developer-data.js?role=admin").status_code == 403
     assert client.post("/security/r1/approve").status_code == 401
+    assert client.get("/qa/reports").status_code == 200 and client.get("/qa/heals").status_code == 200
+    assert client.post("/qa/reports/demo/maktabati/7/decision", json={}).status_code == 401
 
 
 # Check direct visits, wrong roles, successful sign-in and logout.

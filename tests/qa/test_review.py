@@ -159,6 +159,18 @@ def test_the_name_logged_is_the_reviewer_from_the_token(app, client):
     assert client.get(URL, headers=QA).json()["decision"]["by"] == "sara"
 
 
+def test_the_queue_lists_scanned_requests_with_their_qa_state(app, client):
+    seed(app, "needs_fix", findings=[healed_finding("search_finds")])
+    store = app.state.developer_service.store
+    store.save(DeveloperRecord(release_id=record_key(REPO, 8), repository=REPO, pull_request=8, revision="b1",
+                               status="scanning"))
+    assert client.get("/qa/reports", headers=DEV).status_code == 403
+    [row] = client.get("/qa/reports", headers=QA).json()
+    assert (row["pull_request"], row["revision"], row["heals"], row["findings"]) == (PR, REV, 1, 1)
+    assert row["qa"]["passed"] is False and row["decision"] == ""
+    assert client.get(URL, headers=QA).json()["findings"][0]["expected"] == ""
+
+
 # --- إصلاح الاختبارات ---
 
 def heal_decision(client, fingerprint, decision="approved", revision=REV, headers=QA):

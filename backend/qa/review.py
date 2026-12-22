@@ -42,7 +42,8 @@ def _clean(text: str, limit: int) -> str:
 
 def _summary(findings: list[Finding]) -> list[dict]:
     return [{"fingerprint": f.fingerprint, "name": f.name, "description": f.description, "file": f.file,
-             "line": f.line, "kind": f.raw_report.get("kind", ""), "actual": f.raw_report.get("actual", "")}
+             "line": f.line, "kind": f.raw_report.get("kind", ""), "expected": f.raw_report.get("expected", ""),
+             "actual": f.raw_report.get("actual", "")}
             for f in findings]
 
 
@@ -95,6 +96,22 @@ class QaReview:
         passed = _scan_passed(dev, rec, approved) and not rejected
         approved = decision is not None and decision.decision == "approved" and passed
         return QAStatus(scanned_commit=dev.revision, passed=passed, approved_commit=dev.revision if approved else "")
+
+    def queue(self) -> list[dict]:
+        """طلبات الدمج اللي خلص عليها فحص QA، الأحدث أولاً، مع حالة QA وعدد اقتراحات إصلاح الاختبار."""
+        rows = []
+        for dev in self.developer.all():
+            if dev.status not in SCANNED or not dev.repository:
+                continue
+            _, rec = self._records(dev.repository, dev.pull_request)
+            decision = rec.decision_for(dev.revision)
+            rows.append({"repository": dev.repository, "pull_request": dev.pull_request, "revision": dev.revision,
+                         "branch": dev.branch, "developer_status": dev.status,
+                         "qa": self.status(dev.repository, dev.pull_request).model_dump(),
+                         "decision": decision.decision if decision else "", "findings": len(dev.findings),
+                         "heals": len(self._pending_heals(dev, rec)),
+                         "updated_at": dev.history[-1].at if dev.history else ""})
+        return sorted(rows, key=lambda r: r["updated_at"], reverse=True)
 
     def view(self, repository: str, pull_request: int) -> dict:
         """كل اللي يحتاجه مراجع QA: الحالة، والمشاكل بتصنيفها، واقتراحات إصلاح الاختبارات، والقرارات."""

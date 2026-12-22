@@ -6,11 +6,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.developer.github import GitHubError, check_repo
-from backend.shared.auth import Principal, require_role
+from backend.shared.auth import Principal, current_principal, demo_session, require_role
 from backend.shared.models import QAStatus
 
 from .review import QaDataError, QaReview, QaReviewError
@@ -24,7 +24,17 @@ def get_review(request: Request) -> QaReview:
 
 Review = Annotated[QaReview, Depends(get_review)]
 Anyone = Depends(require_role("developer", "qa", "security", "system"))
-Readers = Depends(require_role("qa", "security", "system"))
+
+
+def _reader(request: Request, authorization: Annotated[str | None, Header()] = None) -> None:
+    """قراءة تقارير QA: فرق الجودة والأمن والنظام، والمشرف يعاينها للقراءة بس مثل بقية اللوحات."""
+    if demo_session.session_role(request.cookies.get("yaqidh_demo", "")) == "admin":
+        return
+    if current_principal(request, authorization).role not in ("qa", "security", "system"):
+        raise HTTPException(status_code=403, detail="ما عندك صلاحية لهذا الإجراء")
+
+
+Readers = Depends(_reader)
 Reviewer = Annotated[Principal, Depends(require_role("qa"))]  # القرار لمراجع QA بس، حتى النظام ما يوافق بداله
 
 
@@ -75,6 +85,11 @@ class RevokeRequest(BaseModel):
 @router.get("/status/{owner}/{name}/{pull_request}", dependencies=[Anyone])
 def status(owner: str, name: str, pull_request: int, review: Review) -> QAStatus:
     return review.status(_repo(owner, name), _pr(pull_request))
+
+
+@router.get("/reports", dependencies=[Readers])
+def reports(review: Review) -> list[dict]:
+    return review.queue()
 
 
 @router.get("/reports/{owner}/{name}/{pull_request}", dependencies=[Readers])
