@@ -1047,7 +1047,7 @@ function bookDemo(L) {
 // Local navigation keeps the demo and all role previews on this site.
 // تبقى التجربة ومعاينات الأدوار داخل الموقع دون ربط بمنصة خارجية.
 function homeContent(L) {
-  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","جرّب يقظ","Demo"],["people","الأدوار","Roles"]];
+  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","جرّب يقظ","Demo"],["people","الأدوار","Roles"]];
   const nav = links.map(([id,a,b])=>`<a href="#${id}">${L(a,b)}</a>`).join("");
   $("home-nav").innerHTML = nav;
   $("home-nav").hidden = false;
