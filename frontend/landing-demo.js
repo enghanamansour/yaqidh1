@@ -92,7 +92,7 @@
       if (!pushes || !button.closest(".ld-actions")) return move(button);
       root.querySelectorAll(".ld-actions button").forEach(other => other.disabled = true);
       root.querySelector(".ld-card p").textContent = L("يَقِـــظ يفحص الطلب...", "Yaqidh is checking the request...");
-      setTimeout(() => move(button), 2500);
+      setTimeout(() => move(button), 2200);
     });
   };
 })();
