@@ -1093,7 +1093,7 @@ function problemSection(L) {
     <article class="ps-good">
       ${seq("seq-with",[[loop,"يَقِـــظ","Yaqidh"],dev],[
         ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
-        ["to-end","يكتشف المشكلات ويشرحها","Finds problems and explains them"],
+        ["to-end","يكتشف المشكلات ويقترح تعديلها","Finds problems and suggests a fix"],
         ["to-start","يُصلح، فيُعاد الفحص تلقائيًا","A fix is re-checked automatically"],
         ["to-end","تتجهز النتائج للمراجعة","Results are ready for review"]],
         `<div class="seq-final"><span>${icon(shield)}${L("القرار النهائي لفرق المراجعة","The review teams decide")}</span></div>`)}
