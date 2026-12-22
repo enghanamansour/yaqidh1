@@ -1133,3 +1133,14 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .ps-laps span { padding:4px 14px; border-radius:999px; font-size:.82rem; font-weight:700; border:1px solid var(--line); }
 .ps-bad .ps-laps span { color:#e5627f; border-color:#c0264f66; }
 .ps-pane p { margin:12px 0 0; text-align:center; font-size:.9rem; line-height:1.8; color:var(--muted); }
+/* ألوان القسم من المشروع القديم: وردي ناعم للمشكلة، وبنفسجي للحل */
+.ps-card { --ps-bad:#ffa3c1; --ps-brand:#bc96ff; --ps-surface:#1e1928; }
+[data-theme=light] .ps-card { --ps-bad:#a32555; --ps-brand:#6835a3; --ps-surface:#fff; }
+.ps-card { background:var(--ps-surface); }
+#ps-without:checked ~ .ps-switch label[for=ps-without] { background:color-mix(in srgb,var(--ps-bad) 30%,var(--ps-surface)); color:var(--ps-bad); }
+#ps-with:checked ~ .ps-switch label[for=ps-with] { background:linear-gradient(100deg,#b58cff,#7c5cff 45%,#ff8fc2); color:#fff; }
+.ps-bad li { border-color:color-mix(in srgb,var(--ps-bad) 50%,var(--line)); }
+.ps-bad li::before { background:color-mix(in srgb,var(--ps-bad) 30%,var(--ps-surface)); color:var(--ps-bad); }
+.ps-good li::before { background:linear-gradient(100deg,#b58cff,#7c5cff 45%,#ff8fc2); }
+.ps-bad .ps-laps span { color:var(--ps-bad); border-color:var(--ps-bad); }
+.ps-good .ps-laps span { border-color:var(--ps-brand); background:color-mix(in srgb,var(--ps-brand) 12%,var(--ps-surface)); }
