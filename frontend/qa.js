@@ -42,6 +42,8 @@ function stage(r) {
   return ["bad", "بانتظار إصلاح المطوّر"];
 }
 // بعد إعادة فحص ناجحة تبقى مشاكل فحص المطوّر للسجل، بس ما تنحسب فشل.
+// نفس شرط السيرفر لإعادة الفحص: إصلاح اختبار انعتمد على هذي النسخة.
+const healedHere = rec => Object.values(st.heals).some(h => h.repository === rec.repository && h.pull_request === rec.pull_request && h.commit === rec.revision);
 const kindCount = (r, k) => r.qa.passed ? 0 : r.kinds?.[k] || 0;
 
 function header() {
@@ -126,6 +128,9 @@ function verdict() {
     : running ? ["wait", "إعادة الفحص شغالة…", "تاخذ تقريبًا دقيقة، والصفحة تتحدث بروحها"]
     : rec.qa.passed ? ["good", "كل الفحوصات نجحت، جاهز لقرارك", ""]
     : rec.heals.length ? ["wait", "اختبار مكسور، وفيه إصلاح مقترح بانتظارك", "التطبيق شغال، اللي تغيّر اسم العنصر في الصفحة"]
+    : rec.recheck?.status === "failed" ? ["bad", "إعادة الفحص لقت مشاكل باقية", "تفاصيلها تحت في قسم إعادة الفحص"]
+    : rec.recheck?.status === "error" ? ["bad", "تعذّرت إعادة الفحص", "تقدرين تعيدينها، أو ترفضين مع السبب"]
+    : healedHere(rec) && !rec.recheck ? ["wait", "اعتمدتِ إصلاح الاختبار، باقي إعادة الفحص", "إعادة الفحص تشغّل الفحوصات بالإصلاح المعتمد على نفس النسخة"]
     : app ? ["bad", "يوجد " + app + " خطأ في التطبيق، بانتظار إصلاح المطوّر", ""]
     : ["wait", "يحتاج مراجعة يدوية", ""];
   const chart = rec.findings.length && !rec.qa.passed ? donut(kinds) : donut([{ n: 1, tone: "good", label: "نجح" }], "✓");
@@ -170,7 +175,7 @@ function decisionBlock(rec) {
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" maxlength="500" placeholder="سبب الرفض (إلزامي)"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">تأكيد الرفض</button><button type="button" data-act="cancel">إلغاء</button></div></div>`;
   } else {
-    const recheck = !rec.qa.passed && !rec.heals.length && rec.recheck?.status !== "running";
+    const recheck = healedHere(rec) && !rec.qa.passed && !rec.heals.length && rec.recheck?.status !== "running";
     body = `<p class="muted">${rec.qa.passed ? "هذا هو القرار النهائي لهذا الـcommit." : "الموافقة تحتاج فحص ناجح على هذي النسخة."}</p>
       <div class="actions"><button type="button" data-act="rejectform">رفض مع السبب</button><button type="button" class="primary" data-act="approveform"${rec.qa.passed ? "" : " disabled"}>الموافقة ونقلها للأمن</button>${recheck ? '<button type="button" data-act="recheck">إعادة الفحص بالإصلاحات المعتمدة</button>' : ""}</div>`;
   }
@@ -264,7 +269,7 @@ function wire() {
       cancel: () => { st.form = ""; draw(); },
       approve: () => act(() => post("/decision", { decision: "approved", reason: "" }), "تم تسجيل الموافقة. النسخة عند فريق الأمن الحين."),
       reject: () => act(async note => { if (!note) throw new Error("يجب كتابة سبب الرفض."); await post("/decision", { decision: "rejected", reason: note }); }, "تم تسجيل الرفض."),
-      heal: () => act(() => post("/heals/decision", { fingerprint: id, decision: "approved" }), "اعتمدت الإصلاح. أعيدي الفحص عشان تشوفين النتيجة الجديدة."),
+      heal: () => act(() => post("/heals/decision", { fingerprint: id, decision: "approved" }), "اعتمدت الإصلاح."),
       healno: () => act(() => post("/heals/decision", { fingerprint: id, decision: "rejected" }), "تم رفض الإصلاح."),
       recheck: () => act(() => post("/recheck", {}), "بدأت إعادة الفحص…"),
       revoke: () => act(() => api("/qa/heals/revoke", { selector: id }), "انلغى اعتماد الإصلاح."),
