@@ -10,7 +10,7 @@
   // Each step: who acts, what the guide says, and the buttons that act from the bubble.
   // لكل خطوة: من دوره، وش يقول المرشد، والأزرار اللي تنفّذ من الفقاعة.
   const steps = [
-    ["developer", "أنت الآن <b>المطوّر</b>. ارفع طلبك وشوف <b>يَقِـــظ</b> يفحصه.", "You are the <b>developer</b>. Push your request and watch <b>Yaqidh</b> check it.", [["push","ارفع على GitHub","Push to GitHub"]]],
+    ["developer", "أنت الآن <b>المطوّر</b>. اضغط «ارفع على GitHub»، وسيفحص <b>يَقِـــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press Push to GitHub and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
     ["developer", "<b>يَقِـــظ</b> وجد مشكلة واقترح لها إصلاحًا.", "<b>Yaqidh</b> found a problem and suggested a fix.", [["push","ارفع التعديل","Push the fix"]]],
     ["qa", "أنت الآن <b>مراجع الجودة</b>. القرار لك.", "You are the <b>QA reviewer</b>. You decide.", [["qa_approve","موافقة","Approve"],["qa_return","أرجع للمطوّر","Return"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا.", "The security scan found vulnerabilities and suggested fixes.", [["push","ارفع التعديل","Push the fix"]]],
