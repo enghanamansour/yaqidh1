@@ -1129,15 +1129,11 @@ html[lang=en] .with-avatar::before { content:"S"; }
 .seq li i::after { content:""; position:absolute; top:-4px; border-block:5px solid transparent; }
 .seq li.to-start i::after { inset-inline-start:-1px; border-inline-end:9px solid var(--tone); }
 .seq li.to-end i::after { inset-inline-end:-1px; border-inline-start:9px solid var(--tone); }
-.seq-lap { position:relative; height:44px; display:grid; place-items:center; }
-.seq-lap span { position:absolute; padding:4px 18px; border-radius:999px; border:1px solid var(--tone); color:var(--text); font-weight:600; font-size:.85rem; opacity:0; animation:seq-lap 9s steps(1) infinite; }
-.seq-lap span:nth-child(2) { animation-delay:3s; } .seq-lap span:nth-child(3) { animation-delay:6s; }
-@keyframes seq-lap { 0% { opacity:1; } 33.3%, 100% { opacity:0; } }
 .seq-final { min-height:44px; display:grid; place-items:center; }
 .seq-final span { display:inline-flex; align-items:center; gap:8px; padding:7px 16px; border-radius:999px; border:1px solid var(--tone); background:color-mix(in srgb,var(--tone) 14%,transparent); font-weight:600; font-size:.85rem; }
 .seq-final svg { width:19px; height:19px; fill:none; stroke:var(--tone); stroke-width:1.8; stroke-linejoin:round; }
 .seq-pair p { margin:12px auto 0; max-width:36ch; color:var(--muted); font-size:.9rem; line-height:1.8; text-align:center; }
-@media (prefers-reduced-motion:reduce) { .seq li { animation:none; opacity:1; } .seq-lap span { animation:none; } .seq-lap span:first-child { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .seq li { animation:none; opacity:1; } }
 .seq-pair { position:relative; max-width:460px; margin:24px auto 0; text-align:center; }
 .seq-pair input { position:absolute; opacity:0; pointer-events:none; }
 .ps-switch { display:flex; gap:4px; padding:4px; margin-bottom:22px; border:1px solid var(--line); border-radius:999px; }

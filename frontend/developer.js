@@ -1088,8 +1088,7 @@ function problemSection(L) {
         ["to-start","يُرسل المنتج للمراجعة","The product is sent for review"],
         ["to-end","تُكتشف مشكلات، فيعود للمطوّر","Problems are found, so it goes back"],
         ["to-start","يُصلح المطوّر ويُرسله من جديد","The developer fixes and resends"],
-        ["to-end","تُكتشف أخرى... وتتكرر الدورة","More appear... and it repeats"]],
-        `<div class="seq-lap" aria-hidden="true">${[1,2,3].map(n=>`<span>↻ ${L("لفّة "+n,"Round "+n)}</span>`).join("")}</div>`)}
+        ["to-end","تُكتشف أخرى... وتتكرر الدورة","More appear... and it repeats"]], "")}
       <p>${L("وقت أطول، وجهد متكرر، وتأخير في الإطلاق.","More time, repeated effort and a late release.")}</p></article>
     <article class="ps-good">
       ${seq("seq-with",[[loop,"يَقِـــظ","Yaqidh"],dev],[
