@@ -1209,7 +1209,13 @@ function drawLanding(L) {
     event.preventDefault();
     const role = link.dataset.demo;
     const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role})}).catch(()=>null);
-    if (res && res.ok) { sessionStorage.setItem("yaqidhDemo","1"); location.assign("?role="+role+"&demo=1"); }
+    if (res && res.ok) {
+      sessionStorage.setItem("yaqidhDemo","1");
+      // Every visit from the landing page starts the story again.
+      // كل دخول من الرئيسية يبدأ القصة من أولها.
+      await fetch("/api/demo/story",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reset"})}).catch(()=>null);
+      location.assign("?role="+role+"&demo=1");
+    }
     else location.assign(link.getAttribute("href"));
   }));
   cancelAnimationFrame(drawLanding.frame);
@@ -1664,7 +1670,7 @@ async function startPortal() {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.onload=resolve; script.onerror=reject;
-        script.src="developer-data.js?v=36&role="+role;
+        script.src="developer-data.js?v=37&role="+role;
         document.head.append(script);
       });
       await load();

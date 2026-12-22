@@ -317,3 +317,31 @@ def test_demo_entry_opens_only_a_demo_workspace_from_this_computer(client, monke
     assert enter(client, headers={**JSON, "Origin": "http://evil.example"}).status_code == 403
     assert enter(client).status_code == 204
     assert client.get("/api/session").json() == {"role": "developer"}
+
+
+def test_demo_story_moves_one_request_between_the_three_roles(tmp_path, monkeypatch):
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    monkeypatch.setattr(demo_session, "ACCOUNTS", {r: ("00" * 8, "00" * 32) for r in ("developer", "qa", "security")})
+    settings = Settings(api_token="tok", policy_path=str(Path(__file__).parents[1] / "config" / "policy.yaml"))
+    client = TestClient(create_app(settings, tmp_path), base_url=f"http://{HOST}")
+
+    def step():
+        return client.get("/api/demo/story").json()["step"]
+
+    def act(action):
+        return client.post("/api/demo/story", json={"action": action}, headers=JSON).status_code
+
+    enter(client)
+    assert step() == 0 and act("qa_approve") == 409
+    assert act("push") == 200 and act("push") == 200 and step() == 2
+    enter(client, "qa")
+    assert act("push") == 409 and act("qa_approve") == 200
+    enter(client)
+    assert act("push") == 200 and step() == 4
+    service = client.app.state.security_service
+    service.request_exception("PR-128", "D-cve03", "المطوّر")
+    assert step() == 5
+    service.grant_exception("PR-128", "D-cve03", "", "مراجع الأمن")
+    service.approve("PR-128", "مراجع الأمن")
+    assert step() == 6
+    assert act("reset") == 200 and step() == 0

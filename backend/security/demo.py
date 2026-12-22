@@ -52,7 +52,7 @@ def _fix(fps, commit, file, old, new, why, attempts=1):
 
 
 def build() -> list[SecurityRecord]:
-    sql = _finding("semgrep", "sql-injection", "app/books.py", 42, "high", "error",
+    sql = _finding("semgrep", "sql-injection", "app/books.js", 42, "high", "error",
                    "بناء استعلام SQL من مدخل المستخدم مباشرة.", "D-sql01", cwe="CWE-89")
     xss = _finding("semgrep", "reflected-xss", "app/templates/search.py", 17, "high", "error",
                    "عرض مدخل المستخدم في الصفحة بدون ترميز.", "D-xss01", cwe="CWE-79")
@@ -82,8 +82,8 @@ def build() -> list[SecurityRecord]:
 
     ok = {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات high"]}
     maktabati = _record("PR-128", "a4c91e893ebfd82a3b4c5d6e7f80123456abcdef0", [sql, xss, cve1, cve3, hdr], blocked(["D-cve03", "D-sql01", "D-xss01", "D-cve01"]), title="التحقق من عنوان الكتاب",
-        fixes={"fix1": _fix(["D-sql01"], "a4c91e893ebfd82a3b4c5d6e7f80123456abcdef0", "app/books.py",
-                            "    cur.execute(\"SELECT * FROM books WHERE t='\"+t+\"'\")", "    cur.execute(\"SELECT * FROM books WHERE t=?\", (t,))",
+        fixes={"fix1": _fix(["D-sql01"], "a4c91e893ebfd82a3b4c5d6e7f80123456abcdef0", "app/books.js",
+                            "    db.query(\"SELECT * FROM books WHERE title='\" + title + \"'\");", "    db.query(\"SELECT * FROM books WHERE title = ?\", [title]);",
                             "استعلام بمعاملات بدل دمج النص.", attempts=2),
                "fix2": _fix(["D-cve01"], "a4c91e893ebfd82a3b4c5d6e7f80123456abcdef0", "requirements.txt", "flask==2.2.2", "flask==2.3.2", "ترقية Flask للنسخة المصححة.")})
     yaqidh = _record("PR-119", "4ad31c993ebfd82a3b4c5d6e7f80123456abcdef0", [cmd, jwt, cve2, dbg], blocked(["D-cmd01", "D-jwt01", "D-cve02"]), title="تحسين نموذج التسجيل",
