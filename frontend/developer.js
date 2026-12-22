@@ -1095,7 +1095,7 @@ function problemSection(L) {
         ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
         ["to-end","يكتشف المشكلات ويقترح تعديلها","Finds problems and suggests a fix"],
         ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"],
-        ["to-end","تتجهز النتائج للمراجعة","Results are ready for review"]],
+        ["to-end","تبقى الموافقة النهائية بيد الإنسان","A human keeps the final approval"]],
         `<div class="seq-final"><span>${icon(shield)}${L("القرار النهائي لفرق المراجعة","The review teams decide")}</span></div>`)}
       <p>${L("فحوصات مؤتمتة، وطريق أسرع نحو إطلاق آمن.","Automated checks and a faster, safe release.")}</p></article></div></section>`;
 }
