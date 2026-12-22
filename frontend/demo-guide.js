@@ -10,13 +10,13 @@
   // Each step: who acts, what the guide says, and the buttons that act from the bubble.
   // لكل خطوة: من دوره، وش يقول المرشد، والأزرار اللي تنفّذ من الفقاعة.
   const steps = [
-    ["developer", "أنت الآن <b>المطوّر</b>. ارفع طلبك رقم 128 ليبدأ <b>يَقِـــظ</b> فحصه.", "You are the <b>developer</b>. Push request #128 and <b>Yaqidh</b> starts checking it.", [["push","ارفع على GitHub","Push to GitHub"]]],
-    ["developer", "فحص الجودة وجد مشكلة: عنوان من مسافات ينحفظ. افتح <b>#128</b> وراجع الاقتراح، ثم ارفع التعديل.", "The QA check found a problem: a title of spaces gets saved. Open <b>#128</b>, review the suggestion, then push.", [["push","ارفع التعديل","Push the fix"]]],
-    ["qa", "نجح فحص الجودة. دورك كمراجع جودة: وافق، أو أرجع الطلب للمطوّر.", "The QA check passed. As the QA reviewer, approve it or return it.", [["qa_approve","موافقة","Approve"],["qa_return","أرجع للمطوّر","Return"]]],
-    ["developer", "الجودة وافقت، والفحص الأمني وجد ثغرات. راجع <b>الإصلاحات الأمنية المقترحة</b> في لوحتك، ثم ارفع التعديل.", "QA approved, and the security scan found vulnerabilities. Review the <b>proposed security fixes</b>, then push.", [["push","ارفع التعديل","Push the fix"]]],
-    ["developer", "أُغلقت الثغرات العالية وبقيت متوسطة. اضغط <b>«طلب استثناء»</b> على الثغرة في <b>#128</b>.", "The high ones are closed; one medium remains. Press <b>Request exception</b> on <b>#128</b>.", []],
-    ["security", "دورك كمراجع أمن: افتح <b>#128</b>، وافق على الاستثناء ثم وافق على الإطلاق، أو ارفض.", "As the security reviewer, open <b>#128</b>, approve the exception and then the release, or reject.", []],
-    [null, "انتهت القصة: الطلب <b>#128</b> جاهز للإطلاق، والموافقة مربوطة بنسخة الكود.", "Done: request <b>#128</b> is ready to release, approved for this exact revision.", []]
+    ["developer", "أنت الآن <b>المطوّر</b>. ارفع طلبك وشوف <b>يَقِـــظ</b> يفحصه.", "You are the <b>developer</b>. Push your request and watch <b>Yaqidh</b> check it.", [["push","ارفع على GitHub","Push to GitHub"]]],
+    ["developer", "<b>يَقِـــظ</b> وجد مشكلة واقترح لها إصلاحًا.", "<b>Yaqidh</b> found a problem and suggested a fix.", [["push","ارفع التعديل","Push the fix"]]],
+    ["qa", "أنت الآن <b>مراجع الجودة</b>. القرار لك.", "You are the <b>QA reviewer</b>. You decide.", [["qa_approve","موافقة","Approve"],["qa_return","أرجع للمطوّر","Return"]]],
+    ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا.", "The security scan found vulnerabilities and suggested fixes.", [["push","ارفع التعديل","Push the fix"]]],
+    ["developer", "بقيت ثغرة متوسطة. اطلب لها <b>استثناء</b>.", "One medium vulnerability remains. Request an <b>exception</b>.", []],
+    ["security", "أنت الآن <b>مراجع الأمن</b>. القرار لك.", "You are the <b>security reviewer</b>. You decide.", []],
+    [null, "انتهت القصة: الطلب جاهز للإطلاق.", "Done: the request is ready to release.", []]
   ];
 
   const style = document.createElement("style");
@@ -37,9 +37,9 @@
   }
   async function act(action) {
     const res = await fetch("/api/demo/story",{method:"POST",headers:json,body:JSON.stringify({action})}).catch(() => null);
-    // The dashboard reads its data once, so reload it to show the new step.
-    // اللوحة تقرأ بياناتها مرة، فنعيد تحميلها لتطلع الخطوة الجديدة.
-    if (res && res.ok) location.reload();
+    // Move to whoever acts next. The page loads again, so it shows the new step.
+    // ننتقل لواجهة صاحب الدور الجاي، والصفحة تنحمّل من جديد بالخطوة الجديدة.
+    if (res && res.ok) go(steps[(await res.json()).step][0] || current);
   }
   async function go(role) {
     const res = await fetch("/api/demo/enter",{method:"POST",headers:json,body:JSON.stringify({role})}).catch(() => null);
@@ -58,7 +58,7 @@
     box.innerHTML = `<header><b>${L("مرشد يَقِـــظ","Yaqidh guide")}</b><span>${L("الخطوة","Step")} ${step+1} ${L("من","of")} ${steps.length}</span><button type="button" data-close aria-label="${L("إغلاق المرشد","Close the guide")}">✕</button></header>
       <p>${mine ? L(ar,en) : L(`الدور الآن على <b>${names[who][0]}</b>.`, `Now it is the <b>${names[who][1]}</b>'s turn.`)}</p>
       <div>${mine ? actions.map(([id,a,e],i) => `<button type="button" class="${i ? "" : "main"}" data-act="${id}">${L(a,e)}</button>`).join("")
-        : `<button type="button" class="main" data-go="${who}">${L("بدّل إلى","Switch to")} ${L(...names[who])}</button>`}</div>
+        : `<button type="button" class="main" data-go="${who}">${L("انتقل إلى","Go to")} ${L(...names[who])}</button>`}</div>
       <button type="button" class="again" data-restart>${L("ابدأ من جديد","Start over")}</button>`;
   }
   box.addEventListener("click", event => {
@@ -73,7 +73,14 @@
   // القرارات من أزرار اللوحة نفسها تحرّك القصة، فنتابعها.
   async function check() {
     const res = await fetch("/api/demo/story",{cache:"no-store"}).catch(() => null);
-    if (res && res.ok) { step = (await res.json()).step; draw(); }
+    if (!res || !res.ok) return;
+    const before = step;
+    step = (await res.json()).step;
+    draw();
+    // A decision on the dashboard passed the turn on, so take the visitor there.
+    // القرار من اللوحة نقل الدور، فنودّي الزائر لواجهة صاحبه.
+    const who = steps[step][0];
+    if (before !== null && before !== step && who && who !== current && !sessionStorage.getItem(CLOSED)) setTimeout(() => go(who), 1800);
   }
   new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   check();
