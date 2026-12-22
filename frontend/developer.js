@@ -1107,7 +1107,7 @@ function problemSection(L) {
 function featuresSection(L) {
   const items = [
     ["إصلاح مجرَّب", "Tested fixes", "يُجرَّب الإصلاح في نسخة معزولة قبل اقتراحه.", "A fix is tried in an isolated copy before it is suggested."],
-    ["شرح لكل مشكلة", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
+    ["شرح لكل مشكلة بالعربي", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
     ["القرار بيد الإنسان", "People decide", "يَقِـــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
     ["قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
     ["سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
