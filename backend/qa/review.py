@@ -107,9 +107,8 @@ class QaReview:
             _, rec = self._records(dev.repository, dev.pull_request)
             decision = rec.decision_for(dev.revision)
             rows.append({"repository": dev.repository, "pull_request": dev.pull_request, "revision": dev.revision,
-                         "branch": dev.branch, "developer_status": dev.status,
-                         "qa": self.status(dev.repository, dev.pull_request).model_dump(),
-                         "decision": decision.decision if decision else "", "findings": len(dev.findings),
+                         "branch": dev.branch, "qa": self.status(dev.repository, dev.pull_request).model_dump(),
+                         "decision": decision.decision if decision else "",
                          "kinds": dict(Counter(f.raw_report.get("kind") or "unclear" for f in dev.findings)),
                          "heals": len(self._pending_heals(dev, rec)),
                          "updated_at": dev.history[-1].at if dev.history else ""})
