@@ -1565,6 +1565,7 @@ function showPortal() {
     return true;
   }
   if (login) {signIn(L);return true;}
+  if (page === "qa" && ["qa","admin"].includes(sessionRole)) {drawQa();return true;}
   $("portal").innerHTML = `<section class="gateway"><b class="eyebrow">${t("demo")}</b><h1>${title}</h1><p>${local(roles[page].slice(2))}</p><div id="desks"></div></section>`;
   // Derive read-only queues from the latest revision and its last recorded event.
   // نعرض آخر نسخة وحدث لكل طلب دون منح صلاحيات اعتماد من الواجهة.
