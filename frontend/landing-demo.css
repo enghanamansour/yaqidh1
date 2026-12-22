@@ -10,7 +10,6 @@
 .ld-node { flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; border:1.5px solid var(--line); color:var(--muted); font-size:.9rem; font-weight:600; }
 .ld-chain li.done .ld-node { background:var(--ok); border-color:var(--ok); color:var(--bg); }
 .ld-chain li.now .ld-node { background:#5a37d6; border-color:#5a37d6; color:#fff; box-shadow:0 0 0 5px #8b5cff2e; }
-#guide .ld-title { margin:0 0 12px; line-height:30px; padding-top:4px; text-align:start; font-weight:700; font-size:1.1rem; color:var(--text); }
 .ld-card { display:grid; gap:14px; padding:18px 14px; border:1px solid var(--line); border-radius:22px; background:var(--panel); box-shadow:0 14px 34px #5620ce1f; animation:ld-pop .35s ease-out; }
 .ld-head { display:flex; align-items:center; justify-content:center; gap:8px; }
 .ld-head b { font-size:.85rem; color:#7c4dff; }
@@ -49,7 +48,7 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-phone img { display:block; width:100%; }
 
 /* الانتقال بين الخطوات: الخط يتعبّى، الرقم ينبض، والبطاقة تدخل */
-.ld-count { justify-self:center; padding:4px 14px; border-radius:999px; background:#5a37d6; color:#fff; font-weight:700; font-size:.82rem; }
+#guide .ld-count { justify-self:center; margin:0; padding:5px 18px; border-radius:999px; background:#5a37d6; color:#fff; font-weight:700; font-size:1rem; }
 .ld-chain li.done:has(+ li.now)::before { transform-origin:top; animation:ld-fill .7s ease both; }
 .ld-chain li.now .ld-node { animation:ld-beat .7s ease .5s 2; }
 #guide .ld-card { animation:ld-enter .55s ease .35s both; }
