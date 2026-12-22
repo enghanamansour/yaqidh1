@@ -42,7 +42,7 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-card .ld-then { animation:ld-check .35s ease 2.4s both; }
 @media (prefers-reduced-motion:reduce) { .ld-card .ld-then { animation:none; } }
 .ld-card p { white-space:pre-line; }
-/* إطار جوال حول صورة قبول الاقتراح */
-.ld-phone { width:min(270px,100%); margin:14px auto; border:9px solid #1d1633; border-radius:38px; overflow:hidden; background:#1d1633; box-shadow:0 14px 30px rgba(40,20,90,.2); }
-.ld-phone::before { content:""; display:block; width:90px; height:7px; margin:2px auto 9px; border-radius:99px; background:#4a4166; }
-.ld-phone img { display:block; width:100%; border-radius:26px; }
+/* إطار جوال فاتح وبسيط حول كل الصور، وشاشة بمقاس واحد */
+.ld-phone { width:min(270px,100%); aspect-ratio:9/18; box-sizing:border-box; margin:14px auto; border:6px solid #e3dff0; outline:1px solid #c9c2df; border-radius:30px; overflow:hidden; background:#f4f1fc; box-shadow:0 14px 30px rgba(40,20,90,.14); }
+.ld-phone.white { background:#fff; }
+.ld-phone img { display:block; width:100%; }

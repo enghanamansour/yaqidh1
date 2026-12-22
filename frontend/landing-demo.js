@@ -44,6 +44,8 @@
   const NAMES = /يَقِـــظ|Yaqidh|QA Tester|QA tester|Security Tester/g;
 
   window.guideDemo = function (L) {
+    // Every picture is shown as a phone screen. / كل صورة تنعرض كشاشة جوال.
+    const shot = (file, alt, white) => `<div class="ld-phone${white ? " white" : ""}"><img src="assets/${file}" alt="${L("صورة توضيحية: " + alt[0], "Illustration: " + alt[1])}"></div>`;
     const root = document.getElementById("guide");
     if (!root) return;
     const state = window.guideDemo.state || (window.guideDemo.state = { step: 0 });
@@ -55,8 +57,7 @@
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
-      ${step.extra && !state.returned ? "" : `<img class="ld-shot" src="assets/demo-step${state.step + 1}.png?v=4" alt="${L("صورة توضيحية: " + step.title[0], "Illustration: " + step.title[1])}">`}
-      ${step.extra && !state.returned ? `<div class="ld-phone"><img src="assets/${step.extra}" alt="${L("صورة توضيحية: " + step.alt[0], "Illustration: " + step.alt[1])}"></div>` : ""}
+      ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=7`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
       <div class="ld-actions">${go.map(([ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}"${kind ? " data-back" : ""}>${L(ar, en)}</button>`).join("")}</div></div>`;
     root.innerHTML = `<ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
