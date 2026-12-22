@@ -750,7 +750,7 @@ body.landing { background:var(--bg); }
 }
 .diff code b { color:var(--accent); font-weight:600; }
 #desk-name.with-avatar { display:flex; align-items:center; gap:12px; }
-.with-avatar::before { content:"M"; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; font:600 1rem Inter,sans-serif; color:white; background:linear-gradient(130deg,#a16cff,#5725ce); }
+.with-avatar::before { content:"س"; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; font:600 1rem Inter,sans-serif; color:white; background:linear-gradient(130deg,#a16cff,#5725ce); }
 
 /* The selected task drives the preview and opens a full-width review. */
 /* المهمة المحددة تتحكم في المعاينة وتفتح المراجعة بعرض المساحة. */
@@ -1016,3 +1016,139 @@ body.landing { background:var(--bg); }
 .dev-choice {justify-content:flex-start;margin-top:15px}
 .dev-choice button:first-child,#dev-profile button {background:#682fd7;color:white}
 #dev-account {overflow:hidden;text-overflow:ellipsis;max-width:180px;white-space:nowrap}
+html[lang=en] .with-avatar::before { content:"S"; }
+/* Phones: same order as the desktop dashboard. The menu is a side drawer opened by ☰ in the header. */
+#menu-open { display:none; }
+@media(max-width:700px) {
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) #menu-open { display:inline-flex; align-items:center; justify-content:center; flex:none; width:40px; height:40px; font-size:1.3rem; cursor:pointer; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+  #developer #desk-nav { position:fixed; inset-block:0; inset-inline-start:0; z-index:60; display:none; flex-direction:column; flex-wrap:nowrap; gap:4px; width:min(270px,78vw); margin:0; padding:18px 12px; overflow-y:auto; border-radius:0; box-shadow:0 0 0 100vmax #0e081c8c; }
+  #developer #desk-nav.open { display:flex; }
+  #developer #desk-nav button, #developer .compact #desk-nav button { flex:none; justify-content:flex-start; width:100%; }
+  #developer .compact #desk-nav span { display:inline; }
+  #dev-account { display:none; }
+  /* Five number boxes: three on top, two below. */
+  #developer #metrics.metrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; }
+  #developer #metrics .metric, #developer #metrics .metric:first-child { grid-column:span 2; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; min-height:0; margin:0; padding:10px 6px; text-align:center; }
+  #developer #metrics .metric:nth-child(n+4) { grid-column:span 3; }
+  #developer #metrics .metric i { width:24px; height:24px; }
+  #developer #metrics .metric strong { font-size:1.3rem; }
+  #developer #metrics .metric span { font-size:.72rem; line-height:1.4; text-align:center; grid-column:auto; }
+}
+html[lang=en] .with-avatar::before { content:"S"; }
+/* No initial circle beside the greeting. */
+#desk-name.with-avatar::before { content:none; }
+/* Phones: header is one row (☰, logo, theme); the rest moved to the page and the side menu. */
+.drawer-extra { display:none; }
+@media(max-width:700px) {
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-inner { flex-wrap:nowrap; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions { width:auto; margin-inline-start:auto; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) :is(#header-title,#access) { display:none; }
+  /* Language and theme are two square symbol buttons. */
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions { gap:8px; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions :is(#language,#theme) { flex:none; width:40px; height:40px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:12px; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions #language { font-size:0; }
+  body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions #language::before { content:"EN"; font-size:.85rem; font-weight:700; }
+  html[lang=en] body:has(#developer:not([hidden]) #dashboard:not([hidden])) .header-actions #language::before { content:"ع"; font-size:1.1rem; }
+  #developer .desk-body > #repo { display:block; width:100%; margin:0 0 12px; }
+  #developer #desk-nav .drawer-extra { display:grid; gap:4px; margin-top:auto; padding-top:10px; border-top:1px solid var(--line); }
+}
+/* Phones: no preview card under the task list. */
+@media(max-width:700px) { #developer #actions .brief { display:none; } }
+#developer #demo[hidden] { display:none; }
+/* Phones, demo data showing: "Server reports" sits at the very bottom of the page. */
+@media(max-width:700px) {
+  #developer:not([hidden]):has(#demo[hidden]) { display:flex; flex-direction:column; }
+  #developer:has(#demo[hidden]) > .data-source { order:9; justify-content:center; margin:18px 0; }
+}
+@media(max-width:700px) { #developer:has(#demo[hidden]) > .data-source #switch-source { margin-inline:auto; } }
+.fold-icon { font-weight:400; }
+/* Phones: the drawer's top button reads as "close". */
+@media(max-width:700px) { #developer #desk-nav .fold-icon { font-size:0; } #developer #desk-nav .fold-icon::before { content:"✕"; font-size:1.1rem; } }
+
+/* زر اللغة والمظهر بنفس شكل لوحة المطوّر في كل الصفحات */
+@media (max-width:700px) {
+  .header-actions :is(#language,#theme) { flex:none; width:40px; height:40px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:12px; }
+  .header-actions #language { font-size:0; }
+  .header-actions #language::before { content:"EN"; font-size:.85rem; font-weight:700; }
+  html[lang=en] .header-actions #language::before { content:"ع"; font-size:1.1rem; }
+}
+/* أسود في المظهر الفاتح، وفاتح في الغامق عشان يبقى مقروء */
+#try .lets-go { color:var(--text); }
+#try .key-phrase { color:var(--accent); font-weight:700; }
+
+/* خريطة رحلة الطلب (نفس شكل وألوان المشروع القديم) */
+[data-theme=light] .journey { --jm-card:#f4ebfb; --jm-line:#dbcae8; --jm-text:#30203e; --jm-muted:#5d4c70; --jm-good:#21633f; --jm-bad:#a32555; --jm-wait:#83511b; }
+.journey { --jm-card:#262033; --jm-line:#463857; --jm-text:#f5edfc; --jm-muted:#c1adcf; --jm-good:#89dfb0; --jm-bad:#ffa3c1; --jm-wait:#f1c487; margin:12px 0; padding:14px 10px 12px; border:1px solid var(--jm-line); border-radius:18px; background:var(--jm-card); color:var(--jm-text); }
+.journey h3 { margin:0 6px 8px; font-size:.95rem; color:var(--jm-muted); }
+.journey svg { display:block; width:100%; max-width:640px; height:auto; margin-inline:auto; overflow:visible; }
+.journey svg text { text-anchor:middle; font-family:inherit; }
+.journey .jm-track { stroke:var(--jm-line); stroke-width:4; stroke-linecap:round; stroke-dasharray:1 9; }
+.journey .jm-ok { stroke:var(--jm-good); stroke-width:5; stroke-linecap:round; }
+.journey .jm-next { stroke-width:5; stroke-linecap:round; }
+.journey .jm-next.bad { stroke:var(--jm-bad); } .journey .jm-next.wait { stroke:var(--jm-wait); }
+.journey .jm-st { stroke-width:1.5; }
+.journey .jm-st.done { fill:var(--jm-good); stroke:var(--jm-good); }
+.journey .jm-st.todo { fill:var(--jm-card); stroke:var(--jm-line); }
+.journey .jm-st.now.bad { fill:var(--jm-bad); stroke:var(--jm-bad); }
+.journey .jm-st.now.wait { fill:var(--jm-wait); stroke:var(--jm-wait); }
+.journey .jm-halo { fill:none; stroke-width:1.5; opacity:.45; }
+.journey .jm-halo.bad { stroke:var(--jm-bad); } .journey .jm-halo.wait { stroke:var(--jm-wait); }
+.journey .jm-mark { font-size:13px; font-weight:700; fill:var(--jm-muted); }
+.journey .jm-mark.done, .journey .jm-mark.now { fill:#0b0b0b; }
+.journey .jm-name { font-size:11.5px; fill:var(--jm-text); }
+.journey .jm-name.todo { fill:var(--jm-muted); }
+.journey .jm-name.now { font-weight:700; }
+.journey .jm-name.now.bad, .journey .jm-note.bad { fill:var(--jm-bad); }
+.journey .jm-name.now.wait, .journey .jm-note.wait { fill:var(--jm-wait); }
+.journey .jm-note { font-size:12.5px; font-weight:700; }
+.journey .jm-note.good { fill:var(--jm-good); }
+.journey .jm-pin.bad { fill:var(--jm-bad); } .journey .jm-pin.wait { fill:var(--jm-wait); } .journey .jm-pin.good { fill:var(--jm-good); }
+.journey .jm-pin-text { font-size:11.5px; font-weight:700; fill:#0b0b0b; }
+.journey .jm-back { fill:none; stroke:var(--jm-bad); stroke-width:1.5; stroke-dasharray:4 4; }
+.journey .jm-back-head { fill:none; stroke:var(--jm-bad); stroke-width:1.5; }
+.journey ul { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; list-style:none; margin:10px 0 0; padding:10px 0 0; border-top:1px solid var(--jm-line); }
+.journey li { display:flex; align-items:center; gap:7px; font-size:.78rem; color:var(--jm-muted); }
+.journey li i { display:grid; place-items:center; width:20px; height:20px; border-radius:50%; border:1px solid var(--jm-line); font-style:normal; font-weight:700; font-size:.68rem; }
+.journey li i.done { background:var(--jm-good); border-color:var(--jm-good); color:#0b0b0b; }
+.journey li i.bad { background:var(--jm-bad); border-color:var(--jm-bad); color:#0b0b0b; }
+.journey li i.flag { color:var(--jm-good); border-color:var(--jm-good); }
+
+/* المشكلة والحل: رسمة تسلسل مثل المشروع القديم بألوان موقعنا */
+.seq { --tone:var(--muted); }
+.seq-with { --tone:#8b5cff; }
+.seq-head { display:grid; grid-template-columns:1fr 1fr; }
+.seq-actor { display:grid; justify-items:center; gap:6px; font-size:.92rem; }
+.seq-actor svg { width:52px; height:52px; box-sizing:border-box; padding:13px; border-radius:50%; border:1.5px solid var(--tone); background:color-mix(in srgb,var(--tone) 14%,transparent); fill:none; stroke:var(--tone); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.seq ol { position:relative; list-style:none; margin:0; padding:14px 0 6px; display:grid; gap:20px; }
+.seq ol::before, .seq ol::after { content:""; position:absolute; top:0; bottom:0; border-inline-start:1.5px dashed var(--line); }
+.seq ol::before { inset-inline-start:25%; } .seq ol::after { inset-inline-start:75%; }
+.seq li { position:relative; z-index:1; margin-inline:22%; display:grid; gap:8px; font-size:.86rem; line-height:1.6; opacity:.3; animation:seq-step 9s ease-in-out infinite; }
+.seq li:nth-child(2) { animation-delay:1.8s; } .seq li:nth-child(3) { animation-delay:3.6s; } .seq li:nth-child(4) { animation-delay:5.4s; }
+@keyframes seq-step { 0% { opacity:.3; } 8%, 45% { opacity:1; } 70%, 100% { opacity:.3; } }
+.seq li i { position:relative; display:block; height:2px; border-radius:2px; background:var(--tone); }
+.seq li i::after { content:""; position:absolute; top:-4px; border-block:5px solid transparent; }
+.seq li.to-start i::after { inset-inline-start:-1px; border-inline-end:9px solid var(--tone); }
+.seq li.to-end i::after { inset-inline-end:-1px; border-inline-start:9px solid var(--tone); }
+.seq-pair p { margin:12px auto 0; max-width:36ch; color:var(--muted); font-size:.9rem; line-height:1.8; text-align:center; }
+@media (prefers-reduced-motion:reduce) { .seq li { animation:none; opacity:1; } }
+.seq-pair { position:relative; max-width:460px; margin:24px auto 0; text-align:center; }
+.seq-pair input { position:absolute; opacity:0; pointer-events:none; }
+.ps-switch { display:flex; gap:4px; padding:4px; margin-bottom:22px; border:1px solid var(--line); border-radius:999px; }
+.ps-switch label { flex:1; padding:10px; border-radius:999px; font-weight:700; cursor:pointer; }
+#ps-without:checked ~ .ps-switch label[for=ps-without], #ps-with:checked ~ .ps-switch label[for=ps-with] { background:linear-gradient(125deg,#8144ff,#5620ce); color:#fff; }
+#ps-without:focus-visible ~ .ps-switch label[for=ps-without], #ps-with:focus-visible ~ .ps-switch label[for=ps-with] { outline:2px solid var(--accent); outline-offset:2px; }
+.seq-pair article { display:none; }
+#ps-without:checked ~ .ps-bad, #ps-with:checked ~ .ps-good { display:block; }
+.landing #portal > section > p.orbit-note { width:fit-content; max-width:100%; min-height:1.7em; position:relative; z-index:2; margin:-64px auto 12px; padding:10px 20px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--text); font-weight:700; text-align:center; }
+.landing #portal > section > p.orbit-note[data-tone=warn] { border-color:var(--warn); }
+.landing #portal > section > p.orbit-note[data-tone=ok] { border-color:var(--ok); }
+.orbit-replay { display:block; margin:0 auto 24px; padding:8px 16px; border:0; background:none; color:var(--accent); font:inherit; font-weight:700; cursor:pointer; }
+.orbit-replay:hover { text-decoration:underline; }
+.feat { list-style:none; display:grid; gap:26px; max-width:520px; margin:30px auto 0; padding:0; text-align:start; }
+.feat li { display:flex; gap:18px; align-items:center; }
+.feat b { flex:none; min-width:58px; font:700 2.5rem/1 "IBM Plex Mono",monospace; color:#8b5cff; }
+.feat h3 { margin-bottom:2px; font-size:1.05rem; }
+.feat p { color:var(--muted); font-size:.9rem; line-height:1.7; }
+@media (max-width:600px) { .landing .header nav { gap:8px; flex-wrap:wrap; justify-content:center; } .landing .header nav a { font-size:.79rem; } }
+.landing #final .cta { justify-content:center; }
+.landing #final .cta a { background:linear-gradient(125deg,#8144ff,#5620ce); border-color:transparent; color:#fff; }

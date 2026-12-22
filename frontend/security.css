@@ -278,3 +278,4 @@
 .sx-fix-top b{font-size:15px;line-height:1.5}
 .sx-fix .sx-diff{margin:0}
 .sx-tries summary{cursor:pointer;color:var(--brand,#6d3fd8);font-size:13px}
+html[dir=ltr] .sx-pick select{background-position:right 14px center}

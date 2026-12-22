@@ -168,13 +168,13 @@ def test_demo_data_exists_only_in_demo_mode(tmp_path, monkeypatch):
     monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
     on = create_app(Settings(), tmp_path / "on")
     rows = {r.release_id: r for r in on.state.security_service.store.all()}
-    assert {"ABC1", "ABC4", "ABC6", "ABC7"} <= set(rows)
+    assert {"PR-128", "PR-123", "PR-121", "PR-127"} <= set(rows)
     svc = on.state.security_service
     with pytest.raises(Exception):
-        svc.approve("ABC1", "x")  # فيه ثغرات موقِفة
-    svc.approve("ABC4", "x")  # النظيف يقدر يوافق عليه
+        svc.approve("PR-128", "x")  # فيه ثغرات موقِفة
+    svc.approve("PR-123", "x")  # النظيف يقدر يوافق عليه
     demo.seed(svc.store)  # الإعادة تمسح قرار الزائر
-    assert svc.get("ABC4").approved_commit == ""
+    assert svc.get("PR-123").approved_commit == ""
 
 
 # Sign in by username and verify that only the saved workspace opens.
@@ -294,3 +294,57 @@ def test_admin_removal(client, monkeypatch):
     assert not demo_session.session_role(demo)
     assert not demo_session.login("developer", "pw-dev", None)
     assert client.get("/api/admin/overview").json()["sessions"] == 0
+
+
+def test_landing_demo_files_are_served(client):
+    assert client.get("/landing-demo.js").status_code == 200 and client.get("/landing-demo.css").status_code == 200
+
+
+def test_developer_security_files_are_served(client):
+    assert client.get("/developer-security.js").status_code == 200 and client.get("/developer-security.css").status_code == 200
+
+
+def enter(c, role="developer", headers=JSON):
+    return c.post("/api/demo/enter", json={"role": role}, headers=headers)
+
+
+def test_demo_entry_is_closed_outside_demo_mode(client, monkeypatch):
+    monkeypatch.delenv("YAQIDH_DEMO_MODE", raising=False)
+    assert enter(client).status_code == 404
+    assert client.get("/api/session").json() == {"role": None}
+
+
+def test_demo_entry_opens_only_a_demo_workspace_from_this_computer(client, monkeypatch):
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    assert enter(client, "admin").status_code == 400
+    assert enter(client, headers={**JSON, "Origin": "http://evil.example"}).status_code == 403
+    assert enter(client).status_code == 204
+    assert client.get("/api/session").json() == {"role": "developer"}
+
+
+def test_demo_story_moves_one_request_between_the_three_roles(tmp_path, monkeypatch):
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    monkeypatch.setattr(demo_session, "ACCOUNTS", {r: ("00" * 8, "00" * 32) for r in ("developer", "qa", "security")})
+    settings = Settings(api_token="tok", policy_path=str(Path(__file__).parents[1] / "config" / "policy.yaml"))
+    client = TestClient(create_app(settings, tmp_path), base_url=f"http://{HOST}")
+
+    def step():
+        return client.get("/api/demo/story").json()["step"]
+
+    def act(action):
+        return client.post("/api/demo/story", json={"action": action}, headers=JSON).status_code
+
+    enter(client)
+    assert step() == 0 and act("qa_approve") == 409
+    assert act("push") == 200 and act("push") == 200 and step() == 2
+    enter(client, "qa")
+    assert act("push") == 409 and act("qa_approve") == 200
+    enter(client)
+    assert act("push") == 200 and step() == 4
+    service = client.app.state.security_service
+    service.request_exception("PR-128", "D-cve03", "المطوّر")
+    assert step() == 5
+    service.grant_exception("PR-128", "D-cve03", "", "مراجع الأمن")
+    service.approve("PR-128", "مراجع الأمن")
+    assert step() == 6
+    assert act("reset") == 200 and step() == 0

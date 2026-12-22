@@ -36,6 +36,7 @@ class ExceptionAsk(BaseModel):
 
 class SecurityRecord(BaseModel):
     release_id: str
+    title: str = ""  # اسم طلب الدمج، للعرض
     commit: str = ""  # آخر commit انفحص. أي commit جديد يصفّر الموافقات
     scanned_commit: str = ""  # الـ commit اللي اكتمل فحص الأمن عليه
     findings: list[Finding] = Field(default_factory=list)

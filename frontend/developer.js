@@ -190,8 +190,17 @@ function navigation() {
     issues:["M12 3 2 21h20ZM12 10v4m0 3v1",D("المشكلات","Issues")],
     fixes:["M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17 4h6",D("الإصلاحات المجرّبة","Verified fixes")],
     reports:["M5 2h10l5 5v15H5ZM9 12h7M9 16h5",D("التقارير","Reports")],
-    activity:["M3 12a9 9 0 1 1 3 7M3 6v6h6M12 7v6l4 2",t("timeline")],
-    settings:["M3 7h6m4 0h8M3 17h10m4 0h4M9 5h4v4H9zM13 15h4v4h-4z",D("الإعدادات","Settings")]
+    activity:["M3 12a9 9 0 1 1 3 7M3 6v6h6M12 7v6l4 2",t("timeline")]
+  };
+}
+// Security entries of the side menu; developer-security.js fills them. / أقسام الأمن في القائمة الجانبية.
+function securityNavigation() {
+  const n=navigation();
+  return {
+    "sec-requests":[n.requests[0],t("pulls")],
+    "sec-findings":[n.issues[0],D("الثغرات","Vulnerabilities")],
+    "sec-fixes":[n.fixes[0],D("الإصلاحات المقترحة","Proposed fixes")],
+    "sec-exceptions":["M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z M9 12l2 2 4-4",D("الاستثناءات","Exceptions")]
   };
 }
 function openDesk(view,filter=null,key=null,revision=null) {
@@ -220,7 +229,7 @@ function inDesk(row) {
 
 // Only show a result recorded for this revision. A passed trial never grants approval.
 // كل مرحلة تتبع أدلة النسخة المختارة، ونجاح تجربة الإصلاح لا يمنح موافقة بشرية.
-function pipeline(row) {
+function railSteps(row) {
   const events=row.events||[];
   const has=k=>events.some(e=>e.kind===k);
   const qa=row.original_check?.status;
@@ -233,6 +242,56 @@ function pipeline(row) {
     [D("فريق الأمن","Security team"),has("security_rejected")?"error":has("security_approved")?"done":has("security_passed")?"active":"wait","security_approved"],
     [D("الإصدار","Release"),has("released")?"done":has("security_approved")?"active":"wait","released"]
   ];
+  return steps;
+}
+// The journey map from the old project, on every request: where it is now.
+// خريطة رحلة الطلب من مشروعنا القديم، أعلى كل طلب: وين وصل الحين.
+function journeyMap(row) {
+  // Without a request yet, every stage is still ahead.
+  // قبل رفع أي طلب، كل المراحل لسا قدامه.
+  const all=row?railSteps(row).map(step=>step[1]):Array(7).fill("wait");
+  // Staging sits between QA approval and the security check, so it is shown on the latter.
+  const phases=[all[0],all[1],all[2],all[4],all[5],all[6]];
+  const names=[["فتح","الطلب","Request","opened"],["فحص","الجودة","Quality","check"],["موافقة","الجودة","QA","approval"],["الفحص","الأمني","Security","check"],["موافقة","الأمن","Security","approval"],["جاهز","للإطلاق","Ready to","release"]];
+  // An approved release (or a released one) has nothing left ahead of it.
+  const ready=all[6]!=="wait";
+  const cur=ready?5:Math.max(phases.findIndex(phase=>phase!=="done"),0);
+  const bad=!ready&&["attention","error"].includes(phases[cur]);
+  const tone=ready?"good":bad?"bad":"wait";
+  const note=ready?D("اعتمد المراجعان الطلب","Both reviewers approved")
+    :phases[cur]==="attention"?D("يحتاج تعديلك","Needs your change")
+    :phases[cur]==="error"?(cur===2?D("أرجعه مراجع الجودة","Returned by QA"):cur===4?D("أرجعه مراجع الأمن","Returned by security"):D("تعذّر الفحص","The check failed to run"))
+    :cur===0?D("ارفع طلبك","Push your request")
+    :cur===2?D("بانتظار مراجع الجودة","Waiting for the QA reviewer")
+    :cur===4?D("بانتظار مراجع الأمن","Waiting for the security reviewer")
+    :cur===3&&all[3]==="active"?D("يجهّز بيئة التجربة","Preparing staging")
+    :D("جاري الفحص","Checking");
+  const rtl=document.documentElement.dir!=="ltr";
+  const X=i=>rtl?330-i*60:30+i*60;
+  const line=(cls,a,b)=>`<line class="${cls}" x1="${X(a)}" y1="62" x2="${X(b)}" y2="62"/>`;
+  let svg=line("jm-track",0,5);
+  if(cur>0) svg+=line("jm-ok",0,ready?5:cur-1);
+  if(cur>0&&!ready) svg+=line("jm-next "+tone,cur-1,cur);
+  names.forEach(([ar1,ar2,en1,en2],i)=>{
+    const done=ready||i<cur, here=!ready&&i===cur, x=X(i), kind=done?"done":here?"now "+tone:"todo";
+    if(here) svg+=`<circle class="jm-halo ${tone}" cx="${x}" cy="62" r="21"/>`;
+    svg+=`<circle class="jm-st ${kind}" cx="${x}" cy="62" r="${here?15:12}"/><text class="jm-mark ${kind}" x="${x}" y="67">${done?"✓":here?(bad?"✕":"…"):i===5?"⚑":i+1}</text>`;
+    svg+=`<text class="jm-name ${kind}" x="${x}" y="99">${D(ar1,en1)}<tspan x="${x}" dy="15">${D(ar2,en2)}</tspan></text>`;
+  });
+  const px=X(cur), pin=Math.min(Math.max(px,36),324);
+  svg+=`<rect class="jm-pin ${tone}" x="${pin-34}" y="4" width="68" height="22" rx="11"/><path class="jm-pin ${tone}" d="M${px-6} 25 L${px} 34 L${px+6} 25 Z"/><text class="jm-pin-text" x="${pin}" y="19">${ready?D("جاهز","Ready"):D("أنت هنا","You are here")}</text>`;
+  const noteX=x=>Math.min(Math.max(x,70),290);
+  if(bad&&cur>0){
+    const bx=X(cur-1);
+    svg+=`<path class="jm-back" d="M${px} 124 C${px} 148 ${bx} 148 ${bx} 130"/><path class="jm-back-head" d="M${bx-5} 137 L${bx} 128 L${bx+5} 137"/><text class="jm-note ${tone}" x="${noteX((px+bx)/2)}" y="166">${note}</text>`;
+  } else svg+=`<text class="jm-note ${tone}" x="${noteX(px)}" y="136">${note}</text>`;
+  const title=D("أين وصل طلبك","Where your request is");
+  const legend=[["done","✓",D("نجحت","Passed")],["bad","✕",D("فشلت","Failed")],["flag","⚑",D("جاهز للإطلاق","Ready to release")]]
+    .map(([cls,mark,text])=>`<li><i class="${cls}">${mark}</i>${text}</li>`).join("");
+  return `<section class="journey"><h3>${title}</h3><svg viewBox="0 0 360 ${bad&&cur>0?176:146}" role="img" aria-label="${title}: ${names[cur][rtl?0:2]} ${names[cur][rtl?1:3]}، ${note}">${svg}</svg><ul>${legend}</ul></section>`;
+}
+function pipeline(row) {
+  const events=row.events||[], steps=railSteps(row);
   return `<div class="rail">${steps.map(([label,phase,kind],i)=> {
     const rejection=i===2?"qa_rejected":i===5?"security_rejected":null;
     const event=events.find(e=>e.kind===(phase==="error"&&rejection?rejection:kind));
@@ -298,18 +357,28 @@ function routePanel(row,versions) {
 
 function showDesk() {
   const rows=currentRows(),view=desk.view,nav=navigation();
-  const overview=view==="overview",review=["requests","issues","fixes"].includes(view);
+  const overview=view==="overview",review=["requests","issues","fixes"].includes(view),sec=securityNavigation();
+  const item=([id,[path,name]])=>`<button title="${name}" data-view="${id}" aria-pressed="${id===view}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${name}</span></button>`;
+  const [first,...quality]=Object.entries(nav);
   $("nav-inbox").parentElement.hidden=true;
-  $("desk-nav").innerHTML=`<button id="fold" aria-label="${D("طي القائمة","Toggle sidebar")}" aria-expanded="${!desk.compact}">☰ <span>${D("مساحة المطوّر","Developer")}</span></button>`+
-    Object.entries(nav).map(([id,[path,name]])=>`<button title="${name}" data-view="${id}" aria-pressed="${id===view}"><svg viewBox="0 0 24 24"><path d="${path}"/></svg><span>${name}</span></button>`).join("");
+  $("desk-nav").innerHTML=`<button id="fold" aria-label="${D("طي القائمة","Toggle sidebar")}" aria-expanded="${!desk.compact}"><b class="fold-icon" aria-hidden="true">☰</b> <span>${D("مساحة المطوّر","Developer")}</span></button>`+
+    item(first)+`<div class="nav-group">${D("الجودة","Quality")}</div>`+quality.map(item).join("")+`<div class="nav-group">${D("الأمن","Security")}</div>`+Object.entries(sec).map(item).join("");
   $("dashboard").classList.toggle("compact",desk.compact);
   $("desk-name").classList.toggle("with-avatar",overview && !!state.data.demo);
   $("desk-name").hidden=false;
-  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا بك","Welcome"):t("title")):nav[view][1];
+  $("desk-name").textContent=overview?(state.data.demo?D("مرحبًا سما","Welcome, Sama"):t("title")):(nav[view]||sec[view])[1];
   $("workspace").hidden=!review;
   $("analytics").hidden=$("metrics").hidden=$("actions").hidden=!overview;
-  $("other").hidden=overview||review;
+  $("dashboard").dataset.view=view;
+  $("other").hidden=overview||review||view in sec;
   $("scope").hidden=!desk.filter;
+  // The guided demo keeps the request's journey on the first page.
+  // العرض مع المرشد يخلي رحلة الطلب بالصفحة الأولى.
+  if(sessionStorage.getItem("yaqidhDemo")){
+    if(!$("story-map")){const box=document.createElement("div");box.id="story-map";$("metrics").before(box);}
+    $("story-map").hidden=!overview;
+    $("story-map").innerHTML=journeyMap(rows.find(r=>r.submission.pull_request===128));
+  }
   $("scope").textContent=D("عرض كل الطلبات ×","Show all requests ×");
   if(overview) {
     const completed=rows.filter(r=>["passed","failed"].includes(r.original_check?.status));
@@ -340,7 +409,7 @@ function extraCharts(daily,days) {
   $("more-charts").innerHTML=`<div class="panel chart-panel"><h3>${D("مراحل الطلبات","Request stages")}</h3>`+stages.map(k=>{
     const n=recent.filter(r=>stageOf(r)===k).length;
     return `<button class="chart-row" data-stage="${esc(k)}">${esc(t(k))}<strong>${number(n)}</strong></button><div class="track"><i style="width:${100*n/recent.length}%"></i></div>`;
-  }).join("")+`</div><div class="panel chart-panel"><h3>${D("نجاح جولات الإصلاح","Successful repair rounds")}</h3><div class="gauge" style="--ratio:${ratio}%"><b>${trials.length?ratio+"%":"—"}</b></div><center>${success.length} / ${trials.length}</center></div><div class="panel chart-panel"><h3>${D("نشاط الفحص اليومي","Daily scan activity")}</h3><div class="heat" dir="ltr">`+daily.map(({date},i)=>{
+  }).join("")+`</div><div class="panel chart-panel"><h3>${D("نجاح جولات الإصلاح","Successful repair rounds")}</h3><div class="gauge" style="--ratio:${ratio}%"><b>${trials.length?ratio+"%":"—"}</b></div><center>${D(`${number(success.length)} من ${number(trials.length)}`,`${success.length} of ${trials.length}`)}</center></div><div class="panel chart-panel"><h3>${D("نشاط الفحص اليومي","Daily scan activity")}</h3><div class="heat" dir="ltr">`+daily.map(({date},i)=>{
     const n=activity.filter(r=>day(r.checked_at)===day(date)).length;
     return `<button data-day="${i}" title="${esc(formatDate(date,{month:"short",day:"numeric"}))} · ${n}" style="--level:${Math.min(n*28,100)}%">${date.getDate()}</button>`;
   }).join("")+`</div></div>`;
@@ -351,7 +420,9 @@ document.addEventListener("click",event=>{
   const d=b.dataset;
   if(b.id==="fold"){desk.compact=!desk.compact; $("dashboard").classList.toggle("compact",desk.compact); b.setAttribute("aria-expanded",String(!desk.compact))}
   if(b.id==="scope") openDesk("requests");
-  if(d.preview){
+  // Phones have no preview card: a task opens its full report.
+  if(d.preview && innerWidth<=700) openDesk("requests",null,d.preview);
+  else if(d.preview){
     const scroll=$("actions").querySelector(".work-list").scrollTop;
     desk.preview=d.preview;
     $("actions").innerHTML=actionBoard(desk.tasks);
@@ -540,7 +611,7 @@ function renderDetail(current) {
     '</button><span class="meta"><bdi>#' + esc(row.submission.pull_request) + ' · ' + esc(row.submission.repository) + '</bdi></span><h2>' +
     esc(local(row.title)) + '</h2></div><code dir="ltr">'+esc(row.submission.revision.slice(0,12))+'</code>' + (historical ? '<strong class="archived">'+t('prior')+'</strong>' + '<button class="control" type="button" data-current>' + esc(t("openCurrent")) + '</button>' :
       "") +
-    '</div><div class="tabs">' + ["summary","path","versions"].map(tab => '<button type="button" class="control" data-tab="' +
+    '</div>' + journeyMap(row) + '<div class="tabs">' + ["summary","path","versions"].map(tab => '<button type="button" class="control" data-tab="' +
     tab + '" aria-pressed="' + (tab === state.tab) + '">' + esc(t(tab)) + '</button>').join("") +
     '<button class="control" data-save>'+D("تحميل التقرير","Download report")+'</button></div><div class="detail-content">' + content + '</div>';
 }
@@ -574,10 +645,10 @@ function summaryMarkup(row, historical) {
     esc(t("isolatedPassed")) + '</span></div><button type="button" class="control" data-zoom>'+D("توسيع","Expand")+'</button><button type="button" class="control" data-copy>' +
     esc(t("copy")) + '</button></div><p>' + esc(local(row.proposal.explanation)) +
     '</p>' + diffMarkup(patch) +
-    (!historical&&!previewMode&&!row.decision?`<div class="dev-choice">
+    (!historical&&!row.decision?`<div class="dev-choice">
       <button class="control" data-dev-choice="approved">${D("قبول الاقتراح","Accept suggestion")}</button>
       <button class="control" data-dev-choice="rejected">${D("رفض الاقتراح","Decline suggestion")}</button>
-      <span role="status">${D("القبول لا يطبّق التعديل تلقائيًا.","Acceptance does not apply the patch.")}</span></div>`:"")+'</div>' : "") + '</div>' + eventMarkup;
+      <span role="status"></span></div>`:row.decision?`<p class="dev-choice dev-done ${row.decision==="approved"?"yes":"no"}" role="status">${row.decision==="approved"?D("✓ قبلت الاقتراح","✓ Suggestion accepted"):D("رفضت الاقتراح","You declined this suggestion")}</p>`:"")+'</div>' : "") + '</div>' + eventMarkup;
 }
 
 // Count original scan outcomes, excluding isolated patch verification.
@@ -674,6 +745,7 @@ function render() {
   // نميز حالة الخادم الفارغة أو المتعطلة عن بيانات العرض التجريبي.
   $("demo").hidden=false;
   $("demo").textContent=previewMode?t("demo"):D("تقارير الخادم","Server reports");
+  $("demo").hidden=previewMode;
   $("switch-source").hidden=!canReadReports;
   $("switch-source").textContent=previewMode?D("تقارير الخادم","Server reports"):D("عرض تجريبي","Demo preview");
   personalControls();
@@ -685,7 +757,7 @@ function render() {
     connection.github?D("إعدادات GitHub موجودة","GitHub configured"):D("GitHub غير مُعدّ","GitHub not configured")
   ].join(" · "):"";
   if(state.data && !state.data.rows.length){
-    $("load").textContent=D("لا توجد طلبات مرتبطة بحسابك بعد. يمكنك استكشاف العرض التجريبي.","No requests linked to your account yet. You can explore the demo.");
+    $("load").textContent=sessionStorage.getItem("yaqidhDemo")?"":D("لا توجد طلبات مرتبطة بحسابك بعد. يمكنك استكشاف العرض التجريبي.","No requests linked to your account yet. You can explore the demo.");
   }
   if (state.data) {
     renderWorkspace();
@@ -784,9 +856,11 @@ $("dev-inbox").onclick=async()=>{
 // تسجيل القرار لا يغير الكود ولا ينقل الطلب إلى الجودة.
 $("details").addEventListener("click",async e=>{
   const btn=e.target.closest("[data-dev-choice]"),row=state.reportRow;
-  if(!btn||!row||previewMode||row.archived||row.decision||!verifiedPatch(row))return;
+  if(!btn||!row||row.archived||row.decision||!verifiedPatch(row))return;
   const decision=btn.dataset.devChoice,{repository,pull_request,revision}=row.submission;
   if(!confirm(decision==="approved"?D("قبول الاقتراح؟ يبقى التطبيق ورفع التعديل بيدك.","Accept? Apply and push the change yourself."):D("رفض الاقتراح لهذه النسخة؟","Decline for this revision?")))return;
+  // Demo data has no server record: keep the choice on this page only. / بيانات العرض: القرار يبقى في الصفحة فقط.
+  if(previewMode){row.decision=decision;render();return;}
   const controls=btn.parentElement;
   controls.querySelectorAll("button").forEach(b=>b.disabled=true);
   try{
@@ -983,34 +1057,75 @@ function bookDemo(L) {
 // Local navigation keeps the demo and all role previews on this site.
 // تبقى التجربة ومعاينات الأدوار داخل الموقع دون ربط بمنصة خارجية.
 function homeContent(L) {
-  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["workflow","كيف يعمل؟","Workflow"],["try","جرّب يقظ","Demo"],["people","الأدوار","Roles"]];
+  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"],["people","العب دورك","Play"]];
   const nav = links.map(([id,a,b])=>`<a href="#${id}">${L(a,b)}</a>`).join("");
   $("home-nav").innerHTML = nav;
   $("home-nav").hidden = false;
   return `<section id="home"><div class="pitch"><small dir="ltr">YAQIDH  /  CODE REVIEW</small>
     <h1>${L("كودك تحت","Your code,")}<br><em>${L("عين يقظ.","in focus.")}</em></h1>
     <p>${L("وكيل ذكي يفحص جودة الكود وأمانه، ويختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh checks quality and security and tests fixes before suggesting them. It stays with you from pull request to release, and your team keeps the decision.")}</p>
-    <div class="cta"><a href="#workflow">${L("اكتشف كيف يعمل","Explore workflow")} ↓</a><a href="?role=login">${L("تسجيل الدخول","Sign in")}</a></div></div>
+    <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
     <section id="about"><small>01  /  YAQIDH</small><h2>${L("عن يقظ","About Yaqidh")}</h2>
-    <p>${L("كيف تعرف أن الإصلاح المقترح نجح؟ يعرض يقظ المشكلة وموقعها، ويختبر الحل في نسخة معزولة. حتى لو نجحت التجربة، تبقى نسخة طلب الدمج بحاجة إلى فحص مستقل بعد أن يرفع المطوّر تعديله.","How do you know a suggested fix works? Yaqidh locates the issue and tests the change in isolation. Even if the trial passes, the developer’s updated pull request must pass its own checks.")}</p></section>
-    <section id="workflow"><small>02  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
-    <div id="orbit"></div><p>${L("إذا رفض فريق الجودة أو الأمن النسخة، تعود للمطوّر مع الملاحظات.","If either team rejects the revision, it returns to the developer with feedback.")}</p></section>
-    <section id="try"><small>03  /  DEMO</small><h2>${L("جرّب الفحص بنفسك","Try a check")}</h2>
-    <p>${L("مثال محلي محدد من طلب الدمج 128. هل يرفض النموذج عنوانًا من ثلاث مسافات؟","A fixed local example from PR 128. Does the form reject a title of three spaces?")}</p>
-    <div id="sample"><div><bdi>app/books.js</bdi><pre dir="ltr"><code>1  function addBook(books, input) {
-<mark>2    if (!input.length) return false;</mark>
-3    books.push(input.trim());
-4    return true;
-5  }</code></pre><button id="try-scan"></button></div>
-    <div><h3>${L("نتيجة الاختبار","Test result")}</h3><div id="sample-result" role="status">${L("المتوقع رفض العنوان وترك قائمة الكتب فارغة.","Expected: reject the title and leave the list empty.")}</div></div></div></section>
-    <section id="people"><small>04  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
-    <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
+    <p>${L("يَقِــــظ (YAQIDH) هو وكيل ذكي يعمل بدورين متكاملين: الأول لاختبار جودة البرمجيات (QA Testing)، والثاني لاختبار الأمن السيبراني (Security Testing). يقوم بفحص الكود واكتشاف الأخطاء والثغرات الأمنية وتحليلها، ثم يقترح على المطور إصلاحات برمجية بعد اختبارها في بيئة معزولة، لتسريع معالجة المشكلات. يتكامل مع GitHub لإعادة الفحص والتحقق من الإصلاحات، ويوثق النتائج في سجل أدلة ولوحة تحكم، مما يساعد على تسريع تطوير المشاريع وإطلاق الميزات الجديدة مع الحفاظ على الجودة والأمان.","Yaqidh (YAQIDH) is an intelligent agent with two complementary roles: software quality testing (QA Testing) and cybersecurity testing (Security Testing). It scans the code, finds and analyses bugs and security vulnerabilities, then suggests fixes to the developer after testing them in an isolated environment, to speed up resolution. It integrates with GitHub to re-scan and verify fixes, and records the results in an evidence log and a dashboard, helping teams ship projects and new features faster while keeping quality and security.")}</p></section>
+    ${problemSection(L)}
+    <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
+    <div id="orbit"></div></section>
+    ${featuresSection(L)}
+    <section id="try"><small>05  /  SIMULATION</small><h2>${L("مرحبًا بك في محاكاة يَقِـــظ!","Welcome to the Yaqidh simulation!")}</h2>
+    <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
+    <p><strong class="lets-go">${L("لنبدأ المحاكاة","Let's start")}</strong></p>
+    <div id="guide"></div></section>
+    <section id="people"><small>06  /  ROLES</small><h2>${L("العب دور الفريق","Play the team")}</h2><p>${L("اختر دورًا وادخل لوحته ببيانات تجريبية.","Choose a role to preview demo data.")}</p>
+    <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}" data-demo="${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
+    <section id="final"><h2>${L("جاهز تجرّب؟","Ready to try it?")}</h2>
+    <div class="cta"><a href="https://yaqidh.onrender.com/dashboard" target="_blank" rel="noopener">${L("جرّب الديمو","Try the demo")}</a></div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
 }
 // These branches illustrate the workflow without implying a live scan.
 // المسارات تشرح ترتيب المراحل ولا تعرض حالة فحص حقيقي.
+// The problem and the answer, drawn as in the old project: two sides passing the product back and forth.
+// المشكلة والحل بنفس رسمة مشروعنا القديم: طرفين والمنتج رايح جاي بينهم.
+function problemSection(L) {
+  const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const shield="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", code="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14", loop="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5";
+  const seq=(kind,actors,steps,foot)=>`<div class="seq ${kind}"><div class="seq-head">${actors.map(([d,ar,en])=>`<div class="seq-actor">${icon(d)}<span>${L(ar,en)}</span></div>`).join("")}</div>
+    <ol>${steps.map(([to,ar,en])=>`<li class="${to}"><span>${L(ar,en)}</span><i aria-hidden="true"></i></li>`).join("")}</ol>${foot}</div>`;
+  const dev=[code,"المطوّر","Developer"];
+  return `<section id="problem"><small>02  /  PROBLEM</small><h2>${L("كل مراجعة تعني دورة انتظار جديدة","Every review means a new round of waiting")}</h2>
+    <div class="seq-pair"><input type="radio" name="ps" id="ps-without" checked><input type="radio" name="ps" id="ps-with">
+    <div class="ps-switch"><label for="ps-without">${L("بدون يَقِـــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِـــظ","With Yaqidh")}</label></div>
+    <article class="ps-bad">
+      ${seq("seq-without",[[shield,"فرق المراجعة","Review teams"],dev],[
+        ["to-start","يُرسل المنتج للمراجعة","The product is sent for review"],
+        ["to-end","تُكتشف مشكلات، فيعود للمطوّر","Problems are found, so it goes back"],
+        ["to-start","يُصلح المطوّر ويُرسله من جديد","The developer fixes and resends"],
+        ["to-end","تُكتشف أخرى... وتتكرر الدورة","More appear... and it repeats"]], "")}
+      <p>${L("وقت أطول، وجهد متكرر، وتأخير في الإطلاق.","More time, repeated effort and a late release.")}</p></article>
+    <article class="ps-good">
+      ${seq("seq-with",[[loop,"يَقِـــظ","Yaqidh"],dev],[
+        ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
+        ["to-end","يكتشف المشكلات ويقترح تعديلها","Finds problems and suggests a fix"],
+        ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"],
+        ["to-end","تبقى الموافقة النهائية بيد الإنسان","A human keeps the final approval"]], "")}
+      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِـــظ معكم.","From the first merge to release, Yaqidh keeps watch with you.")}</p></article></div></section>`;
+}
+
+// Only claims the code keeps.
+// ما نكتب إلا ميزة يسويها الكود فعلًا.
+function featuresSection(L) {
+  const items = [
+    ["إصلاح مجرَّب", "Tested fixes", "يُجرَّب الإصلاح في نسخة معزولة قبل اقتراحه.", "A fix is tried in an isolated copy before it is suggested."],
+    ["شرح لكل مشكلة بالعربي", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
+    ["القرار بيد الإنسان", "People decide", "يَقِـــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
+    ["قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
+    ["سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
+  ];
+  return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِـــظ","What sets Yaqidh apart")}</h2>
+    <ol class="feat">${items.map(([ar,en,textAr,textEn], i) => `<li><b aria-hidden="true">0${i+1}</b><div><h3>${L(ar,en)}</h3><p>${L(textAr,textEn)}</p></div></li>`).join("")}</ol></section>`;
+}
+
 function drawLanding(L) {
   const mark = $("logo").parentElement.cloneNode(true);
   mark.querySelector("img").removeAttribute("id");
@@ -1044,9 +1159,26 @@ function drawLanding(L) {
     [4,"ok"],
     [5,"ok"]
   ];
+  // One short line per step of the story, in the same order.
+  // سطر قصير يشرح كل خطوة، بنفس ترتيب القصة.
+  const notes = [
+    ["المطوّر يرفع تعديله","The developer pushes a change"],
+    ["وكيل الجودة يفحص التعديل","The QA agent checks it"],
+    ["وجد مشكلة، ويقترح إصلاحها","It finds a problem and suggests a fix"],
+    ["يعود للمطوّر ليوافق على الإصلاح","Back to the developer to approve the fix"],
+    ["يُعاد فحص الجودة وينجح","The QA check runs again and passes"],
+    ["فريق الجودة يراجع ويوافق","The QA team reviews and approves"],
+    ["وكيل الأمن يفحص التعديل","The security agent scans it"],
+    ["وجد ثغرة، ويقترح إصلاحها","It finds a vulnerability and suggests a fix"],
+    ["يعود للمطوّر ليوافق على الإصلاح","Back to the developer to approve the fix"],
+    ["الكود تغيّر، فيُعاد فحص الجودة","The code changed, so QA checks it again"],
+    ["ثم يُعاد فحص الأمن وينجح","Then the security scan passes"],
+    ["فريق الأمن يراجع ويوافق","The security team reviews and approves"],
+    ["المنتج جاهز للإصدار","Ready for release"]
+  ];
   const arc = "M300 93 A395 205 0 0 0 105 270 A395 205 0 0 0 300 447 Q500 530 700 447 A395 205 0 0 0 895 270 A395 205 0 0 0 700 93";
   $("portal").innerHTML = homeContent(L);
-  bookDemo(L);
+  guideDemo(L);
   $("orbit").innerHTML = `<div class="circuit" dir="ltr">
     <svg class="wires" viewBox="0 0 1000 540" preserveAspectRatio="none" fill="none" aria-hidden="true">
       <defs><linearGradient id="halo"><stop stop-color="var(--accent)"/><stop offset=".52" stop-color="#9457ff" stop-opacity=".25"/><stop offset="1" stop-color="var(--ok)"/></linearGradient></defs>
@@ -1062,6 +1194,9 @@ function drawLanding(L) {
     <b id="packet" aria-hidden="true">&lt;/&gt;</b>
   </div>
 `;
+  const note = document.createElement("p");
+  note.className = "orbit-note";
+  $("orbit").after(note);
   const circuit = $("portal").querySelector(".circuit");
   const stations = circuit.querySelectorAll(".station");
   const flight = $("flight");
@@ -1078,11 +1213,29 @@ function drawLanding(L) {
 
   // Stop the previous animation on language or theme changes and respect reduced motion.
   // نوقف الحركة السابقة عند تبديل اللغة أو المظهر ونراعي تفضيل تقليل الحركة.
+  // In demo mode one click opens the workspace, otherwise the link works as usual.
+  // في وضع التجربة ضغطة وحدة تفتح اللوحة، وغير كذا الرابط يشتغل عادي.
+  $("portal").querySelectorAll("a[data-demo]").forEach(link => link.addEventListener("click", async event => {
+    event.preventDefault();
+    const role = link.dataset.demo;
+    const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role})}).catch(()=>null);
+    if (res && res.ok) {
+      sessionStorage.setItem("yaqidhDemo","1");
+      sessionStorage.removeItem("yaqidhGuideClosed");
+      // Every visit from the landing page starts the story again.
+      // كل دخول من الرئيسية يبدأ القصة من أولها.
+      await fetch("/api/demo/story",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reset"})}).catch(()=>null);
+      location.assign("?role="+role+"&demo=1");
+    }
+    else location.assign(link.getAttribute("href"));
+  }));
   cancelAnimationFrame(drawLanding.frame);
   const paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let elapsed = drawLanding.elapsed || 0, last = 0, active = -1;
   function tick(now) {
-    if (last && !paused) elapsed += Math.min(100,now-last);
+    // The first frame can be stamped before the first call, so time never runs backwards.
+    // أول إطار ممكن يكون وقته قبل أول استدعاء، فما نخلي الوقت يرجع لورا.
+    if (last && !paused) elapsed += Math.max(0,Math.min(100,now-last));
     last = now;
     drawLanding.elapsed = elapsed;
     const time = elapsed/2700;
@@ -1091,6 +1244,8 @@ function drawLanding(L) {
     if (active !== index) {
       active = index;
       circuit.dataset.tone = tone;
+      note.dataset.tone = tone;
+      note.textContent = L(...notes[index]);
       stations.forEach((node,i)=>node.classList.toggle("live",i===stage));
 
 
@@ -1106,6 +1261,18 @@ function drawLanding(L) {
     if (!paused) drawLanding.frame = requestAnimationFrame(tick);
   }
   tick(performance.now());
+  // Replay starts the story again from the first step.
+  // زر الإعادة يبدأ القصة من أول خطوة.
+  if (!paused) {
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.className = "orbit-replay";
+    replay.textContent = L("↻ أعد التشغيل","↻ Replay");
+    // The first step has no movement, so start near its end.
+    // أول خطوة ما فيها حركة، فنبدأ قرب نهايتها.
+    replay.onclick = () => { elapsed = 1900; active = -1; };
+    note.after(replay);
+  }
   $("orbit").append(mark);
   // Scrub the journey as the diagram crosses the viewport, then resume playback.
   // يتبع العرض التمرير داخل الرسم، ثم يستأنف التشغيل ما لم يوقفه المستخدم.
@@ -1505,16 +1672,18 @@ async function startPortal() {
       setInterval(syncInbox,30000);
       document.addEventListener("visibilitychange",syncInbox);
     }
-    previewMode=!canReadReports;
+    // A visitor coming from the demo button lands on the sample requests.
+    // اللي يدخل من زر العرض يشوف الطلبات التجريبية مباشرة.
+    previewMode=!canReadReports || new URLSearchParams(location.search).has("demo");
     // فريق الأمن له لوحته الخاصة (security.html)، فنحوّله لها بعد التحقق من الجلسة (حسابات المعاينة لا تدخلها).
     if(session.role===role && role==="security" && !session.preview) { location.replace("security.html"); return; }
-    // وكذلك فريق الجودة (qa.html)، والمشرف يعاينها للقراءة.
-    if(role==="qa" && ((session.role==="qa" && !session.preview) || session.role==="admin")) { location.replace("qa.html"); return; }
+    // وكذلك فريق الجودة (qa.html)، والمشرف يعاينها للقراءة. جولة العرض (demo) تبقى هنا لأن مرشدها يشتغل على هذي الصفحة.
+    if(role==="qa" && !new URLSearchParams(location.search).has("demo") && ((session.role==="qa" && !session.preview) || session.role==="admin")) { location.replace("qa.html"); return; }
     if(sessionRole===role || sessionRole==="admin") {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.onload=resolve; script.onerror=reject;
-        script.src="developer-data.js?v=36&role="+role;
+        script.src="developer-data.js?v=39&role="+role;
         document.head.append(script);
       });
       await load();
@@ -1549,6 +1718,9 @@ function showPortal() {
   $("nav-inbox").parentElement.hidden = true;
   $("access").textContent = home ? L("تسجيل الدخول","Sign in") : login ? L("الرئيسية","Home") : L("تسجيل الخروج","Sign out");
   $("access").href = login ? "./" : "?role=login";
+  // The landing page has no sign-in button; visitors come in through the demo.
+  // الرئيسية بدون زر دخول، والزائر يدخل من العرض.
+  $("access").hidden = home;
   if (!home && !login) $("access").onclick=async e=>{
     e.preventDefault();
     const res=await fetch("/api/logout",{method:"POST"});
@@ -1569,7 +1741,7 @@ function showPortal() {
     return true;
   }
   if (login) {signIn(L);return true;}
-  $("portal").innerHTML = `<section class="gateway"><b class="eyebrow">${t("demo")}</b><h1>${title}</h1><p>${local(roles[page].slice(2))}</p><div id="desks"></div></section>`;
+  $("portal").innerHTML = `<section class="gateway"><h1>${title}</h1><p>${local(roles[page].slice(2))}</p><div id="desks"></div></section>`;
   // Derive read-only queues from the latest revision and its last recorded event.
   // نعرض آخر نسخة وحدث لكل طلب دون منح صلاحيات اعتماد من الواجهة.
   if (!state.data) {
@@ -1589,3 +1761,39 @@ function showPortal() {
 window.addEventListener("pageshow",event=>{if(event.persisted) location.reload()});
 if(location.hostname==="127.0.0.1" && location.port==="8765") location.replace("http://127.0.0.1:8766/"+location.search+location.hash);
 else startPortal();
+
+// Phones: ☰ opens the side menu; choosing an item or tapping outside closes it.
+// بالجوال: القائمة الجانبية تنفتح بالزر وتنقفل عند الاختيار أو الضغط خارجها.
+(() => {
+  const open = document.getElementById("menu-open"), nav = document.getElementById("desk-nav");
+  if (!open || !nav) return;
+  const set = on => { nav.classList.toggle("open", on); open.setAttribute("aria-expanded", on); };
+  document.addEventListener("click", event => {
+    const path = event.composedPath();
+    if (path.includes(open)) set(!nav.classList.contains("open"));
+    else if (!path.includes(nav) || path.some(el => el.tagName === "BUTTON")) set(false);
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") set(false); });
+})();
+// Phones: one-row header. Repositories move into the page; sign-out moves into the side menu.
+// بالجوال: الهيدر سطر واحد، المستودعات داخل الصفحة، والخروج داخل القائمة.
+(() => {
+  const nav = document.getElementById("desk-nav"), repo = document.getElementById("repo"), name = document.getElementById("desk-name");
+  if (!nav || !repo || !name) return;
+  const phone = matchMedia("(max-width:700px)"), home = repo.parentElement, next = repo.nextElementSibling;
+  const place = () => phone.matches ? name.after(repo) : home.insertBefore(repo, next);
+  const fill = () => {
+    if (nav.querySelector(".drawer-extra")) return;
+    const box = document.createElement("div"), out = document.createElement("button");
+    box.className = "drawer-extra";
+    out.type = "button";
+    out.textContent = document.getElementById("access").textContent;
+    out.onclick = () => document.getElementById("access").click();
+    box.append(out);
+    nav.append(box);
+  };
+  phone.addEventListener("change", place);
+  new MutationObserver(fill).observe(nav, { childList: true });
+  place();
+  fill();
+})();

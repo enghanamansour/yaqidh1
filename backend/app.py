@@ -72,6 +72,7 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
     app.include_router(security_routes.router)
     app.include_router(developer_api.router)
     app.include_router(qa_routes.router)
+    app.state.demo_story = {"step": 0}  # قصة العرض ترجع للبداية مع كل تشغيل
     app.include_router(web.router)  # آخر شي، لأن مساره /{name} يلتقط أي رابط من مقطع واحد
     return app
 

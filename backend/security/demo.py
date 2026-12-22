@@ -52,50 +52,50 @@ def _fix(fps, commit, file, old, new, why, attempts=1):
 
 
 def build() -> list[SecurityRecord]:
-    sql = _finding("semgrep", "sql-injection", "app/books.py", 42, "high", "error",
+    sql = _finding("semgrep", "sql-injection", "app/books.js", 42, "high", "error",
                    "بناء استعلام SQL من مدخل المستخدم مباشرة.", "D-sql01", cwe="CWE-89")
-    xss = _finding("semgrep", "reflected-xss", "app/templates/search.py", 17, "high", "error",
+    xss = _finding("semgrep", "reflected-xss", "app/templates/search.js", 17, "high", "error",
                    "عرض مدخل المستخدم في الصفحة بدون ترميز.", "D-xss01", cwe="CWE-79")
-    cmd = _finding("semgrep", "os-command-injection", "app/export.py", 63, "high", "error",
+    cmd = _finding("semgrep", "os-command-injection", "app/export.js", 63, "high", "error",
                    "تنفيذ أمر نظام مبني من مدخل المستخدم.", "D-cmd01", cwe="CWE-78")
-    jwt = _finding("semgrep", "hardcoded-jwt-secret", "app/auth.py", 11, "high", "error",
+    jwt = _finding("semgrep", "hardcoded-jwt-secret", "app/auth.js", 11, "high", "error",
                    "مفتاح توقيع JWT مكتوب داخل الكود.", "D-jwt01", cwe="CWE-798")
-    hdr = _finding("semgrep", "missing-security-headers", "app/main.py", 8, "low", "warning",
+    hdr = _finding("semgrep", "missing-security-headers", "app/server.js", 8, "low", "warning",
                    "ترويسات الأمان (CSP, HSTS) غير مفعّلة.", "D-hdr01")
-    dbg = _finding("semgrep", "flask-debug-enabled", "app/main.py", 31, "low", "warning",
+    dbg = _finding("semgrep", "express-debug-enabled", "app/server.js", 31, "low", "warning",
                    "وضع التصحيح مفعّل، ولا يجب أن يبقى في الإنتاج.", "D-dbg01", cwe="CWE-489")
-    cve1 = _finding("trivy", "CVE-2023-30861", "requirements.txt", None, "high", "high",
-                    "ثغرة في Flask تسرّب ملفات تعريف الارتباط بين المستخدمين.", "D-cve01",
-                    package="flask", installed_version="2.2.2", fixed_version="2.3.2")
-    cve2 = _finding("trivy", "CVE-2024-35195", "requirements.txt", None, "high", "high",
-                    "مكتبة requests تتجاهل التحقق من الشهادة بعد أول طلب.", "D-cve02",
-                    package="requests", installed_version="2.31.0", fixed_version="2.32.0")
-    cve3 = _finding("trivy", "CVE-2024-6345", "requirements.txt", None, "high", "medium",
-                    "ثغرة متوسطة في setuptools عند تنزيل حزم من روابط.", "D-cve03",
-                    package="setuptools", installed_version="65.5.0", fixed_version="70.0.0")
-    cve4 = _finding("trivy", "CVE-2024-22195", "requirements.txt", None, "low", "medium",
-                    "حقن سمات HTML في قوالب Jinja2.", "D-cve04",
-                    package="jinja2", installed_version="3.1.2", fixed_version="3.1.3")
+    cve1 = _finding("trivy", "CVE-2021-23337", "package.json", None, "high", "high",
+                    "ثغرة في lodash تسمح بحقن أوامر عبر دالة القوالب.", "D-cve01",
+                    package="lodash", installed_version="4.17.20", fixed_version="4.17.21")
+    cve2 = _finding("trivy", "CVE-2022-23539", "package.json", None, "high", "high",
+                    "مكتبة jsonwebtoken تقبل أنواع مفاتيح ضعيفة في التوقيع.", "D-cve02",
+                    package="jsonwebtoken", installed_version="8.5.1", fixed_version="9.0.0")
+    cve3 = _finding("trivy", "CVE-2023-45857", "package.json", None, "high", "medium",
+                    "ثغرة متوسطة في axios تسرّب رمز الحماية من CSRF.", "D-cve03",
+                    package="axios", installed_version="1.5.1", fixed_version="1.6.0")
+    cve4 = _finding("trivy", "CVE-2024-29041", "package.json", None, "low", "medium",
+                    "إعادة توجيه مفتوحة في express.", "D-cve04",
+                    package="express", installed_version="4.18.2", fixed_version="4.19.2")
 
     def blocked(fps):
         return {"result": "fail", "blocking": fps, "reasons": [f"{len(fps)} ثغرات high"]}
 
     ok = {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات high"]}
-    maktabati = _record("ABC1", _c("a4c91e80"), [sql, xss, cve1, cve3, hdr], blocked(["D-cve03", "D-sql01", "D-xss01", "D-cve01"]),
-        fixes={"fix1": _fix(["D-sql01"], _c("a4c91e80"), "app/books.py",
-                            "    cur.execute(\"SELECT * FROM books WHERE t='\"+t+\"'\")", "    cur.execute(\"SELECT * FROM books WHERE t=?\", (t,))",
+    maktabati = _record("PR-128", "a4c91e893ebfd82a3b4c5d6e7f80123456abcdef0", [sql, xss, cve1, cve3, hdr], blocked(["D-cve03", "D-sql01", "D-xss01", "D-cve01"]), title="التحقق من عنوان الكتاب",
+        fixes={"fix1": _fix(["D-sql01"], "a4c91e893ebfd82a3b4c5d6e7f80123456abcdef0", "app/books.js",
+                            "    db.query(\"SELECT * FROM books WHERE title='\" + title + \"'\");", "    db.query(\"SELECT * FROM books WHERE title = ?\", [title]);",
                             "استعلام بمعاملات بدل دمج النص.", attempts=2),
-               "fix2": _fix(["D-cve01"], _c("a4c91e80"), "requirements.txt", "flask==2.2.2", "flask==2.3.2", "ترقية Flask للنسخة المصححة.")})
-    yaqidh = _record("ABC2", _c("b72d5e19"), [cmd, jwt, cve2, dbg], blocked(["D-cmd01", "D-jwt01", "D-cve02"]),
-        fixes={"fix1": _fix(["D-jwt01"], _c("b72d5e19"), "app/auth.py", "SECRET = \"change-me-123\"", "SECRET = os.environ[\"JWT_SECRET\"]",
+               "fix2": _fix(["D-cve01"], "a4c91e893ebfd82a3b4c5d6e7f80123456abcdef0", "package.json", "\"lodash\": \"4.17.20\"", "\"lodash\": \"4.17.21\"", "ترقية lodash للنسخة المصححة.")})
+    yaqidh = _record("PR-119", "4ad31c993ebfd82a3b4c5d6e7f80123456abcdef0", [cmd, jwt, cve2, dbg], blocked(["D-cmd01", "D-jwt01", "D-cve02"]), title="تحسين نموذج التسجيل",
+        fixes={"fix1": _fix(["D-jwt01"], "4ad31c993ebfd82a3b4c5d6e7f80123456abcdef0", "app/auth.js", "const SECRET = \"change-me-123\";", "const SECRET = process.env.JWT_SECRET;",
                             "قراءة المفتاح من متغير بيئة بدل كتابته بالكود.")})
-    notrun = _record("ABC3", _c("e51a0c33"), [hdr], ok, tools_not_run=["trivy"])
-    clean = _record("ABC4", _c("c7d2f410"), [hdr, dbg, cve4], ok)
-    tijari = _record("ABC5", _c("d3f84a77"), [dbg], ok)
-    closed_ok = _record("ABC6", _c("9b01e3aa"), [hdr], ok, approved_commit=_c("9b01e3aa"))
+    notrun = _record("PR-125", "ef7b03193ebfd82a3b4c5d6e7f80123456abcdef0", [hdr], ok, title="تحديث إعدادات الجلسة", tools_not_run=["trivy"])
+    clean = _record("PR-123", "95ace0393ebfd82a3b4c5d6e7f80123456abcdef0", [hdr, dbg, cve4], ok, title="تحسين عرض التنبيهات")
+    tijari = _record("PR-126", "c12e7fe93ebfd82a3b4c5d6e7f80123456abcdef0", [dbg], ok, title="تحسين التنقل بين الصفحات")
+    closed_ok = _record("PR-121", "d49e15093ebfd82a3b4c5d6e7f80123456abcdef0", [hdr], ok, title="معالجة حالة القائمة الفارغة", approved_commit="d49e15093ebfd82a3b4c5d6e7f80123456abcdef0")
     closed_ok.log("approval", by="مراجع الأمن")
-    closed_no = _record("ABC7", _c("1f6b9d02"), [sql, cve1], blocked(["D-sql01", "D-cve01"]),
-                        rejected_commit=_c("1f6b9d02"), reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
+    closed_no = _record("PR-127", "b97d2ad93ebfd82a3b4c5d6e7f80123456abcdef0", [sql, cve1], blocked(["D-sql01", "D-cve01"]), title="تحديث البحث في المكتبة",
+                        rejected_commit="b97d2ad93ebfd82a3b4c5d6e7f80123456abcdef0", reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
     closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
     maktabati.exception_requests["D-cve03"] = ExceptionAsk(  # طلب من المطوّر ينتظر قرار الأمن
         fingerprint="D-cve03", requested_by="المطوّر", requested_at=(datetime.now(timezone.utc) - timedelta(hours=3)).isoformat())
