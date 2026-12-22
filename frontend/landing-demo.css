@@ -71,3 +71,4 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 #guide .ld-card p:first-of-type { margin-top:0; }
 /* اسم المرحلة جنب المرشد، برا البوكس */
 #guide .ld-card .ld-count { position:absolute; top:-43px; inset-inline-start:82px; white-space:nowrap; }
+#guide .ld-card .ld-count { background:none; color:var(--text); padding-inline:0; }
