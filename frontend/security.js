@@ -359,11 +359,19 @@ async function openRelease(id) {
   draw();
 }
 
+// A guided demo visit shows only request #128, once it reaches security.
+// في زيارة العرض ما يظهر إلا طلب 128، وبعد ما يوصل للأمن.
+async function storyOnly(list) {
+  if (!sessionStorage.getItem("yaqidhDemo")) return list;
+  const story = await fetch("/api/demo/story", {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
+  return !story ? list : story.step < 3 ? [] : list.filter(r => r.release_id === "PR-128");
+}
+
 async function load(keep) {
   try {
     const session = await fetch("/api/session", { cache: "no-store" }).then(r => r.json());
     if (session.role !== "security") { location.replace("/?role=security"); return; }
-    st.list = await api("/security");
+    st.list = await storyOnly(await api("/security"));
     const id = keep || decodeURIComponent(location.hash.slice(1));
     if (id && st.list.some(r => r.release_id === id)) { st.tab = st.tab || "awaiting"; await openRelease(id); return; }
     // أول ما تفتح الصفحة: الصورة الكاملة لكل الطلبات

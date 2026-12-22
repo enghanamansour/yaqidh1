@@ -10,11 +10,19 @@
   // "PR-128" reads as "#128 · title", the same way the developer's own list names it.
   const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + titles[id] : "");
 
+  // A guided demo visit shows only request #128, once it reaches security.
+  // في زيارة العرض ما يظهر إلا طلب 128، وبعد ما يوصل للأمن.
+  async function storyOnly(list) {
+    if (!sessionStorage.getItem("yaqidhDemo")) return list;
+    const story = await fetch("/api/demo/story", {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
+    return !story ? list : story.step < 3 ? [] : list.filter(r => r.release_id === "PR-128");
+  }
+
   async function load() {
     try {
       const session = await get("/api/session");
       if (session.role !== "developer" || session.preview) { draw(); return; }
-      releases = await get("/security");
+      releases = await storyOnly(await get("/security"));
       const every = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
       titles = Object.fromEntries(every.map(rec => [rec.release_id, rec.title]));
       const all = every.filter((rec, i) => !releases[i].approved);

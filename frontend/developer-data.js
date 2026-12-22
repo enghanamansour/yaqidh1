@@ -142,16 +142,19 @@ window.loadDeveloperReports = async function (demo) {
   return { rows:await followStory(rows, date), categories, demo:true };
 };
 
-// During a guided demo visit, request #128 follows the step kept on the server.
-// في زيارة العرض مع المرشد، طلب 128 يتبع الخطوة المحفوظة في الخادم.
+// A guided demo visit starts empty and holds only request #128, following the step kept on the server.
+// زيارة العرض مع المرشد تبدأ مصفّرة، وما فيها إلا طلب 128 حسب الخطوة المحفوظة في الخادم.
 async function followStory(rows, date) {
   if (!sessionStorage.getItem("yaqidhDemo")) return rows;
   const story = await fetch("/api/demo/story", {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!story || story.step === 1) return rows;
-  const others = rows.filter(r => r.submission.pull_request !== 128);
-  if (story.step === 0) return others;
+  if (!story) return rows;
+  if (story.step === 0) return [];
+  if (story.step === 1) return [rows[0]];
   const at = date(0);
-  const last = story.step === 2 ? ["qa_ready"] : story.step === 6 ? ["qa_approved","security_approved"] : ["qa_approved","security_running"];
+  const last = story.step === 2 ? ["qa_ready"]
+    : story.step === 6 ? ["qa_approved","security_passed","security_approved"]
+    : story.step === 5 ? ["qa_approved","security_passed","security_running"]
+    : ["qa_approved","security_failed","security_running"];
   return [{ ...rows[0], status:"ready_for_qa_review", proposal:null, verification:null, fix_attempts:0,
-    original_check:{status:"passed", findings:[], details:[]}, events:[{kind:"opened",at}, ...last.map(kind => ({kind,at}))] }, ...others];
+    original_check:{status:"passed", findings:[], details:[]}, events:[{kind:"opened",at}, ...last.map(kind => ({kind,at}))] }];
 }

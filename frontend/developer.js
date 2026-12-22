@@ -247,7 +247,9 @@ function railSteps(row) {
 // The journey map from the old project, on every request: where it is now.
 // خريطة رحلة الطلب من مشروعنا القديم، أعلى كل طلب: وين وصل الحين.
 function journeyMap(row) {
-  const all=railSteps(row).map(step=>step[1]);
+  // Without a request yet, every stage is still ahead.
+  // قبل رفع أي طلب، كل المراحل لسا قدامه.
+  const all=row?railSteps(row).map(step=>step[1]):Array(7).fill("wait");
   // Staging sits between QA approval and the security check, so it is shown on the latter.
   const phases=[all[0],all[1],all[2],all[4],all[5],all[6]];
   const names=[["فتح","الطلب","Request","opened"],["فحص","الجودة","Quality","check"],["موافقة","الجودة","QA","approval"],["الفحص","الأمني","Security","check"],["موافقة","الأمن","Security","approval"],["جاهز","للإطلاق","Ready to","release"]];
@@ -259,6 +261,7 @@ function journeyMap(row) {
   const note=ready?D("اعتمد المراجعان الطلب","Both reviewers approved")
     :phases[cur]==="attention"?D("يحتاج تعديلك","Needs your change")
     :phases[cur]==="error"?(cur===2?D("أرجعه مراجع الجودة","Returned by QA"):cur===4?D("أرجعه مراجع الأمن","Returned by security"):D("تعذّر الفحص","The check failed to run"))
+    :cur===0?D("ارفع طلبك","Push your request")
     :cur===2?D("بانتظار مراجع الجودة","Waiting for the QA reviewer")
     :cur===4?D("بانتظار مراجع الأمن","Waiting for the security reviewer")
     :cur===3&&all[3]==="active"?D("يجهّز بيئة التجربة","Preparing staging")
@@ -369,6 +372,13 @@ function showDesk() {
   $("dashboard").dataset.view=view;
   $("other").hidden=overview||review||view in sec;
   $("scope").hidden=!desk.filter;
+  // The guided demo keeps the request's journey on the first page.
+  // العرض مع المرشد يخلي رحلة الطلب بالصفحة الأولى.
+  if(sessionStorage.getItem("yaqidhDemo")){
+    if(!$("story-map")){const box=document.createElement("div");box.id="story-map";$("metrics").before(box);}
+    $("story-map").hidden=!overview;
+    $("story-map").innerHTML=journeyMap(rows.find(r=>r.submission.pull_request===128));
+  }
   $("scope").textContent=D("عرض كل الطلبات ×","Show all requests ×");
   if(overview) {
     const completed=rows.filter(r=>["passed","failed"].includes(r.original_check?.status));
@@ -747,7 +757,7 @@ function render() {
     connection.github?D("إعدادات GitHub موجودة","GitHub configured"):D("GitHub غير مُعدّ","GitHub not configured")
   ].join(" · "):"";
   if(state.data && !state.data.rows.length){
-    $("load").textContent=D("لا توجد طلبات مرتبطة بحسابك بعد. يمكنك استكشاف العرض التجريبي.","No requests linked to your account yet. You can explore the demo.");
+    $("load").textContent=sessionStorage.getItem("yaqidhDemo")?"":D("لا توجد طلبات مرتبطة بحسابك بعد. يمكنك استكشاف العرض التجريبي.","No requests linked to your account yet. You can explore the demo.");
   }
   if (state.data) {
     renderWorkspace();
@@ -1671,7 +1681,7 @@ async function startPortal() {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.onload=resolve; script.onerror=reject;
-        script.src="developer-data.js?v=38&role="+role;
+        script.src="developer-data.js?v=39&role="+role;
         document.head.append(script);
       });
       await load();
