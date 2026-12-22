@@ -67,7 +67,7 @@
     const go = state.returned ? [["ارفع من جديد", "Push again", step.after]] : step.go;
     // The story is a chain: finished links turn green, only the current one is open.
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
-    const card = `<div class="ld-card" role="status"><h3 class="ld-count">${L(step.title[0], step.title[1])}</h3><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
+    const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
       ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=7`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
