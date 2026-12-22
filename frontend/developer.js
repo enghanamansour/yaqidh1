@@ -1059,18 +1059,35 @@ function homeContent(L) {
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
     <section id="about"><small>01  /  YAQIDH</small><h2>${L("عن يقظ","About Yaqidh")}</h2>
     <p>${L("يَقِــــظ (YAQIDH) هو وكيل ذكي يعمل بدورين متكاملين: الأول لاختبار جودة البرمجيات (QA Testing)، والثاني لاختبار الأمن السيبراني (Security Testing). يقوم بفحص الكود واكتشاف الأخطاء والثغرات الأمنية وتحليلها، ثم يقترح على المطور إصلاحات برمجية بعد اختبارها في بيئة معزولة، لتسريع معالجة المشكلات. يتكامل مع GitHub لإعادة الفحص والتحقق من الإصلاحات، ويوثق النتائج في سجل أدلة ولوحة تحكم، مما يساعد على تسريع تطوير المشاريع وإطلاق الميزات الجديدة مع الحفاظ على الجودة والأمان.","Yaqidh (YAQIDH) is an intelligent agent with two complementary roles: software quality testing (QA Testing) and cybersecurity testing (Security Testing). It scans the code, finds and analyses bugs and security vulnerabilities, then suggests fixes to the developer after testing them in an isolated environment, to speed up resolution. It integrates with GitHub to re-scan and verify fixes, and records the results in an evidence log and a dashboard, helping teams ship projects and new features faster while keeping quality and security.")}</p></section>
-    <section id="workflow"><small>02  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
+    ${problemSection(L)}
+    <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div><p>${L("إذا رفض فريق الجودة أو الأمن النسخة، تعود للمطوّر مع الملاحظات.","If either team rejects the revision, it returns to the developer with feedback.")}</p></section>
-    <section id="try"><small>03  /  DEMO</small><h2>${L("مرحبًا بك في تجربة يَقِـــظ!","Welcome to the Yaqidh experience!")}</h2>
+    <section id="try"><small>04  /  DEMO</small><h2>${L("مرحبًا بك في تجربة يَقِـــظ!","Welcome to the Yaqidh experience!")}</h2>
     <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
     <p><strong class="lets-go">${L("لنبدأ التجربة","Let's start")}</strong></p>
     <div id="guide"></div></section>
-    <section id="people"><small>04  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
+    <section id="people"><small>05  /  ROLES</small><h2>${L("مساحات الفريق","Team workspaces")}</h2><p>${L("اختر دورًا لمعاينة بيانات تجريبية.","Choose a role to preview demo data.")}</p>
     <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
 }
 // These branches illustrate the workflow without implying a live scan.
 // المسارات تشرح ترتيب المراحل ولا تعرض حالة فحص حقيقي.
+// The problem and the answer, from the old landing page, as one card with a switch.
+// المشكلة والحل من صفحتنا القديمة، ببطاقة وحدة ومفتاح تبديل.
+function problemSection(L) {
+  const list=items=>`<ol>${items.map(([ar,en])=>`<li>${L(ar,en)}</li>`).join("")}</ol>`;
+  return `<section id="problem"><small>02  /  PROBLEM</small><h2>${L("كل مراجعة تعني دورة انتظار جديدة","Every review means a new round of waiting")}</h2>
+    <div class="ps-card"><input type="radio" name="ps" id="ps-without" checked><input type="radio" name="ps" id="ps-with">
+      <div class="ps-switch"><label for="ps-without">${L("بدون يَقِـــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِـــظ","With Yaqidh")}</label></div>
+      <div class="ps-pane ps-bad">${list([["يُرسل المنتج إلى فريقي الجودة والأمن","The product is sent to the QA and security teams"],["يفحصه الفريق وتُكتشف مشكلات وثغرات، فيعود للمطوّر","They find problems and vulnerabilities, so it returns to the developer"],["يُصلح المطوّر ويُعاد المنتج للتحقق من نجاح الإصلاحات","The developer fixes it and sends it back to be verified"],["وتُكتشف أخرى... فتتكرر الدورة","Then more appear... and the cycle repeats"]])}
+        <div class="ps-laps">${[1,2,3].map(n=>`<span>↻ ${L("لفّة "+n,"Round "+n)}</span>`).join("")}</div>
+        <p>${L("وقت أطول في المراجعات، وجهد متكرر بين المطوّر وفرق المراجعة، وتأخير في إطلاق المنتج.","Longer reviews, repeated effort between the developer and reviewers, and a delayed release.")}</p></div>
+      <div class="ps-pane ps-good">${list([["يرفع المطوّر تعديله على GitHub، فيُفحص تلقائيًا","The developer pushes to GitHub and the change is checked automatically"],["يكتشف المشكلات والثغرات ويشرحها للمطوّر","Yaqidh finds problems and vulnerabilities and explains them"],["يُصلح المطوّر، فيُعاد الفحص تلقائيًا للتحقق","The developer fixes, and the check re-runs to verify"],["تُغلق المشكلات المعالجة، وتتجهز النتائج للمراجعة","Fixed problems are closed and the results are ready for review"]])}
+        <div class="ps-laps"><span>${L("القرار النهائي لفرق المراجعة","The review teams make the final decision")}</span></div>
+        <p>${L("فحوصات مؤتمتة، ومراجعات أكثر وضوحًا، وطريق أسرع نحو إطلاق آمن.","Automated checks, clearer reviews, and a faster path to a safe release.")}</p></div>
+    </div></section>`;
+}
+
 function drawLanding(L) {
   const mark = $("logo").parentElement.cloneNode(true);
   mark.querySelector("img").removeAttribute("id");
