@@ -54,7 +54,7 @@
     const go = state.returned ? [["ارفع من جديد", "Push again", step.after]] : step.go;
     // The story is a chain: finished links turn green, only the current one is open.
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
-    const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
+    const card = `<div class="ld-card" role="status"><span class="ld-count">${L(`الخطوة ${state.step + 1} من ${STEPS.length}`, `Step ${state.step + 1} of ${STEPS.length}`)}</span><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
       ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=7`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
@@ -68,8 +68,10 @@
       state.step = Number(button.dataset.to);
       state.returned = button.hasAttribute("data-back");
       window.guideDemo(L);
-      const bubble = root.querySelector(".ld-chain li.now");
-      if (bubble && bubble.getBoundingClientRect().top < 0) bubble.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      // Always bring the new step's number to the top, so the move is seen. / رقم الخطوة الجديدة يطلع فوق دائماً عشان يبان الانتقال.
+      const now = root.querySelector(".ld-chain li.now"), header = document.querySelector("header");
+      if (now) window.scrollTo({ top: window.scrollY + now.getBoundingClientRect().top - (header?.getBoundingClientRect().bottom || 0) - 16,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
     // A developer push is followed by a short scan before the next screen. / بعد رفع المطوّر لحظة فحص قبل الشاشة التالية.
     const pushes = step.role === 0 && step !== STEPS[4];

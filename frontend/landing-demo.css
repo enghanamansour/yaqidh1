@@ -46,3 +46,15 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-phone { width:min(270px,100%); aspect-ratio:9/18; box-sizing:border-box; margin:14px auto; border:6px solid #e3dff0; outline:1px solid #c9c2df; border-radius:30px; overflow:hidden; background:#f4f1fc; box-shadow:0 14px 30px rgba(40,20,90,.14); }
 .ld-phone.white { background:#fff; }
 .ld-phone img { display:block; width:100%; }
+
+/* الانتقال بين الخطوات: الخط يتعبّى، الرقم ينبض، والبطاقة تدخل */
+.ld-count { justify-self:center; padding:4px 14px; border-radius:999px; background:#5a37d6; color:#fff; font-weight:700; font-size:.82rem; }
+.ld-chain li.done .ld-title { color:var(--ok); font-weight:700; }
+.ld-chain li:not(:last-child)::before { width:3px; }
+.ld-chain li.done:has(+ li.now)::before { transform-origin:top; animation:ld-fill .7s ease both; }
+.ld-chain li.now .ld-node { animation:ld-beat .7s ease .5s 2; }
+.ld-chain li.now .ld-card { animation:ld-enter .55s ease .35s both; }
+@keyframes ld-fill { from { transform:scaleY(0); } }
+@keyframes ld-beat { 50% { transform:scale(1.25); box-shadow:0 0 0 10px #8b5cff1f; } }
+@keyframes ld-enter { from { opacity:0; transform:translateY(24px); } }
+@media (prefers-reduced-motion:reduce) { .ld-chain li.done:has(+ li.now)::before, .ld-chain li.now .ld-node, .ld-chain li.now .ld-card { animation:none; } }
