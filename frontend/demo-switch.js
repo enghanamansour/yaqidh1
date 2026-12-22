@@ -1,0 +1,36 @@
+// Role switcher for visitors who came in through the demo button.
+// زر التبديل بين الأدوار للي دخل من زر العرض فقط.
+(() => {
+  const FLAG = "yaqidhDemo";
+  const current = location.pathname.endsWith("security.html") ? "security" : new URLSearchParams(location.search).get("role");
+  const roles = [["developer","المطوّر","Developer"],["qa","الجودة","QA"],["security","الأمن","Security"]];
+  // Back on the landing or login page the demo visit is over.
+  // الرجوع للرئيسية أو صفحة الدخول ينهي زيارة العرض.
+  if (!roles.some(([id]) => id === current)) return sessionStorage.removeItem(FLAG);
+  if (!sessionStorage.getItem(FLAG)) return;
+
+  const bar = document.createElement("nav");
+  bar.style.cssText = "position:fixed;z-index:60;inset-inline:0;bottom:12px;margin:auto;width:min(340px,92%);display:flex;gap:4px;padding:5px;border-radius:999px;background:#17122a;border:1px solid #4a3a86;box-shadow:0 8px 26px #0008";
+  const buttons = roles.map(([id]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.cssText = "flex:1;padding:9px 0;border:0;border-radius:999px;font:700 .85rem inherit;font-family:inherit;cursor:pointer;color:#f1eefb;background:" + (id === current ? "linear-gradient(125deg,#8144ff,#5620ce)" : "transparent");
+    if (id === current) button.setAttribute("aria-current", "page");
+    button.onclick = async () => {
+      if (id === current) return;
+      const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:id})}).catch(() => null);
+      if (res && res.ok) location.assign(id === "security" ? "/security.html" : "/?role=" + id + "&demo=1");
+    };
+    bar.append(button);
+    return button;
+  });
+  const label = () => {
+    const en = document.documentElement.lang === "en";
+    bar.setAttribute("aria-label", en ? "Switch demo role" : "تبديل دور العرض");
+    roles.forEach(([, ar, name], i) => buttons[i].textContent = en ? name : ar);
+  };
+  label();
+  new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  document.body.style.paddingBottom = "76px";
+  document.body.append(bar);
+})();

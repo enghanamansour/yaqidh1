@@ -1209,7 +1209,7 @@ function drawLanding(L) {
     event.preventDefault();
     const role = link.dataset.demo;
     const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role})}).catch(()=>null);
-    if (res && res.ok) location.assign("?role="+role+"&demo=1");
+    if (res && res.ok) { sessionStorage.setItem("yaqidhDemo","1"); location.assign("?role="+role+"&demo=1"); }
     else location.assign(link.getAttribute("href"));
   }));
   cancelAnimationFrame(drawLanding.frame);
