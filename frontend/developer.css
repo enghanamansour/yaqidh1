@@ -1139,6 +1139,8 @@ html[lang=en] .with-avatar::before { content:"S"; }
 #ps-without:focus-visible ~ .ps-switch label[for=ps-without], #ps-with:focus-visible ~ .ps-switch label[for=ps-with] { outline:2px solid var(--accent); outline-offset:2px; }
 .seq-pair article { display:none; }
 #ps-without:checked ~ .ps-bad, #ps-with:checked ~ .ps-good { display:block; }
-.landing #portal > section > p.orbit-note { width:fit-content; max-width:100%; min-height:1.7em; position:relative; z-index:2; margin:-64px auto 30px; padding:10px 20px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--text); font-weight:700; text-align:center; }
+.landing #portal > section > p.orbit-note { width:fit-content; max-width:100%; min-height:1.7em; position:relative; z-index:2; margin:-64px auto 12px; padding:10px 20px; border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--text); font-weight:700; text-align:center; }
 .landing #portal > section > p.orbit-note[data-tone=warn] { border-color:var(--warn); }
 .landing #portal > section > p.orbit-note[data-tone=ok] { border-color:var(--ok); }
+.orbit-replay { display:block; margin:0 auto 24px; padding:8px 16px; border:0; background:none; color:var(--accent); font:inherit; font-weight:700; cursor:pointer; }
+.orbit-replay:hover { text-decoration:underline; }

@@ -1218,6 +1218,16 @@ function drawLanding(L) {
     if (!paused) drawLanding.frame = requestAnimationFrame(tick);
   }
   tick(performance.now());
+  // Replay starts the story again from the first step.
+  // زر الإعادة يبدأ القصة من أول خطوة.
+  if (!paused) {
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.className = "orbit-replay";
+    replay.textContent = L("↻ أعد التشغيل","↻ Replay");
+    replay.onclick = () => { elapsed = 0; active = -1; };
+    note.after(replay);
+  }
   $("orbit").append(mark);
   // Scrub the journey as the diagram crosses the viewport, then resume playback.
   // يتبع العرض التمرير داخل الرسم، ثم يستأنف التشغيل ما لم يوقفه المستخدم.
