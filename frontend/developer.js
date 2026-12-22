@@ -1209,7 +1209,7 @@ function drawLanding(L) {
     event.preventDefault();
     const role = link.dataset.demo;
     const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role})}).catch(()=>null);
-    if (res && res.ok) location.assign("?role="+role);
+    if (res && res.ok) location.assign("?role="+role+"&demo=1");
     else location.assign(link.getAttribute("href"));
   }));
   cancelAnimationFrame(drawLanding.frame);
@@ -1655,7 +1655,9 @@ async function startPortal() {
       setInterval(syncInbox,30000);
       document.addEventListener("visibilitychange",syncInbox);
     }
-    previewMode=!canReadReports;
+    // A visitor coming from the demo button lands on the sample requests.
+    // اللي يدخل من زر العرض يشوف الطلبات التجريبية مباشرة.
+    previewMode=!canReadReports || new URLSearchParams(location.search).has("demo");
     // فريق الأمن له لوحته الخاصة (security.html)، فنحوّله لها بعد التحقق من الجلسة (حسابات المعاينة لا تدخلها).
     if(session.role===role && role==="security" && !session.preview) { location.replace("security.html"); return; }
     if(sessionRole===role || sessionRole==="admin") {
