@@ -1240,7 +1240,9 @@ function drawLanding(L) {
     replay.type = "button";
     replay.className = "orbit-replay";
     replay.textContent = L("↻ أعد التشغيل","↻ Replay");
-    replay.onclick = () => { elapsed = 0; active = -1; };
+    // The first step has no movement, so start near its end.
+    // أول خطوة ما فيها حركة، فنبدأ قرب نهايتها.
+    replay.onclick = () => { elapsed = 1900; active = -1; };
     note.after(replay);
   }
   $("orbit").append(mark);
