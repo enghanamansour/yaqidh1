@@ -24,7 +24,7 @@
       go: [["موافقة الجودة", "Approve quality", 3], ["إرجاع للمطوّر", "Send back to the developer", 1, "ghost"]] },
     { role: 0, after: 4, title: ["فحص الأمن", "Security check"], say: ["يَقِـــظ الآن مختبر الأمن (Security Tester).", "Yaqidh is now your Security Tester."],
       extra: "demo-step4b.png", alt: ["المطوّر يوافق على إصلاح أمني على الجوال", "the developer approves a security fix on a phone"],
-      checks: [["ok", "بدأ الفحص الأمني وشغّل أداتَي Semgrep وTrivy", "Started the security check and ran Semgrep and Trivy"], ["bad", "رصد ثغرات خطيرة وثغرة متوسطة", "Found high findings and a medium one"], ["ok", "جهّز إصلاحًا وجرّبه في نسخة معزولة", "Prepared a fix and tried it on an isolated copy"]],
+      checks: [["ok", "بدأ الفحص الأمني وشغّل أداتَي Semgrep وTrivy", "Started the security check and ran Semgrep and Trivy"], ["bad", "رصد ثغرات خطيرة وثغرة متوسطة", "Found high findings and a medium one"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
       then: ["وأنت الآن في دور المطوّر.", "And you are now in the developer role."],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 4]] },
     { role: 0, title: ["طلب الاستثناء", "Exception request"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة و أُغلقت الثغرات الخطيرة، وبقيت ثغرة واحدة متوسطة.\nدورك الآن كـ مطوّر: تبي تطلب لها استثناءً من فريق الأمن.", "Yaqidh re-scanned the new revision: the high findings are closed and one medium finding remains.\nYou are now in the developer role: ask the security team for an exception."],
