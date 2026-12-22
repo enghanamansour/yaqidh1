@@ -63,3 +63,9 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-card .ld-head .ld-art { width:26px; height:26px; }
 .ld-card .ld-head b { font-size:.62rem; white-space:nowrap; }
 #guide .ld-card p:first-of-type { margin-top:14px; }
+/* المرشد برا البوكس، فوقه باليمين */
+.ld-main { padding-top:50px; }
+.ld-card .ld-head { top:-50px; inset-inline-start:6px; }
+.ld-card .ld-head .ld-art { width:30px; height:30px; }
+.ld-card .ld-head b { font-size:.68rem; }
+#guide .ld-card p:first-of-type { margin-top:0; }
