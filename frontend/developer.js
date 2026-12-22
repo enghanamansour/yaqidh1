@@ -1211,6 +1211,7 @@ function drawLanding(L) {
     const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role})}).catch(()=>null);
     if (res && res.ok) {
       sessionStorage.setItem("yaqidhDemo","1");
+      sessionStorage.removeItem("yaqidhGuideClosed");
       // Every visit from the landing page starts the story again.
       // كل دخول من الرئيسية يبدأ القصة من أولها.
       await fetch("/api/demo/story",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"reset"})}).catch(()=>null);
