@@ -73,3 +73,8 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 #guide .ld-card .ld-count { position:absolute; top:-43px; inset-inline-start:82px; white-space:nowrap; }
 #guide .ld-card .ld-count { background:none; color:var(--text); padding-inline:0; }
 #guide .ld-card .ld-count { border:1.5px solid var(--accent); padding:4px 16px; }
+/* اسم المرحلة شريط في رأس البوكس، والمرشد صغير فوقه */
+.ld-main { padding-top:34px; }
+.ld-card .ld-head { top:-32px; flex-direction:row; gap:6px; }
+.ld-card .ld-head .ld-art { width:24px; height:24px; }
+#guide .ld-card .ld-count { position:static; justify-self:stretch; margin:-18px -14px 0; padding:11px; border:0; border-radius:21px 21px 0 0; background:#5a37d6; color:#fff; text-align:center; }
