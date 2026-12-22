@@ -31,7 +31,13 @@
   };
   label();
   new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-  // Above the header on every dashboard.
-  // فوق الهيدر في كل اللوحات.
-  document.body.prepend(bar);
+  // Under the header on every dashboard. The security page redraws itself, so put the bar back after each redraw.
+  // تحت الهيدر في كل اللوحات. لوحة الأمن تعيد رسم نفسها، فنرجّع الشريط بعد كل رسم.
+  const place = () => {
+    const header = document.querySelector("body > header, #app > header");
+    if (header) { if (header.nextElementSibling !== bar) header.after(bar); }
+    else if (!bar.isConnected) document.body.prepend(bar);
+  };
+  place();
+  new MutationObserver(place).observe(document.body,{childList:true,subtree:true});
 })();
