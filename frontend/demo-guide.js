@@ -15,12 +15,12 @@
     ["qa", "أنت الآن <b>مراجع الجودة</b>. القرار لك.", "You are the <b>QA reviewer</b>. You decide.", [["qa_approve","موافقة","Approve"],["qa_return","أرجع للمطوّر","Return"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا.", "The security scan found vulnerabilities and suggested fixes.", [["push","ارفع التعديل","Push the fix"]]],
     ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", [["find","ودّني للزر","Show me the button"]]],
-    ["security", "أنت الآن <b>مراجع الأمن</b>. القرار لك.", "You are the <b>security reviewer</b>. You decide.", []],
+    ["security", "أنت الآن <b>مراجع الأمن</b>. وافق على <em>الاستثناء</em> ثم على <em>الإطلاق</em>.", "You are the <b>security reviewer</b>. Approve the <em>exception</em>, then the <em>release</em>.", [["find","ودّني للزر","Show me the button"]]],
     [null, "انتهت القصة: الطلب جاهز للإطلاق.", "Done: the request is ready to release.", []]
   ];
 
   const style = document.createElement("style");
-  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:12px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg p em{color:#db2777;font-style:normal;font-weight:700}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg-find #sec-exceptions button[data-finding]{outline:3px solid #db2777;outline-offset:3px}.yg .again{border:0;padding:8px 0 0;color:#5b21d6;text-decoration:underline;text-underline-offset:3px}.yg.closed{inset-inline:auto 12px;width:auto;padding:0;background:none;box-shadow:none}";
+  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:12px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg p em{color:#db2777;font-style:normal;font-weight:700}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg-find #sec-exceptions button[data-finding],.yg-find [data-act=exc],.yg-find [data-act=approveform],.yg-find [data-act=approve]{outline:3px solid #db2777;outline-offset:3px}.yg .again{border:0;padding:8px 0 0;color:#5b21d6;text-decoration:underline;text-underline-offset:3px}.yg.closed{inset-inline:auto 12px;width:auto;padding:0;background:none;box-shadow:none}";
   document.head.append(style);
   const box = document.createElement("aside");
   box.className = "yg";
@@ -43,12 +43,27 @@
   }
   // Scroll to the dashboard's own button and ring it, so the visitor presses it there.
   // ننزل للزر في اللوحة ونحط حوله إطار، والزائر يضغطه بنفسه.
-  function find(button) {
+  async function find(button) {
     button.disabled = false;
-    document.querySelector('#desk-nav [data-view="overview"]')?.click();
-    const target = document.querySelector("#sec-exceptions button[data-finding]");
+    let selector = "#sec-exceptions button[data-finding]";
+    if (current === "security") {
+      // The approval buttons sit inside the request, so open it first.
+      // أزرار الموافقة داخل الطلب، فنفتحه أول.
+      selector = '[data-act="exc"],[data-act="approveform"],[data-act="approve"]';
+      if (!document.querySelector(selector)) document.querySelector('[data-act="open"][data-id="PR-128"]')?.click();
+    } else document.querySelector('#desk-nav [data-view="overview"]')?.click();
+    let target = null;
+    for (let i = 0; i < 20 && !(target = document.querySelector(selector)); i++) await new Promise(done => setTimeout(done, 150));
     if (!target) return;
-    target.scrollIntoView({behavior:"smooth", block:"center"});
+    // The request view can redraw once after opening, so wait and take the button again.
+    // صفحة الطلب ممكن تنرسم مرة ثانية بعد الفتح، فننتظر ونمسك الزر من جديد.
+    await new Promise(done => setTimeout(done, 500));
+    // The exception button sits inside folded rows, so unfold them.
+    // زر الاستثناء داخل صفوف مطوية، فنفتحها.
+    for (let row = document.querySelector(selector)?.closest("details"); row; row = row.parentElement.closest("details")) row.open = true;
+    await new Promise(done => setTimeout(done, 200));
+    const box = document.querySelector(selector)?.getBoundingClientRect();
+    if (box) window.scrollTo({top: scrollY + box.top - innerHeight / 3, behavior: "instant"});
     document.body.classList.add("yg-find");
   }
   async function go(role) {
@@ -93,6 +108,9 @@
     if (before !== null && before !== step && who && who !== current && !sessionStorage.getItem(CLOSED)) setTimeout(() => go(who), 1800);
   }
   new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
+  // A reload or the back button can land on another role's page. Enter that role, so no sign-in form shows.
+  // التحديث أو زر الرجوع ممكن يفتح واجهة دور ثاني، فندخّل الزائر فيه بدل صفحة الدخول.
+  fetch("/api/session",{cache:"no-store"}).then(r => r.json()).then(session => { if (session.role !== current) go(current); }).catch(() => {});
   check();
   setInterval(check, 2000);
 })();
