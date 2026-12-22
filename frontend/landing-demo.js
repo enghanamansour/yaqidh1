@@ -75,7 +75,7 @@
     // All numbers sit in one column beside the card, none above or below it. / الأرقام بعمود واحد بجنب البطاقة، مو فوقها ولا تحتها.
     root.innerHTML = `<div class="ld-row"><ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
-      return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : icon(i)}</span></li>`;
+      return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : icon(i)}</span>${i <= state.step ? `<small class="ld-name">${L(item.title[0], item.title[1])}</small>` : ""}</li>`;
     }).join("")}</ol><div class="ld-main">${card}</div></div>${state.step && state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}`;
     const move = button => {
       state.step = Number(button.dataset.to);

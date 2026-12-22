@@ -57,3 +57,11 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 @keyframes ld-enter { from { opacity:0; transform:translateY(24px); } }
 @media (prefers-reduced-motion:reduce) { .ld-chain li.done:has(+ li.now)::before, .ld-chain li.now .ld-node, #guide .ld-card { animation:none; } }
 .ld-node svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+/* كل مرحلة توصلها ينضاف اسمها تحت أيقونتها */
+.ld-row { gap:6px; }
+.ld-chain { width:52px; }
+.ld-chain li { flex-direction:column; align-items:center; padding-bottom:4px; }
+.ld-chain li:not(:last-child)::before { position:static; order:2; flex:none; width:3px; height:14px; margin:4px 0 0; }
+.ld-name { order:1; margin-top:4px; font-size:.64rem; line-height:1.35; text-align:center; color:var(--muted); }
+.ld-chain li.done .ld-name { color:var(--ok); }
+.ld-chain li.now .ld-name { color:var(--text); font-weight:700; }
