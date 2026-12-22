@@ -11,5 +11,5 @@ block_on: [high]
 # allowed_for: المتوسطة فقط (critical و high و unknown ما تنستثنى أبداً).
 exceptions:
   allowed_for: [medium]
-  require_justification: true
+  require_justification: false  # القرار بيد صاحب الأمن، بدون مبرر مكتوب. موافقته المسجّلة (الاسم) هي الشرط.
   require_human_approval: true

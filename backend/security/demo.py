@@ -1,0 +1,114 @@
+# بيانات التجربة: ثلاثة طلبات تغطي كل الحالات، عشان أي زائر يقدر يجرّب الموافقة والرفض.
+# تشتغل فقط لما YAQIDH_DEMO_MODE=1. كلها بيانات وهمية، ما فيه فحص حقيقي.
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timedelta, timezone
+
+from backend.security.store import ExceptionAsk, SecurityRecord, SecurityStore
+
+
+def enabled() -> bool:
+    return os.environ.get("YAQIDH_DEMO_MODE") == "1"
+
+
+def _finding(tool, name, file, line, severity, original, desc, fp, **extra):
+    return {"tool": tool, "name": name, "file": file, "line": line, "severity": severity, "original_severity": original,
+            "description": desc, "fingerprint": fp, "raw_report": {"check_id": name, "message": desc}, **extra}
+
+
+def _record(release: str, commit: str, findings: list, decision: dict, **extra) -> SecurityRecord:
+    rec = SecurityRecord.model_validate({
+        "release_id": release, "commit": commit, "scanned_commit": commit, "findings": findings,
+        "versions": {"trivy": "demo", "semgrep": "demo"}, "decision": decision, **extra})
+    for tool in ("semgrep", "trivy"):  # تقرير تجريبي لكل أداة اشتغلت، مبني من نفس الثغرات الوهمية
+        if tool not in rec.tools_not_run and tool not in rec.reports:
+            rec.reports[tool] = json.dumps({"tool": tool, "demo": True, "results": [
+                {"id": f.name, "path": f.file, "line": f.line, "severity": f.original_severity}
+                for f in rec.findings if f.tool == tool]}, ensure_ascii=False, indent=2)
+    rec.log("scan", detail="فحص تجريبي")
+    return rec
+
+
+def _history(rec: SecurityRecord, points: list[tuple[int, int, int]]) -> SecurityRecord:
+    """points: (قبل كم يوم، عدد الثغرات، الموقِفة). آخر نقطة هي الحالية."""
+    now = datetime.now(timezone.utc)
+    rec.scans = [{"at": (now - timedelta(days=d)).isoformat(), "commit": rec.commit, "total": t, "blocking": b}
+                 for d, t, b in points]
+    rec.scans = [type(rec).model_fields["scans"].annotation.__args__[0].model_validate(x) for x in rec.scans]
+    return rec
+
+
+def _c(prefix: str) -> str:
+    return prefix + "0" * (40 - len(prefix))
+
+
+def _fix(fps, commit, file, old, new, why, attempts=1):
+    diff = f"--- a/{file}\n+++ b/{file}\n@@ -1,1 +1,1 @@\n-{old}\n+{new}\n"
+    tries = [{"number": i + 1, "ok": i == attempts - 1, "diff": "", "failures": [] if i == attempts - 1 else ["ظهرت ثغرة جديدة بعد الإصلاح"]}
+             for i in range(attempts)]
+    return {"fingerprints": fps, "commit": commit, "proven": True, "diff": diff, "attempts": tries, "explanation": why}
+
+
+def build() -> list[SecurityRecord]:
+    sql = _finding("semgrep", "sql-injection", "app/books.py", 42, "high", "error",
+                   "بناء استعلام SQL من مدخل المستخدم مباشرة.", "D-sql01", cwe="CWE-89")
+    xss = _finding("semgrep", "reflected-xss", "app/templates/search.py", 17, "high", "error",
+                   "عرض مدخل المستخدم في الصفحة بدون ترميز.", "D-xss01", cwe="CWE-79")
+    cmd = _finding("semgrep", "os-command-injection", "app/export.py", 63, "high", "error",
+                   "تنفيذ أمر نظام مبني من مدخل المستخدم.", "D-cmd01", cwe="CWE-78")
+    jwt = _finding("semgrep", "hardcoded-jwt-secret", "app/auth.py", 11, "high", "error",
+                   "مفتاح توقيع JWT مكتوب داخل الكود.", "D-jwt01", cwe="CWE-798")
+    hdr = _finding("semgrep", "missing-security-headers", "app/main.py", 8, "low", "warning",
+                   "ترويسات الأمان (CSP, HSTS) غير مفعّلة.", "D-hdr01")
+    dbg = _finding("semgrep", "flask-debug-enabled", "app/main.py", 31, "low", "warning",
+                   "وضع التصحيح مفعّل، ولا يجب أن يبقى في الإنتاج.", "D-dbg01", cwe="CWE-489")
+    cve1 = _finding("trivy", "CVE-2023-30861", "requirements.txt", None, "high", "high",
+                    "ثغرة في Flask تسرّب ملفات تعريف الارتباط بين المستخدمين.", "D-cve01",
+                    package="flask", installed_version="2.2.2", fixed_version="2.3.2")
+    cve2 = _finding("trivy", "CVE-2024-35195", "requirements.txt", None, "high", "high",
+                    "مكتبة requests تتجاهل التحقق من الشهادة بعد أول طلب.", "D-cve02",
+                    package="requests", installed_version="2.31.0", fixed_version="2.32.0")
+    cve3 = _finding("trivy", "CVE-2024-6345", "requirements.txt", None, "high", "medium",
+                    "ثغرة متوسطة في setuptools عند تنزيل حزم من روابط.", "D-cve03",
+                    package="setuptools", installed_version="65.5.0", fixed_version="70.0.0")
+    cve4 = _finding("trivy", "CVE-2024-22195", "requirements.txt", None, "low", "medium",
+                    "حقن سمات HTML في قوالب Jinja2.", "D-cve04",
+                    package="jinja2", installed_version="3.1.2", fixed_version="3.1.3")
+
+    def blocked(fps):
+        return {"result": "fail", "blocking": fps, "reasons": [f"{len(fps)} ثغرات high"]}
+
+    ok = {"result": "pass", "blocking": [], "reasons": ["ما فيه ثغرات high"]}
+    maktabati = _record("ABC1", _c("a4c91e80"), [sql, xss, cve1, cve3, hdr], blocked(["D-cve03", "D-sql01", "D-xss01", "D-cve01"]),
+        fixes={"fix1": _fix(["D-sql01"], _c("a4c91e80"), "app/books.py",
+                            "    cur.execute(\"SELECT * FROM books WHERE t='\"+t+\"'\")", "    cur.execute(\"SELECT * FROM books WHERE t=?\", (t,))",
+                            "استعلام بمعاملات بدل دمج النص.", attempts=2),
+               "fix2": _fix(["D-cve01"], _c("a4c91e80"), "requirements.txt", "flask==2.2.2", "flask==2.3.2", "ترقية Flask للنسخة المصححة.")})
+    yaqidh = _record("ABC2", _c("b72d5e19"), [cmd, jwt, cve2, dbg], blocked(["D-cmd01", "D-jwt01", "D-cve02"]),
+        fixes={"fix1": _fix(["D-jwt01"], _c("b72d5e19"), "app/auth.py", "SECRET = \"change-me-123\"", "SECRET = os.environ[\"JWT_SECRET\"]",
+                            "قراءة المفتاح من متغير بيئة بدل كتابته بالكود.")})
+    notrun = _record("ABC3", _c("e51a0c33"), [hdr], ok, tools_not_run=["trivy"])
+    clean = _record("ABC4", _c("c7d2f410"), [hdr, dbg, cve4], ok)
+    tijari = _record("ABC5", _c("d3f84a77"), [dbg], ok)
+    closed_ok = _record("ABC6", _c("9b01e3aa"), [hdr], ok, approved_commit=_c("9b01e3aa"))
+    closed_ok.log("approval", by="مراجع الأمن")
+    closed_no = _record("ABC7", _c("1f6b9d02"), [sql, cve1], blocked(["D-sql01", "D-cve01"]),
+                        rejected_commit=_c("1f6b9d02"), reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
+    closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
+    maktabati.exception_requests["D-cve03"] = ExceptionAsk(  # طلب من المطوّر ينتظر قرار الأمن
+        fingerprint="D-cve03", requested_by="المطوّر", requested_at=(datetime.now(timezone.utc) - timedelta(hours=3)).isoformat())
+    maktabati.log("exception_requested", by="المطوّر", detail="D-cve03")
+    _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 4)])
+    _history(yaqidh, [(8, 2, 1), (4, 5, 3), (0, 4, 3)])
+    _history(notrun, [(5, 1, 0), (0, 1, 0)])
+    _history(clean, [(4, 4, 0), (0, 3, 0)])
+    _history(tijari, [(2, 2, 0), (0, 1, 0)])
+    return [maktabati, yaqidh, notrun, clean, tijari, closed_ok, closed_no]
+
+
+def seed(store: SecurityStore) -> None:
+    """يرجّع بيانات التجربة كما كانت (يمسح قرارات الزائر)."""
+    for rec in build():
+        store.save(rec)

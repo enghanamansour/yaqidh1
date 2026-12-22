@@ -125,6 +125,58 @@ def test_ten_wrong_attempts_in_a_minute_lock_the_login(sessions):
         demo_session.login("developer", "pw", "")
 
 
+def test_security_dashboard_files_are_served_and_the_security_list_needs_a_login(client):
+    assert client.get("/security.html").status_code == 200 and client.get("/security.js").status_code == 200
+    assert client.get("/security.css").status_code == 200
+    assert client.get("/security").status_code == 401
+
+
+def test_security_list_shows_one_summary_per_release(tmp_path):
+    from backend.security.policy import Decision
+    from backend.security.store import SecurityRecord
+    from backend.shared.models import Finding
+    from backend.shared.models.fingerprint import fingerprint
+
+    app = create_app(Settings(api_token="tok", users="sec:security:tsec",
+                              policy_path=str(Path(__file__).parents[1] / "config" / "policy.yaml")), tmp_path)
+    fp = fingerprint("semgrep", "r", "a.py", "x")
+    f = Finding(tool="semgrep", name="r", file="a.py", line=3, severity="high", original_severity="error",
+                description="d", fingerprint=fp, raw_report={})
+    app.state.security_service.store.save(SecurityRecord(
+        release_id="r-1", commit="c" * 40, scanned_commit="c" * 40, findings=[f],
+        decision=Decision(result="fail", blocking=[fp], reasons=[])))
+    c = TestClient(app, base_url=f"http://{HOST}")
+    rows = c.get("/security", headers={"Authorization": "Bearer tsec"}).json()
+    assert len(rows) == 1 and rows[0]["release_id"] == "r-1" and rows[0]["blocking"] == 1
+    assert rows[0]["decision"] == "fail" and rows[0]["approved"] is False
+
+
+def test_only_fonts_and_logos_are_served_from_assets(client):
+    assert client.get("/assets/yaqidh-dark-transparent.png").status_code == 200
+    assert client.get("/assets/fonts/plex-mono-latin-400.woff2").headers["content-type"].startswith("font/woff2")
+    assert client.get("/assets/../backend/app.py").status_code == 404
+    assert client.get("/assets/%2e%2e/backend/app.py").status_code == 404
+    assert client.get("/security-theme.css").status_code == 200
+
+
+def test_demo_data_exists_only_in_demo_mode(tmp_path, monkeypatch):
+    from backend.security import demo
+    monkeypatch.delenv("YAQIDH_DEMO_MODE", raising=False)
+    off = create_app(Settings(), tmp_path / "off")
+    assert off.state.security_service.store.all() == []
+    assert TestClient(off).post("/security/demo/reset").status_code in (401, 403, 404)
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    on = create_app(Settings(), tmp_path / "on")
+    rows = {r.release_id: r for r in on.state.security_service.store.all()}
+    assert {"ABC1", "ABC4", "ABC6", "ABC7"} <= set(rows)
+    svc = on.state.security_service
+    with pytest.raises(Exception):
+        svc.approve("ABC1", "x")  # فيه ثغرات موقِفة
+    svc.approve("ABC4", "x")  # النظيف يقدر يوافق عليه
+    demo.seed(svc.store)  # الإعادة تمسح قرار الزائر
+    assert svc.get("ABC4").approved_commit == ""
+
+
 # Sign in by username and verify that only the saved workspace opens.
 # نتحقق أن الدخول بالاسم يفتح اللوحة المسجلة وحدها.
 @pytest.mark.parametrize("workspace", ["developer", "qa", "security"])

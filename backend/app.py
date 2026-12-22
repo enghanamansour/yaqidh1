@@ -24,6 +24,7 @@ from backend.security.fix import CodeProposer, openai_compatible
 from backend.security.policy import load_policy
 from backend.security.scanners import SemgrepTool, TrivyTool
 from backend.security.service import SecurityService
+from backend.security import demo as security_demo
 from backend.security.store import SecurityStore
 from backend.shared.auth import Authenticator, demo_session, parse_users
 from backend.shared.fix import Sandbox
@@ -48,6 +49,8 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
         SecurityStore(data / "security"), load_policy(Path(settings.policy_path)),
         trivy=TrivyTool(), semgrep=SemgrepTool(rules), sandbox=Sandbox(settings.sandbox_image), rules_dir=rules,
         code_proposer=CodeProposer(complete) if complete else None, max_attempts=settings.max_fix_attempts)
+    if security_demo.enabled() and not app.state.security_service.store.all():
+        security_demo.seed(app.state.security_service.store)  # وضع التجربة: طلبات جاهزة للزائر
     # مرحلة المطوّر: فحص الجودة (qa) توصله صاحبة مرحلة QA: app.state.developer_service.qa = ...
     # QA supplies check_revision and check_isolated_patch. Match its check IDs in DEFAULT_RULES.
     # يربط مسؤول الجودة فحص النسخة وفحص التعديل المعزول وتُطابق معرّفات الفحوص بالقواعد.

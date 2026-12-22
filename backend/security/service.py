@@ -1,6 +1,8 @@
 # خدمة مرحلة الأمن: تربط الأدوات والسياسة والإصلاح والمحقّق والبوابة. كود عادي، والنموذج ما يقرر شي هنا.
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import uuid
 from pathlib import Path
 from typing import Literal
@@ -12,7 +14,7 @@ from backend.security.gate import GateInput, GateResult, check_gate
 from backend.security.policy import ExceptionRecord, Policy, evaluate
 from backend.security.scanners import ToolError
 from backend.security.scanners.fingerprint import fingerprint  # noqa: F401  (لتسهيل الاستيراد من الخارج)
-from backend.security.store import SecurityRecord, SecurityStore
+from backend.security.store import ExceptionAsk, ScanPoint, SecurityRecord, SecurityStore
 from backend.security.verifier import check_diff
 from backend.shared.fix import Sandbox, propose_and_prove
 from backend.shared.fix.engine import Proposer
@@ -62,6 +64,8 @@ class SecurityService:
         # لو أداة ما اشتغلت ما نصدر قرار "يمر": البوابة ترفض وتذكر اسمها.
         rec.decision = None if rec.tools_not_run else evaluate(rec.findings, self.policy, rec.exceptions)
         rec.scanned_commit = commit
+        rec.scans.append(ScanPoint(at=datetime.now(timezone.utc).isoformat(), commit=commit, total=len(rec.findings),
+                                   blocking=len(rec.decision.blocking) if rec.decision else 0))
         rec.log("scan", detail=f"{len(rec.findings)} ثغرة. " + "; ".join(notes))
         self.store.save(rec)
         return self._summary(rec)
@@ -76,10 +80,44 @@ class SecurityService:
 
     # --- الاستثناءات ---
 
+    def request_exception(self, release_id: str, fingerprint_: str, requested_by: str) -> ScanSummary:
+        """المطوّر يطلب استثناء لثغرة. السياسة تحدد أي مستوى يقبل الطلب."""
+        rec = self.store.get(release_id)
+        finding = next((f for f in rec.findings if f.fingerprint == fingerprint_), None)
+        if finding is None:
+            raise SecurityError("الثغرة غير موجودة في آخر فحص")
+        allowed = self.policy.exceptions.allowed_for
+        if allowed and finding.original_severity not in allowed:
+            raise SecurityError(f"الاستثناء ما ينفع لمستوى {finding.original_severity or 'غير معروف'}")
+        if fingerprint_ in rec.exceptions:
+            raise SecurityError("الثغرة مستثناة أصلاً")
+        if (cur := rec.exception_requests.get(fingerprint_)) and cur.status == "pending":
+            raise SecurityError("يوجد طلب استثناء قائم لهذه الثغرة")
+        rec.exception_requests[fingerprint_] = ExceptionAsk(
+            fingerprint=fingerprint_, requested_by=requested_by, requested_at=datetime.now(timezone.utc).isoformat())
+        rec.log("exception_requested", by=requested_by, detail=fingerprint_)
+        self.store.save(rec)
+        return self._summary(rec)
+
+    def reject_exception_request(self, release_id: str, fingerprint_: str, rejected_by: str) -> ScanSummary:
+        rec = self.store.get(release_id)
+        ask = rec.exception_requests.get(fingerprint_)
+        if ask is None or ask.status != "pending":
+            raise SecurityError("ما فيه طلب استثناء قائم لهذه الثغرة")
+        ask.status, ask.decided_by = "rejected", rejected_by
+        rec.log("exception_request_rejected", by=rejected_by, detail=fingerprint_)
+        self.store.save(rec)
+        return self._summary(rec)
+
     def grant_exception(self, release_id: str, fingerprint_: str, justification: str, approved_by: str) -> ScanSummary:
+        """صاحب الأمن يوافق على طلب استثناء أرسله المطوّر. بدون طلب قائم ما يُمنح استثناء."""
         rec = self.store.get(release_id)
         if fingerprint_ not in {f.fingerprint for f in rec.findings}:
             raise SecurityError("الثغرة غير موجودة في آخر فحص")
+        ask = rec.exception_requests.get(fingerprint_)
+        if ask is None or ask.status != "pending":
+            raise SecurityError("ما فيه طلب استثناء من المطوّر لهذه الثغرة")
+        ask.status, ask.decided_by = "approved", approved_by
         rec.exceptions[fingerprint_] = ExceptionRecord(fingerprint=fingerprint_, justification=justification, approved_by=approved_by)
         rec.decision = None if rec.tools_not_run else evaluate(rec.findings, self.policy, rec.exceptions)
         rec.log("exception", by=approved_by, detail=f"{fingerprint_}: {justification}")
@@ -92,18 +130,18 @@ class SecurityService:
         """يقترح ويثبت إصلاح للثغرات الموقِفة (أو للمحددة). المكتبات أول، وبعدها الكود."""
         rec = self.store.get(release_id)
         if not rec.commit or rec.decision is None:
-            raise SecurityError("لازم يتم فحص ناجح الأدوات أول")
+            raise SecurityError("يجب أن يكتمل فحص الأدوات بنجاح أولًا")
         blocking = set(rec.decision.blocking)
         targets = [f for f in rec.findings if f.fingerprint in (set(fingerprints) if fingerprints else blocking)]
         if not targets:
-            raise SecurityError("ما فيه ثغرات موقِفة نقترح لها إصلاح")
+            raise SecurityError("لا توجد ثغرات موقِفة يمكن اقتراح إصلاح لها")
         libs = [f for f in targets if f.tool == "trivy" and f.package]
         code = [f for f in targets if f.tool == "semgrep"]
         lib_proposer = LibraryProposer()
         lib_proposer.extra_findings = [f for f in rec.findings if f.tool == "trivy" and f.package]
         group, proposer = (libs, lib_proposer) if libs else (code, self.code_proposer)
         if not group or proposer is None:
-            raise SecurityError("هذا النوع من الثغرات ما عندنا له إصلاح تلقائي حالياً")
+            raise SecurityError("لا يتوفر إصلاح تلقائي لهذا النوع من الثغرات حاليًا")
         if self.sandbox is None or self.rules_dir is None:
             raise SecurityError("النسخة المعزولة غير مهيّأة")
         if isinstance(self.code_proposer, CodeProposer):
@@ -132,7 +170,7 @@ class SecurityService:
         if fix.commit != rec.commit:
             raise SecurityError("الإصلاح لـ commit قديم")
         if decision == "approved" and not fix.proven:
-            raise SecurityError("هذا الإصلاح ما ثبت نجاحه، ما ينوافق عليه")
+            raise SecurityError("لم يثبت نجاح هذا الإصلاح، فلا يمكن الموافقة عليه")
         rec.fix_decisions[fix_id] = decision
         rec.log("fix_decision", by=by, detail=f"{fix_id}: {decision}")
         self.store.save(rec)
@@ -142,7 +180,7 @@ class SecurityService:
     def approve(self, release_id: str, by: str) -> None:
         rec = self.store.get(release_id)
         if rec.decision is None or rec.decision.result != "pass":
-            raise SecurityError("ما نقدر نوافق: فيه ثغرة تمنع الإطلاق أو الفحص ما اكتمل")
+            raise SecurityError("لا يمكن الموافقة: توجد ثغرة تمنع الإطلاق أو أن الفحص لم يكتمل")
         rec.approved_commit, rec.rejected_commit = rec.commit, ""
         rec.log("approval", by=by)
         self.store.save(rec)
