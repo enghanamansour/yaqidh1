@@ -13,6 +13,8 @@ async function qaFetch(path, body) {
   const options = body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {cache:"no-store"};
   const response = await fetch(path, options);
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401 || response.status === 403) throw Error(D("تقارير الجودة لحساب فريق الجودة أو المشرف. حسابات المعاينة ما تشوفها.",
+    "QA reports are for the QA team or the admin. Preview accounts cannot see them."));
   if (!response.ok) throw Error(typeof data.detail === "string" ? data.detail : D("تعذّر تنفيذ الطلب","The request failed"));
   return data;
 }
