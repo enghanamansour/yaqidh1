@@ -65,9 +65,12 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-name { order:1; margin-top:4px; font-size:.64rem; line-height:1.35; text-align:center; color:var(--muted); }
 .ld-chain li.done .ld-name { color:var(--ok); }
 .ld-chain li.now .ld-name { color:var(--text); font-weight:700; }
-/* المرشد صغير بزاوية البوكس اليمين واسمه تحته */
-.ld-card { position:relative; }
-.ld-card .ld-head { position:absolute; top:8px; inset-inline-start:8px; flex-direction:column; gap:0; }
+/* بوكس مرتب وأصغر: سطر رأس للمرشد، ثم الكلام من اليمين، وجوال صغير والزر قريب */
+.ld-card { gap:10px; padding:12px; }
+.ld-card .ld-head { justify-content:flex-start; gap:7px; padding-bottom:8px; border-bottom:1px solid var(--line); }
 .ld-card .ld-head .ld-art { width:24px; height:24px; }
-.ld-card .ld-head b { font-size:.56rem; white-space:nowrap; }
-#guide .ld-card p:first-of-type { margin-top:30px; }
+.ld-card .ld-head b { font-size:.78rem; }
+#guide .ld-card p { margin:0; max-width:none; text-align:start; font-size:.86rem; line-height:1.75; }
+.ld-checks li { padding:6px 2px; font-size:.84rem; gap:8px; }
+.ld-phone { width:min(188px,100%); margin:4px auto; border-width:4px; border-radius:22px; }
+.ld-actions button { flex:1 1 110px; padding:8px 12px; font-size:.86rem; }
