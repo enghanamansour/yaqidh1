@@ -1,0 +1,14 @@
+/* إضافات لوحة الجودة فوق ستايل لوحة الأمن (security-theme.css وsecurity.css): مسار يقظ، ولون "اختبار مكسور" في الرسوم. */
+.qa-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;color:var(--muted)}
+.qa-flow a,.qa-flow b{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;text-decoration:none}
+.qa-flow a{color:var(--muted);background:var(--surface)}
+.qa-flow a:hover,.qa-flow a:focus-visible{color:var(--brand);border-color:var(--brand)}
+.qa-flow b{color:#fff;background:var(--brand);border-color:var(--brand)}
+[data-theme=dark] .qa-flow b{color:var(--bg)}
+.dv-seg.wait{stroke:var(--wait)}.dv-seg.grey{stroke:color-mix(in srgb,var(--text) 28%,transparent)}
+.dv-req-bar i.wait{background:var(--wait)}.dv-req-bar i.grey{background:color-mix(in srgb,var(--text) 28%,transparent)}
+.dv-req .t-wait{color:var(--wait);font-weight:600}.dv-req .t-grey{color:var(--muted);font-weight:600}
+.dv-key i.wait{background:var(--wait)}
+.qa-note{margin:4px 0 0;color:var(--good);font-size:14px;font-weight:600}
+.sx-fix .actions,.sx-decide .actions{display:flex;gap:10px;flex-wrap:wrap}
+.sx-fix-top b[dir=ltr]{font:600 14px/1.6 "IBM Plex Mono",monospace;overflow-wrap:anywhere}

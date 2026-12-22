@@ -1677,6 +1677,8 @@ async function startPortal() {
     previewMode=!canReadReports || new URLSearchParams(location.search).has("demo");
     // فريق الأمن له لوحته الخاصة (security.html)، فنحوّله لها بعد التحقق من الجلسة (حسابات المعاينة لا تدخلها).
     if(session.role===role && role==="security" && !session.preview) { location.replace("security.html"); return; }
+    // وكذلك فريق الجودة (qa.html)، والمشرف يعاينها للقراءة. جولة العرض (demo) تبقى هنا لأن مرشدها يشتغل على هذي الصفحة.
+    if(role==="qa" && !new URLSearchParams(location.search).has("demo") && ((session.role==="qa" && !session.preview) || session.role==="admin")) { location.replace("qa.html"); return; }
     if(sessionRole===role || sessionRole==="admin") {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");

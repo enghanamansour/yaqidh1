@@ -17,6 +17,7 @@ from backend.shared.auth import demo_session
 ROOT = Path(__file__).resolve().parents[1] / "frontend"
 ASSETS = {"demo-switch.js": "text/javascript", "demo-guide.js": "text/javascript", "index.html": "text/html", "developer.js": "text/javascript",
           "developer.css": "text/css", "landing-demo.js": "text/javascript", "developer-security.js": "text/javascript", "developer-security.css": "text/css", "landing-demo.css": "text/css", "developer-data.js": "text/javascript",
+          "qa.html": "text/html", "qa.js": "text/javascript", "qa.css": "text/css",
           "security.html": "text/html", "security.js": "text/javascript", "security.css": "text/css", "security-theme.css": "text/css",
           "yaqidh-round-loop-dark.png": "image/png", "yaqidh-round-loop-light.png": "image/png"}
 LOOPBACK = {"127.0.0.1", "localhost"}
