@@ -57,6 +57,9 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 @keyframes ld-enter { from { opacity:0; transform:translateY(24px); } }
 @media (prefers-reduced-motion:reduce) { .ld-chain li.done:has(+ li.now)::before, .ld-chain li.now .ld-node, #guide .ld-card { animation:none; } }
 .ld-node svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-/* المرشد بالزاوية اليمين واسمه تحته */
-.ld-head { justify-self:start; flex-direction:column; gap:2px; }
-.ld-head .ld-art { width:42px; height:42px; }
+/* المرشد صغير بالزاوية اليمين واسمه تحته */
+.ld-card { position:relative; }
+.ld-card .ld-head { position:absolute; top:10px; inset-inline-start:10px; flex-direction:column; gap:0; }
+.ld-card .ld-head .ld-art { width:26px; height:26px; }
+.ld-card .ld-head b { font-size:.62rem; white-space:nowrap; }
+#guide .ld-card p:first-of-type { margin-top:14px; }
