@@ -10,7 +10,7 @@
   if (!sessionStorage.getItem(FLAG)) return;
 
   const bar = document.createElement("nav");
-  bar.style.cssText = "position:fixed;z-index:60;inset-inline:0;bottom:12px;margin:auto;width:min(340px,92%);display:flex;gap:4px;padding:5px;border-radius:999px;background:#17122a;border:1px solid #4a3a86;box-shadow:0 8px 26px #0008";
+  bar.style.cssText = "position:sticky;top:8px;z-index:60;margin:10px auto;width:min(340px,92%);box-sizing:border-box;display:flex;gap:4px;padding:5px;border-radius:999px;background:#17122a;border:1px solid #4a3a86;box-shadow:0 8px 26px #0008";
   const buttons = roles.map(([id]) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -31,6 +31,8 @@
   };
   label();
   new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-  document.body.style.paddingBottom = "76px";
-  document.body.append(bar);
+  // Under the page header, or first on the page when the header is drawn later.
+  // تحت هيدر الصفحة، أو أول الصفحة إذا الهيدر ينرسم بعدين.
+  const header = document.querySelector("body > header");
+  if (header) header.after(bar); else document.body.prepend(bar);
 })();

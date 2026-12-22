@@ -20,12 +20,12 @@
   ];
 
   const style = document.createElement("style");
-  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:68px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg.min p,.yg.min div{display:none}";
+  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:12px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg.min p,.yg.min div{display:none}";
   document.head.append(style);
   const box = document.createElement("aside");
   box.className = "yg";
   document.body.append(box);
-  document.body.style.paddingBottom = "260px";
+  document.body.style.paddingBottom = "200px";
 
   let step = null, min = false, shown = "";
   async function act(action) {
