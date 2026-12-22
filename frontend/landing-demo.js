@@ -31,7 +31,7 @@
       go: [["طلب استثناء", "Request exception", 5]] },
     { role: 2, title: ["قرار الاستثناء", "Exception decision"], say: ["وصل طلب الاستثناء من المطوّر. دورك الآن مراجع الأمن البشري: وافق على الاستثناء، أو ارفض الطلب.", "The developer's exception request arrived. You are the human security reviewer: approve the exception, or decline it."],
       go: [["الموافقة على الاستثناء", "Approve exception", 6], ["رفض الطلب", "Decline request", 3, "ghost"]] },
-    { role: 2, title: ["قرار الأمن", "Security decision"], say: ["لم تعد هناك ثغرات توقف الإطلاق. دورك الآن مراجع الأمن البشري: وافق على الإطلاق أو ارفض.", "Nothing blocks the release now. You are the human security reviewer: approve the release or reject."],
+    { role: 2, title: ["قرار الأمن", "Security decision"], say: ["لم تعد هناك ثغرات توقف إطلاق المنتج. دورك الآن مراجع الأمن البشري: وافق على إطلاق المنتج أو ارفض.", "Nothing blocks the release now. You are the human security reviewer: approve the release or reject."],
       go: [["الموافقة على الإطلاق", "Approve the release", 7], ["رفض مع السبب", "Reject with a reason", 3, "ghost"]] },
     { role: 3, title: ["الإصدار", "Release"], say: ["انتهت القصة: الطلب جاهز للإطلاق. الموافقة مربوطة بهذه النسخة فقط، وأي تعديل جديد يعيد الفحص من البداية.", "That's the story: the request is ready to release. The approval is bound to this revision only; any new change starts the checks again."],
       go: [["ابدأ من جديد", "Start over", 0]] }
