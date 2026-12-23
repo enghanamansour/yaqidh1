@@ -1062,7 +1062,7 @@ function homeContent(L) {
   $("home-nav").innerHTML = nav;
   $("home-nav").hidden = false;
   return `<section id="home"><div class="pitch"><small dir="ltr">YAQIDH  /  CODE REVIEW</small>
-    <h1>${L("كودك تحت","Your code,")}<br><em>${L("عين يَقِــــظ.","in focus.")}</em></h1>
+    <h1>${L("كــودك تحــت","Your code,")}<br><em>${L("عيــن يَقِــــظ.","in focus.")}</em></h1>
     <p>${L("وكيل ذكي يفحص جودة الكود وأمانه، ويختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh checks quality and security and tests fixes before suggesting them. It stays with you from pull request to release, and your team keeps the decision.")}</p>
     <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
@@ -1122,7 +1122,7 @@ function featuresSection(L) {
     ["قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
     ["سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
   ];
-  return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِــــظ","What sets Yaqidh apart")}</h2>
+  return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِــــظ؟","What sets Yaqidh apart?")}</h2>
     <ol class="feat">${items.map(([ar,en,textAr,textEn], i) => `<li><b aria-hidden="true">0${i+1}</b><div><h3>${L(ar,en)}</h3><p>${L(textAr,textEn)}</p></div></li>`).join("")}</ol></section>`;
 }
 
@@ -1677,6 +1677,8 @@ async function startPortal() {
     previewMode=!canReadReports || new URLSearchParams(location.search).has("demo");
     // فريق الأمن له لوحته الخاصة (security.html)، فنحوّله لها بعد التحقق من الجلسة (حسابات المعاينة لا تدخلها).
     if(session.role===role && role==="security" && !session.preview) { location.replace("security.html"); return; }
+    // وكذلك فريق الجودة (qa.html)، والمشرف يعاينها للقراءة. جولة العرض (demo) تبقى هنا لأن مرشدها يشتغل على هذي الصفحة.
+    if(role==="qa" && !new URLSearchParams(location.search).has("demo") && ((session.role==="qa" && !session.preview) || session.role==="admin")) { location.replace("qa.html"); return; }
     if(sessionRole===role || sessionRole==="admin") {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
