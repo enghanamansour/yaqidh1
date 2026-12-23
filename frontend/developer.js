@@ -1073,7 +1073,7 @@ function homeContent(L) {
     <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يَقِــــظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div></section>
     ${featuresSection(L)}
-    <section id="try"><small>05  /  SIMULATION</small><h2>${L("مرحبًا بك في محاكاة يَقِــــظ!","Welcome to the Yaqidh simulation!")}</h2>
+    <section id="try"><small>05  /  SIMULATION</small><h2>${L("مرحبــًا بك في محاكاة يَقِــــظ!","Welcome to the Yaqidh simulation!")}</h2>
     <p>${L("جرّب يَقِــــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
     <p><strong class="lets-go">${L("لنبدأ المحاكاة","Let's start")}</strong></p>
     <div id="guide"></div></section>
