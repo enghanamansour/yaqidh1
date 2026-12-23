@@ -285,3 +285,38 @@ html[dir=ltr] .sx-pick select{background-position:right 14px center}
 .sx-bar .actions{flex-wrap:nowrap}
 .sx-bar .actions button{flex:1}
 .sx-bar .actions button.primary{flex:2;background:linear-gradient(125deg,#8144ff,#5620ce);border-color:transparent;color:#fff}
+/* Side menu like the developer dashboard. / قائمة جانبية مثل لوحة المطوّر. */
+.top-start{display:flex;align-items:center;gap:8px}
+.sx-menu{display:grid;place-items:center;padding:0;line-height:1;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font-size:18px;cursor:pointer;flex:none}
+.sx-side{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:80;width:min(260px,78vw);padding:18px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface,#fff);border-inline-end:1px solid var(--line);visibility:hidden;transform:translateX(100%);transition:transform .22s,visibility .22s}
+html[dir=ltr] .sx-side{transform:translateX(-100%)}
+.sx-side.open,html[dir=ltr] .sx-side.open{transform:none;visibility:visible}
+.sx-side button{display:flex;align-items:center;gap:12px;padding:12px;border:0;border-radius:12px;background:transparent;color:inherit;font:600 15px inherit;font-family:inherit;text-align:start;cursor:pointer}
+.sx-side button[aria-current]{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff}
+.sx-side svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sx-shade{position:fixed;inset:0;z-index:79;border:0;background:#0008;display:none}
+.sx-shade.open{display:block}
+@media(min-width:1000px){
+  .sx-side{top:90px;width:220px;visibility:visible;transform:none;background:transparent}
+  html[dir=ltr] .sx-side{transform:none}
+  .sx-menu,.sx-shade.open{display:none}
+  .shell.no-side{margin-inline-start:220px}
+}
+/* Security track of one request. / مسار الأمن للطلب. */
+.sx-pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0 0;padding:0;list-style:none;text-align:center}
+.sx-pipe li{position:relative;display:grid;justify-items:center;gap:6px;font-size:12px;line-height:1.5;--c:var(--muted)}
+.sx-pipe li:not(:last-child)::after{content:"";position:absolute;top:15px;inset-inline-start:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:var(--line)}
+.sx-pipe li.done::after{background:#3fae7c}
+.sx-pipe i{width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-style:normal;font-weight:700}
+.sx-pipe li.done{--c:#3fae7c}
+.sx-pipe li.now{--c:#c08a2b;font-weight:700}
+.sx-pipe li.fail{--c:#d9537a;font-weight:700}
+.sx-pipe li.done i,.sx-pipe li.now i,.sx-pipe li.fail i{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.sx-pipe-note{margin:14px 0 0;text-align:center;font-size:13px;font-weight:700;color:#c08a2b}
+.sx-pipe-note.done{color:#3fae7c}
+.sx-pipe-note.fail{color:#d9537a}
+/* Narrow phones: keep the header on one line. / الهيدر سطر واحد حتى بالشاشات الضيقة. */
+.top .toolbar,.top .top-control{display:flex;flex-wrap:nowrap;align-items:center}
+@media(max-width:360px){.top .brand{width:96px}.top .toolbar{gap:4px}}
+.qa-page .qa-main{display:grid;gap:16px;align-content:start}
+.qa-page .qa-main .qa-solo.qa-verdict{height:auto}

@@ -2,8 +2,11 @@
 # المطوّر والجودة خطوات محفوظة بالذاكرة، ومرحلة الأمن تُستنتج من سجل الأمن نفسه.
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from backend.security import demo
 from backend.security.policy import evaluate
+from backend.security.store import ExceptionAsk
 
 RELEASE = "PR-128"
 MEDIUM = "D-cve03"
@@ -42,12 +45,28 @@ def _rescanned(policy):
     return rec
 
 
+def _rewind(state: dict, store, policy, step: int) -> None:
+    """يبني الطلب من جديد على الخطوة المطلوبة (0 إلى 5)."""
+    state["step"] = min(step, 4)
+    rec = _rescanned(policy) if step >= 4 else _fresh()
+    if step == 5:
+        now = datetime.now(timezone.utc).isoformat()
+        rec.exception_requests[MEDIUM] = ExceptionAsk(fingerprint=MEDIUM, requested_by="developer", requested_at=now)
+        rec.log("exception_requested", by="developer", detail=MEDIUM)
+    store.save(rec)
+
+
 def act(state: dict, store, policy, action: str, role: str) -> bool:
     if action == "reset":
         state["step"] = 0
         store.save(_fresh())
         return True
     step = current(state, store)
+    if action == "back":  # رجوع خطوة، لأي دور
+        if step == 0:
+            return False
+        _rewind(state, store, policy, step - 1)
+        return True
     if ACTOR.get(action, {}).get(step) != role:
         return False
     if action == "qa_return":

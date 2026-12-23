@@ -341,6 +341,8 @@ def test_demo_story_moves_one_request_between_the_three_roles(tmp_path, monkeypa
     assert act("push") == 409 and act("qa_approve") == 200
     enter(client)
     assert act("push") == 200 and step() == 4
+    assert act("back") == 200 and step() == 3
+    assert act("push") == 200 and step() == 4
     service = client.app.state.security_service
     service.request_exception("PR-128", "D-cve03", "المطوّر")
     assert step() == 5

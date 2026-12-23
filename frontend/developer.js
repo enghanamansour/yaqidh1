@@ -159,7 +159,7 @@ function renderControls() {
   $("nav-inbox").textContent = t("inbox");
   $("nav-analytics").textContent = t("analytics");
   $("nav-inbox").parentElement.setAttribute("aria-label", t("title"));
-  $("language").textContent = t("language");
+  $("language").textContent = page==="developer" ? D("EN","ع") : t("language");
   $("theme").textContent = state.theme === "dark" ? "☀" : "☾";
   $("theme").setAttribute("aria-label",t("theme"));
   $("theme").title = t("theme");
@@ -1067,8 +1067,20 @@ function homeContent(L) {
     <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
-    <section id="about"><small>01  /  YAQIDH</small><h2>${L("عن يَقِــــظ","About Yaqidh")}</h2>
-    <p>${L("يَقِــــظ (YAQIDH) هو وكيل ذكي يعمل بدورين متكاملين: الأول لاختبار جودة البرمجيات (QA Testing)، والثاني لاختبار الأمن السيبراني (Security Testing). يقوم بفحص الكود واكتشاف الأخطاء والثغرات الأمنية وتحليلها، ثم يقترح على المطور إصلاحات برمجية بعد اختبارها في بيئة معزولة، لتسريع معالجة المشكلات. يتكامل مع GitHub لإعادة الفحص والتحقق من الإصلاحات، ويوثق النتائج في سجل أدلة ولوحة تحكم، مما يساعد على تسريع تطوير المشاريع وإطلاق الميزات الجديدة مع الحفاظ على الجودة والأمان.","Yaqidh (YAQIDH) is an intelligent agent with two complementary roles: software quality testing (QA Testing) and cybersecurity testing (Security Testing). It scans the code, finds and analyses bugs and security vulnerabilities, then suggests fixes to the developer after testing them in an isolated environment, to speed up resolution. It integrates with GitHub to re-scan and verify fixes, and records the results in an evidence log and a dashboard, helping teams ship projects and new features faster while keeping quality and security.")}</p></section>
+    <section id="about" aria-labelledby="story-title">
+      <div class="story-visual">${aboutArt()}</div>
+      <div class="story-text">
+        <small dir="ltr">01  /  YAQIDH</small>
+        <h2 id="story-title">${L("عن يَقِــــظ","About Yaqidh")}</h2>
+    <p class="about-copy" id="story-copy" aria-live="polite" aria-atomic="true">${formatAbout(L("يَقِــــظ (YAQIDH) هو وكيل ذكي يعمل بدورين متكاملين: الأول لاختبار جودة البرمجيات (QA Testing)، والثاني لاختبار الأمن السيبراني (Security Testing). يقوم بفحص الكود واكتشاف الأخطاء والثغرات الأمنية وتحليلها، ثم يقترح على المطور إصلاحات برمجية بعد اختبارها في بيئة معزولة، لتسريع معالجة المشكلات. يتكامل مع GitHub لإعادة الفحص والتحقق من الإصلاحات، ويوثق النتائج في سجل أدلة ولوحة تحكم، مما يساعد على تسريع تطوير المشاريع وإطلاق الميزات الجديدة مع الحفاظ على الجودة والأمان.","Yaqidh (YAQIDH) is an intelligent agent with two complementary roles: software quality testing (QA Testing) and cybersecurity testing (Security Testing). It scans the code, finds and analyses bugs and security vulnerabilities, then suggests fixes to the developer after testing them in an isolated environment, to speed up resolution. It integrates with GitHub to re-scan and verify fixes, and records the results in an evidence log and a dashboard, helping teams ship projects and new features faster while keeping quality and security."))}</p>
+        <div class="story-tools">
+          <button id="story-back" aria-label="${L("السابق","Previous")}"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+          ${[0,1,2].map(i=>`<button data-chapter="${i}" aria-label="${L("المشهد","Scene")} ${i+1}">0${i+1}</button>`).join("")}
+          <button id="story-next" aria-label="${L("التالي","Next")}"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          <button id="story-all" aria-controls="story-copy"></button>
+        </div>
+      </div>
+    </section>
     ${problemSection(L)}
     <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يَقِــــظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div></section>
@@ -1087,6 +1099,69 @@ function homeContent(L) {
 // المسارات تشرح ترتيب المراحل ولا تعرض حالة فحص حقيقي.
 // The problem and the answer, drawn as in the old project: two sides passing the product back and forth.
 // المشكلة والحل بنفس رسمة مشروعنا القديم: طرفين والمنتج رايح جاي بينهم.
+// Draw a continuous ribbon for the two roles, isolated testing and recorded evidence.
+// يرسم الشريط دورَي الوكيل ثم الاختبار المعزول وتوثيق الأدلة.
+let aboutIndex=0, aboutFull=false;
+function aboutArt(){
+  const loop="M300 215 C180 10 42 82 42 215 S180 420 300 215 S558 10 558 215 S420 420 300 215Z";
+  const layers=[-1,0,1].map((n,i)=>`<g transform="translate(300 ${204+n*72})">
+    <path d="M-184 -14 -18 -99 Q0 -108 18 -99 L184 -14 Q208 0 184 14 L18 99 Q0 108 -18 99 L-184 14 Q-208 0 -184 -14Z" fill="url(#yaGlass)" stroke="url(#yaIce)" stroke-width="2"/>
+    ${i===0?'<path d="m-32 -18 -40 18 40 18M32 -18 72 0 32 18M12 -28 -12 28" stroke="#fff" stroke-width="8"/>':""}</g>`).reverse().join("");
+  return `<svg viewBox="0 0 600 440" class="story-art" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <defs>
+      <linearGradient id="yaIce" x1="0" y1="0" x2="1" y2=".4"><stop stop-color="#6431f5"/><stop offset=".27" stop-color="#cdb5ff"/><stop offset=".52" stop-color="#9550ff"/><stop offset=".75" stop-color="#6230f6"/><stop offset="1" stop-color="#5be8dd"/></linearGradient>
+      <linearGradient id="yaGlass" x2=".9" y2="1"><stop stop-color="#b48aff"/><stop offset=".45" stop-color="#632de2"/><stop offset="1" stop-color="#241252"/></linearGradient>
+      <radialGradient id="yaBloom"><stop stop-color="#763afa" stop-opacity=".36"/><stop offset="1" stop-color="#713dee" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="300" cy="220" rx="300" ry="216" fill="url(#yaBloom)"/>
+    <g data-illustration="0">
+      ${Array.from({length:32},(_,i)=>`<path d="${loop}" transform="translate(300 215) rotate(${(i-16)*.54-7}) scale(${.92+i*.004} ${.69+i*.016}) translate(-300 -215)" stroke="url(#yaIce)" stroke-width="${i%15?1.25:2.4}" opacity="${i%15?.48:1}"/>`).join("")}
+      <g transform="rotate(-7 300 215)">
+        <path class="story-trace" pathLength="100" d="${loop}" stroke="#ede5ff" stroke-width="5"/>
+        <g transform="translate(153 215)"><circle r="53" fill="url(#yaGlass)" stroke="#cfbaff" stroke-width="2"/><path d="M-21 1 -6 16 23 -15" stroke="white" stroke-width="7"/></g>
+        <g transform="translate(447 215)"><path d="M0 -54 47 -36V0Q46 35 0 59Q-46 35 -47 0V-36Z" fill="url(#yaGlass)" stroke="#badfff" stroke-width="2"/><rect x="-16" y="-5" width="32" height="26" rx="5" fill="#fff"/><path d="M-10 -5v-9a10 10 0 0 1 20 0v9" stroke="#fff" stroke-width="5"/></g>
+      </g>
+    </g>
+    <g data-illustration="1">${layers}
+      <g class="story-scan"><path d="M73 159H527" stroke="#76ffe1" stroke-width="3"/><circle cx="300" cy="159" r="6" fill="white"/></g>
+    </g>
+    <g data-illustration="2">
+      <path d="M43 224H560M130 224C230 224 158 100 278 100H326C431 100 377 224 488 224M130 224C230 224 158 348 278 348H326C431 348 377 224 488 224" stroke="url(#yaIce)" stroke-width="5"/>
+      <path d="M43 224H130C230 224 158 100 278 100H326C431 100 377 224 488 224H560" stroke="#fff" stroke-width="5" pathLength="100" class="story-trace"/>
+      ${[[83,224],[300,100],[300,348],[523,224]].map(([x,y])=>`<g transform="translate(${x} ${y})"><circle r="31" fill="url(#yaGlass)" stroke="#c0a7ff" stroke-width="2"/><path d="M-11 0 -3 9 13 -9" stroke="white" stroke-width="5"/></g>`).join("")}
+      <rect x="235" y="162" width="130" height="124" rx="26" fill="url(#yaGlass)" stroke="#d3b9ff" stroke-width="2"/>
+      <path d="M270 200h60m-60 24h60m-60 24h34" stroke="#fff" stroke-width="7"/>
+    </g>
+  </svg>`;
+}
+
+// Preserve every character of the original copy, including the spaces between sentences.
+// نحافظ على جميع أحرف النص الأصلي بما فيها المسافات بين الجمل.
+function formatAbout(text){
+  const emphasis=/(يَقِــــظ \(YAQIDH\)|Yaqidh \(YAQIDH\)|جودة البرمجيات|الأمن السيبراني|بيئة معزولة|سجل أدلة ولوحة تحكم|software quality testing|cybersecurity testing|an isolated environment|an evidence log and a dashboard)/g;
+  return text.split(/(?<=\.)(?= )/).map(sentence=>`<span class="story-sentence">${esc(sentence).replace(emphasis,"<strong>$1</strong>")}</span>`).join("");
+}
+
+// Readers set the pace and can reveal the full text at any time.
+// يتحكم القارئ في سرعة التنقّل ويمكنه إظهار النص كاملًا في أي وقت.
+function setupStory(L){
+  const section=$("about"), steps=section.querySelectorAll(".story-sentence");
+  const show=(index,full=false)=>{
+    aboutIndex=(index+steps.length)%steps.length;
+    aboutFull=full;
+    section.classList.toggle("story-full",full);
+    steps.forEach((line,i)=>line.hidden=!full&&i!==aboutIndex);
+    section.querySelectorAll("[data-illustration]").forEach((g,i)=>g.style.display=i===aboutIndex?"":"none");
+    section.querySelectorAll("[data-chapter]").forEach((b,i)=>b.setAttribute("aria-pressed",String(!full&&i===aboutIndex)));
+    $("story-all").textContent=full?L("عرض المشاهد","View scenes"):L("النص كاملًا","Full text");
+    $("story-all").setAttribute("aria-expanded",String(full));
+  };
+  section.querySelectorAll("[data-chapter]").forEach((b,i)=>b.onclick=()=>show(i));
+  $("story-all").onclick=()=>show(aboutIndex,!aboutFull);
+  $("story-next").onclick=()=>show(aboutIndex+1);
+  $("story-back").onclick=()=>show(aboutIndex-1);
+  show(aboutIndex,aboutFull);
+}
 function problemSection(L) {
   const icon=d=>d==="mark"?`<i class="yq-mark" aria-hidden="true"></i>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const shield="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", code="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14";
@@ -1178,6 +1253,7 @@ function drawLanding(L) {
   ];
   const arc = "M300 93 A395 205 0 0 0 105 270 A395 205 0 0 0 300 447 Q500 530 700 447 A395 205 0 0 0 895 270 A395 205 0 0 0 700 93";
   $("portal").innerHTML = homeContent(L);
+  setupStory(L);
   guideDemo(L);
   $("orbit").innerHTML = `<div class="circuit" dir="ltr">
     <svg class="wires" viewBox="0 0 1000 540" preserveAspectRatio="none" fill="none" aria-hidden="true">
@@ -1703,6 +1779,16 @@ function showPortal() {
   $("developer").hidden = !dev;
   $("portal").hidden = dev;
   $("repo").hidden = !dev;
+  // Reuse existing controls and their permissions inside the developer toolbar.
+  // ننقل أدوات المطوّر نفسها مع الاحتفاظ بصلاحياتها ووظائفها.
+  document.body.classList.toggle("dev-page",dev);
+  $("dev-back").hidden=!dev;
+  if (dev) {
+    $("desk-name").after($("repo"));
+    $("dev-back").ariaLabel=L("العودة للرئيسية","Back to home");
+  } else {
+    $("language").before($("repo"));
+  }
   // The admin switches views without impersonating an approval role.
   // يتنقل المشرف بين اللوحات دون انتحال صلاحيات الاعتماد.
   $("switch-space")?.remove();
@@ -1775,13 +1861,12 @@ else startPortal();
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") set(false); });
 })();
-// Phones: one-row header. Repositories move into the page; sign-out moves into the side menu.
-// بالجوال: الهيدر سطر واحد، المستودعات داخل الصفحة، والخروج داخل القائمة.
+
+// Phones: sign-out sits at the bottom of the side menu.
+// بالجوال: تسجيل الخروج آخر القائمة الجانبية.
 (() => {
-  const nav = document.getElementById("desk-nav"), repo = document.getElementById("repo"), name = document.getElementById("desk-name");
-  if (!nav || !repo || !name) return;
-  const phone = matchMedia("(max-width:700px)"), home = repo.parentElement, next = repo.nextElementSibling;
-  const place = () => phone.matches ? name.after(repo) : home.insertBefore(repo, next);
+  const nav = document.getElementById("desk-nav");
+  if (!nav) return;
   const fill = () => {
     if (nav.querySelector(".drawer-extra")) return;
     const box = document.createElement("div"), out = document.createElement("button");
@@ -1792,8 +1877,6 @@ else startPortal();
     box.append(out);
     nav.append(box);
   };
-  phone.addEventListener("change", place);
   new MutationObserver(fill).observe(nav, { childList: true });
-  place();
   fill();
 })();

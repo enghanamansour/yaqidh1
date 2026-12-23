@@ -168,7 +168,7 @@ async def demo_story_act(request: Request) -> Response:
         action = json.loads(await request.body())["action"]
     except (ValueError, KeyError, TypeError):
         return _reply(400)
-    if action not in ("push", "qa_approve", "qa_return", "reset"):
+    if action not in ("push", "qa_approve", "qa_return", "reset", "back"):
         return _reply(400)
     service = request.app.state.security_service
     if not story.act(request.app.state.demo_story, service.store, service.policy, action, role):

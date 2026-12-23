@@ -36,6 +36,11 @@
     const res = await fetch("/api/demo/story",{method:"POST",headers:json,body:JSON.stringify({action:"reset"})}).catch(() => null);
     if (res && res.ok) go("developer");
   }
+  // One step back, then on to whoever acted in it. / خطوة للوراء، ونروح لصاحبها.
+  async function back() {
+    const res = await fetch("/api/demo/story",{method:"POST",headers:json,body:JSON.stringify({action:"back"})}).catch(() => null);
+    if (res && res.ok) go(steps[(await res.json()).step][0] || current);
+  }
   async function act(action) {
     const res = await fetch("/api/demo/story",{method:"POST",headers:json,body:JSON.stringify({action})}).catch(() => null);
     // Move to whoever acts next. The page loads again, so it shows the new step.
@@ -51,7 +56,10 @@
       // The approval buttons sit inside the request, so open it first.
       // أزرار الموافقة داخل الطلب، فنفتحه أول.
       selector = '[data-act="exc"],[data-act="approveform"],[data-act="approve"]';
-      if (!document.querySelector(selector)) document.querySelector('[data-act="open"][data-id="PR-128"]')?.click();
+      if (!document.querySelector(selector)) {
+        if (!document.querySelector('[data-act="open"][data-id="PR-128"]')) document.querySelector('[data-act="page"][data-id="requests"]')?.click();
+        document.querySelector('[data-act="open"][data-id="PR-128"]')?.click();
+      }
     } else document.querySelector('#desk-nav [data-view="overview"]')?.click();
     let target = null;
     for (let i = 0; i < 20 && !(target = document.querySelector(selector)); i++) await new Promise(done => setTimeout(done, 150));
@@ -81,7 +89,7 @@
     shown = key;
     box.classList.toggle("closed", closed);
     if (closed) { box.innerHTML = `<button type="button" class="main" data-open>${L("مرشد يَقِــــظ","Yaqidh guide")}</button>`; return; }
-    box.innerHTML = `<header><b>${L("مرشد يَقِــــظ","Yaqidh guide")}</b><span>${L("الخطوة","Step")} ${step+1} ${L("من","of")} ${steps.length}</span><button type="button" data-close aria-label="${L("إغلاق المرشد","Close the guide")}">✕</button></header>
+    box.innerHTML = `<header><b>${L("مرشد يَقِــــظ","Yaqidh guide")}</b><span>${L("الخطوة","Step")} ${step+1} ${L("من","of")} ${steps.length}</span>${step ? `<button type="button" data-back aria-label="${L("الخطوة السابقة","Previous step")}" title="${L("الخطوة السابقة","Previous step")}">${L("→","←")}</button>` : ""}<button type="button" data-close aria-label="${L("إغلاق المرشد","Close the guide")}">✕</button></header>
       <p>${mine ? L(ar,en) : L(`الدور الآن على <b>${names[who][0]}</b>.`, `Now it is the <b>${names[who][1]}</b>'s turn.`)}</p>
       <div>${mine ? actions.map(([id,a,e],i) => `<button type="button" class="${i ? "" : "main"}" data-act="${id}">${L(a,e)}</button>`).join("")
         : `<button type="button" class="main" data-go="${who}">${L("انتقل إلى","Go to")} ${L(...names[who])}</button>`}</div>
@@ -93,7 +101,7 @@
     if (button.hasAttribute("data-close")) { sessionStorage.setItem(CLOSED,"1"); draw(); return; }
     if (button.hasAttribute("data-open")) { sessionStorage.removeItem(CLOSED); draw(); return; }
     button.disabled = true;
-    if (button.hasAttribute("data-restart")) restart(); else if (button.dataset.go) go(button.dataset.go); else if (button.dataset.act === "find") find(button); else act(button.dataset.act);
+    if (button.hasAttribute("data-back")) back(); else if (button.hasAttribute("data-restart")) restart(); else if (button.dataset.go) go(button.dataset.go); else if (button.dataset.act === "find") find(button); else act(button.dataset.act);
   });
   // Decisions made on the dashboard itself move the story, so keep checking.
   // القرارات من أزرار اللوحة نفسها تحرّك القصة، فنتابعها.

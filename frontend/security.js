@@ -21,7 +21,7 @@ const who = v => NAMES[v] ? NAMES[v][lang === "en" ? 1 : 0] : v;
 const LEVELS = { critical: ["حرجة", "Critical"], high: ["عالية", "High"], medium: ["متوسطة", "Medium"], low: ["منخفضة", "Low"] };
 const level = v => LEVELS[v] ? L(...LEVELS[v]) : v;
 const short = c => safe((c || "").slice(0, 8));
-const st = { trendReq: "", trendDays: 7, ovFilter: "open", view: "overview", recs: {}, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { page: "home", drawer: false, reportId: "", trendReq: "", trendDays: 7, ovFilter: "open", view: "overview", recs: {}, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -56,10 +56,42 @@ function tone(r) {
 // رقم الطلب يظهر بنفس الشكل في كل اللوحات.
 const num = id => String(id).replace(/^PR-/, "#");
 
+const PAGES = [
+  ["home", ["النظرة العامة", "Overview"], "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"],
+  ["requests", ["الطلبات وثغراتها", "Requests and findings"], "M6 8v8 M18 16V9a3 3 0 0 0-3-3h-4 M13 3l-3 3 3 3 M6 3a2.5 2.5 0 1 0 .01 0 M6 16a2.5 2.5 0 1 0 .01 0 M18 16a2.5 2.5 0 1 0 .01 0"],
+  ["analysis", ["تحليلات الثغرات", "Vulnerability insights"], "M4 20V10 M10 20V4 M16 20v-7 M3 20h18"],
+  ["reports", ["تقارير الأدوات", "Tool reports"], "M12 3v10 M7 9l5 5 5-5 M5 20h14"]
+];
+function sidebar() {
+  const current = st.view === "detail" ? "requests" : st.page;
+  const items = PAGES.map(([id, name, path]) => `<button type="button" data-act="page" data-id="${id}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${L(...name)}</span></button>`).join("");
+  return `<button type="button" class="sx-shade${st.drawer ? " open" : ""}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${st.drawer ? " open" : ""}" id="sx-side" aria-label="${L("أقسام لوحة الأمن", "Security sections")}">${items}</nav>`;
+}
+function pipeline(rec) {
+  const stop = rec.findings.filter(f => (rec.decision?.blocking || []).includes(f.fingerprint));
+  const medium = stop.filter(f => f.original_severity === "medium"), other = stop.length - medium.length;
+  const asked = medium.some(f => rec.exception_requests?.[f.fingerprint]?.status === "pending");
+  const fixWaiting = Object.entries(rec.fixes).some(([k, f]) => f.proven && f.commit === rec.commit && !rec.fix_decisions[k] && f.fingerprints.some(x => stop.some(s => s.fingerprint === x)));
+  const approved = rec.approved_commit === rec.commit, rejected = rec.rejected_commit === rec.commit;
+  // كل مرحلة حالتها من بيانات الطلب نفسه: [الاسم، خلصت؟، وش ينتظر]
+  const steps = [
+    [L("الفحص الأمني", "Security scan"), !rec.tools_not_run.length && !!rec.scanned_commit, rec.tools_not_run.length ? L("أداة لم تعمل", "A tool did not run") : L("بانتظار الفحص", "Waiting for the scan"), rec.tools_not_run.length > 0],
+    [L("الإصلاح", "Fixes"), !fixWaiting && !other, fixWaiting ? L("إصلاح مقترح ينتظر المطوّر", "A suggested fix awaits the developer") : L("بانتظار إصلاح المطوّر", "Waiting for the developer's fix")],
+    [L("الاستثناء", "Exception"), !medium.length, asked ? L("طلب استثناء ينتظر قرارك", "An exception request awaits you") : L("بانتظار المطوّر", "Waiting for the developer")],
+    [L("موافقتك", "Your approval"), approved, rejected ? L("رفضت الطلب", "You rejected it") : L("ينتظر موافقتك", "Awaiting your approval"), rejected],
+    [L("جاهز للإطلاق", "Ready"), approved, ""]
+  ];
+  const at = steps.findIndex(x => !x[1]);
+  const items = steps.map(([name, , , failed], i) => {
+    const state = at < 0 || i < at ? "done" : i === at ? (failed ? "fail" : "now") : "todo";
+    return `<li class="${state}"${i === at ? ' aria-current="step"' : ""}><i aria-hidden="true">${state === "done" ? "✓" : state === "fail" ? "✕" : i + 1}</i><span>${name}</span></li>`;
+  }).join("");
+  return `<section class="qa-card dv-card sx-track"><h3 class="card-title">${L("مسار الأمن", "Security track")}</h3><ol class="sx-pipe">${items}</ol><p class="sx-pipe-note ${at < 0 ? "done" : steps[at][3] ? "fail" : ""}">${at < 0 ? L("جاهز للإطلاق", "Ready to release") : steps[at][2]}</p></section>`;
+}
 function header() {
   const light = theme() === "light";
   const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  return `<header class="top"><div class="top-navigation"><div class="top-start"><a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
+  return `<header class="top"><div class="top-navigation"><div class="top-start"><button type="button" class="sx-menu" data-act="drawer" aria-expanded="${st.drawer}" aria-controls="sx-side" aria-label="${L("القائمة", "Menu")}">☰</button><a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
     <div class="toolbar"><div class="top-control" role="group" aria-label="${L("المظهر", "Theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}" title="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}">${light ? "☾" : "☀"}</button></div>
     <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">${L("م", "S")}</span><span class="acct-text"><b>${L("مراجع الأمن", "Security reviewer")}</b><small>${L("مراجع الأمن السيبراني", "Cybersecurity reviewer")}</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">${L("تسجيل الخروج", "Sign out")}</button></div></div>${back}</div></header>`;
 }
@@ -277,6 +309,14 @@ function reqCards(active) {
   }).join("")}</div>`;
 }
 
+function reportsPage() {
+  if (!st.list.length) return `<p class="muted">${L("لا توجد طلبات بعد", "No requests yet")}</p>`;
+  if (!st.list.some(r => r.release_id === st.reportId)) st.reportId = st.list[0].release_id;
+  st.rec = st.recs[st.reportId] || null;
+  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="reportpick">${st.list.map(r => `<option value="${safe(r.release_id)}"${r.release_id === st.reportId ? " selected" : ""}>${safe(num(r.release_id))}</option>`).join("")}</select></label>`;
+  return pick + tools();
+}
+
 function dashboard() {
   const active = st.list.filter(r => group(r) !== "closed");
   const all = st.list.map(r => st.recs[r.release_id]).filter(Boolean);
@@ -301,9 +341,12 @@ function dashboard() {
   }));
   const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
-  return `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "awaiting")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "open")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "open")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "open")}</div><!--split-->
-  <div class="dv-grid-wrap">
+  return {
+    home: `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "awaiting")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "open")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "open")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "open")}</div><!--split-->`,
+    requests: `<div class="dv-grid-wrap">
     ${card(L("الطلبات وثغراتها", "Requests and findings"), "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
+  </div>`,
+    analysis: `<div class="dv-grid-wrap">
     <section class="qa-card dv-card dv-pair"><small class="muted">${L("كل الطلبات المفتوحة", "All open requests")}</small><div class="dv-pair-grid">
       <div><h3 class="card-title">${L("الثغرات حسب الخطورة", "By severity")}</h3><div class="dv-donut-row">${donut([{ n: blocking, tone: "bad", label: L("موقِفة", "Blocking") }, { n: pass, tone: "good", label: L("تمر", "Passing") }])}<ul class="dv-key"><li><i class="bad"></i>${L("موقِفة", "Blocking")} <b>${blocking}</b></li><li><i class="good"></i>${L("تمر", "Passing")} <b>${pass}</b></li><li><i class="wait"></i>${L("استثناءات ممنوحة", "Exceptions granted")} <b>${recs.reduce((n, r) => n + Object.keys(r.exceptions).length, 0)}</b></li></ul></div></div>
       <div><h3 class="card-title">${L("جاهزية إصلاح الثغرات الموقِفة", "Fix readiness")}</h3>${proven + upgrade + none ? `<div class="dv-donut-row">${donut([{ n: proven, tone: "good", label: L("إصلاح مثبت", "Proven fix") }, { n: upgrade + none, tone: "grey", label: L("بدون إصلاح مثبت", "No proven fix") }])}<ul class="dv-key"><li><i class="good"></i>${L("إصلاح مثبت", "Proven fix")} <b>${proven}</b></li><li><i class="grey"></i>${L("بدون إصلاح مثبت", "No proven fix")} <b>${upgrade + none}</b></li></ul></div>` : `<p class="muted">${L("لا توجد ثغرات موقِفة.", "No blocking vulnerabilities.")}</p>`}</div>
@@ -311,7 +354,9 @@ function dashboard() {
     <div class="dv-pair-fate"><h3 class="card-title">${L("حالة الإصلاحات", "Fix status")}</h3><div class="dv-pills"><div class="wait"><b>${fwait}</b><span>${L("تنتظر موافقة المطوّر", "Awaiting developer")}</span></div><div class="good"><b>${fok}</b><span>${L("وافق", "Approved")}</span></div><div class="bad"><b>${fno}</b><span>${L("رفض", "Declined")}</span></div></div></div>
     </section>
     ${card(L("الثغرات الموقِفة عبر الأيام", "Blocking vulnerabilities over time"), trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
-  </div>`;
+  </div>`,
+    reports: reportsPage()
+  };
 }
 
 function overview() {
@@ -331,15 +376,17 @@ function overview() {
   const count = g => st.list.filter(r => group(r) === g).length;
   const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
   const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
+  if (!count(st.ovFilter)) st.ovFilter = tab;
   const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="filter">${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
   st.pickHtml = pick;
-  const [kpis, analysis] = dashboard().split("<!--split-->");
-  return kpis + analysis;
-}
 
+  const d = dashboard();
+  return d[st.page] ?? d.home;
+}
 function draw() {
   if (st.view === "overview") {
-    $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><p class="greet-hi">${L("أهلًا بك", "Welcome")}</p><h1 class="greet-title">${L("لوحة متابعة الأمن السيبراني", "Security dashboard")}</h1></header>${overview()}</div></main></div>`;
+    const title = st.page === "home" ? L("لوحة متابعة الأمن السيبراني", "Security dashboard") : L(...PAGES.find(p => p[0] === st.page)[1]);
+    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet">${st.page === "home" ? `<p class="greet-hi">${L("أهلًا بك", "Welcome")}</p>` : ""}<h1 class="greet-title">${title}</h1></header>${overview()}</div></main></div>`;
     wire();
     return;
   }
@@ -348,8 +395,8 @@ function draw() {
   const decide = row && st.tab === g && g === "awaiting" ? decisionBlock(st.rec) : row && st.tab === g && g === "open" ? blockedDecision(st.rec) : "";
   const bar = decide.includes("sx-bar") ? decide : "";
   const below = (bar ? "" : decide) + (st.rec ? findings(st.rec) + fixes(st.rec) : "") + tools() + (st.rec ? historyBlock(st.rec) : "");
-  $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button><header class="greet"><p class="greet-hi">${L("أهلًا بك", "Welcome")}</p><h1 class="greet-title">${L("لوحة متابعة الأمن السيبراني", "Security dashboard")}</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${bar}</div></main></div>`;
+  $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button><header class="greet"><p class="greet-hi">${L("أهلًا بك", "Welcome")}</p><h1 class="greet-title">${L("لوحة متابعة الأمن السيبراني", "Security dashboard")}</h1></header>
+    <div class="qa-app">${rail()}<div class="qa-main">${st.rec ? pipeline(st.rec) : ""}${verdict()}</div></div><div class="qa-below">${below}</div>${bar}</div></main></div>`;
   wire();
 }
 
@@ -404,6 +451,7 @@ function wire() {
       el.oninput = () => el.closest(".dv-card").querySelectorAll(".dv-range-l span").forEach((x, k) => x.classList.toggle("on", k === +el.value));
       el.onchange = () => { st.trendDays = RANGES[+el.value][0]; draw(); };
     } else if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
+    else if (a === "reportpick") el.onchange = () => { st.reportId = el.value; draw(); };
     else if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       lang: () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("yaqidh-language", lang); } catch { /* اختياري */ } applyLang(); draw(); },
@@ -419,7 +467,13 @@ function wire() {
         const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a");
         a.href = url; a.download = `${st.rec.release_id}-${id}-report.json`; a.click(); URL.revokeObjectURL(url);
       },
-      overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; load(); },
+      overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; st.page = "requests"; load(); },
+      drawer: () => { st.drawer = !st.drawer; root.querySelectorAll(".sx-side,.sx-shade").forEach(n => n.classList.toggle("open", st.drawer)); root.querySelector(".sx-menu").setAttribute("aria-expanded", String(st.drawer)); },
+      page: () => {
+        st.page = id; st.drawer = false; window.scrollTo(0, 0);
+        if (st.view !== "detail") return draw();
+        history.replaceState(null, "", location.pathname + location.search); st.id = ""; load();
+      },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
       rejectform: () => { st.form = "reject"; draw(); },
       excform: () => { st.form = "exc:" + id; draw(); },
