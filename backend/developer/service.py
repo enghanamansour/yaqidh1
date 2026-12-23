@@ -69,7 +69,7 @@ _LABEL = {
 
 def short_comment(rec: DeveloperRecord, dashboard_url: str) -> str:
     """تعليق قصير على الـPR: الحالة وعدد المشاكل ورابط للتفاصيل. ما فيه كود ولا تفاصيل المشاكل."""
-    lines = [MARK, "### يقظ: مرحلة المطوّر", f"- النسخة: `{rec.revision[:8]}`", f"- الحالة: {_LABEL.get(rec.status, rec.status)}"]
+    lines = [MARK, "### يَقِــــظ: مرحلة المطوّر", f"- النسخة: `{rec.revision[:8]}`", f"- الحالة: {_LABEL.get(rec.status, rec.status)}"]
     if rec.findings:
         lines.append(f"- عدد المشاكل: {len(rec.findings)}")
     # Only verified suggestions are advertised and never applied by the agent.

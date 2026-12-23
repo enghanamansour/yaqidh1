@@ -9,13 +9,17 @@ const L = (ar, en) => lang === "ar" ? ar : en;
 function applyLang() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  document.title = L("لوحة متابعة الأمن السيبراني | يقظ", "Security dashboard | Yaqidh");
+  document.title = L("لوحة متابعة الأمن السيبراني | يَقِــــظ", "Security dashboard | Yaqidh");
 }
 applyLang();
 
 const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // الأسماء اللي يسجّلها السيرفر بالعربي، نعرضها بلغة الصفحة.
-const who = v => lang === "en" ? ({ "المطوّر": "Developer", "مراجع الأمن": "Security reviewer", system: "System" })[v] || v : v;
+const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن", "Security reviewer"], "مراجع الأمن": ["مراجع الأمن", "Security reviewer"], qa: ["مراجع الجودة", "QA reviewer"], system: ["النظام", "System"] };
+const who = v => NAMES[v] ? NAMES[v][lang === "en" ? 1 : 0] : v;
+// مستوى الخطورة يجي من أداة الفحص بالإنجليزي، ونعرضه بلغة الصفحة.
+const LEVELS = { critical: ["حرجة", "Critical"], high: ["عالية", "High"], medium: ["متوسطة", "Medium"], low: ["منخفضة", "Low"] };
+const level = v => LEVELS[v] ? L(...LEVELS[v]) : v;
 const short = c => safe((c || "").slice(0, 8));
 const st = { trendReq: "", trendDays: 7, ovFilter: "open", view: "overview", recs: {}, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
@@ -55,7 +59,7 @@ const num = id => String(id).replace(/^PR-/, "#");
 function header() {
   const light = theme() === "light";
   const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  return `<header class="top"><div class="top-navigation"><div class="top-start"><a class="top-logo" href="/" aria-label="${L("يَقِـــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِـــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
+  return `<header class="top"><div class="top-navigation"><div class="top-start"><a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
     <div class="toolbar"><div class="top-control" role="group" aria-label="${L("المظهر", "Theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}" title="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}">${light ? "☾" : "☀"}</button></div>
     <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">${L("م", "S")}</span><span class="acct-text"><b>${L("مراجع الأمن", "Security reviewer")}</b><small>${L("مراجع الأمن السيبراني", "Cybersecurity reviewer")}</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">${L("تسجيل الخروج", "Sign out")}</button></div></div>${back}</div></header>`;
 }
@@ -114,10 +118,10 @@ function findings(rec) {
       : s && !exc && ask?.status === "rejected" ? `<p class="muted">${L("رُفض طلب الاستثناء.", "Exception request declined.")}</p>`
       : s && !exc && f.original_severity !== "medium" ? `<p class="muted">${L("هذه الثغرة لا تقبل استثناء حسب السياسة.", "Policy does not allow an exception for this one.")}</p>`
       : s && !exc ? `<p class="muted">${L("لم يُرسل المطوّر طلب استثناء لهذه الثغرة.", "The developer has not requested an exception.")}</p>` : "";
-    return `<details class="sx-find${s && !exc && canExc ? " sx-find-med" : ""}"><summary><span><b>${safe(f.name)}</b>${s && !exc && canExc ? `<small class="sx-exc-tag">${L("طلب استثناء", "Exception requested")}</small>` : ""}<br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? `<span class="pill wait">${L("استثناء", "Exception")}</span> ` : ""}<span class="pill ${s ? (f.original_severity === "medium" ? "warn" : "bad") : "good"}">${f.original_severity === "medium" ? "medium" : f.severity === "high" ? "high" : "low"} · ${s ? L("يوقف", "blocks") : L("يمر", "passes")}</span></span></summary>
+    return `<details class="sx-find${s && !exc && canExc ? " sx-find-med" : ""}"><summary><span><b>${safe(f.name)}</b>${s && !exc && canExc ? `<small class="sx-exc-tag">${L("طلب استثناء", "Exception requested")}</small>` : ""}<br><small class="muted">${safe(f.tool)} · ${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span>${exc ? `<span class="pill wait">${L("استثناء", "Exception")}</span> ` : ""}<span class="pill ${s ? (f.original_severity === "medium" ? "warn" : "bad") : "good"}">${level(f.original_severity === "medium" ? "medium" : f.severity === "high" ? "high" : "low")} · ${s ? L("يوقف", "blocks") : L("يمر", "passes")}</span></span></summary>
       <div class="sx-body"><p>${safe(f.description)}</p><dl class="sx-kv">
         ${f.package ? `<dt>${L("الحزمة", "Package")}</dt><dd>${safe(f.package)} ${safe(f.installed_version)}${f.fixed_version ? " ← " + safe(f.fixed_version) : ""}</dd>` : ""}
-        ${f.cwe ? `<dt>CWE</dt><dd>${safe(f.cwe)}</dd>` : ""}<dt>${L("مستوى الأداة", "Tool severity")}</dt><dd>${safe(f.original_severity)}${f.tool_confidence ? L(" · ثقة ", " · confidence ") + safe(f.tool_confidence) : ""}</dd>
+        ${f.cwe ? `<dt>CWE</dt><dd>${safe(f.cwe)}</dd>` : ""}<dt>${L("مستوى الأداة", "Tool severity")}</dt><dd>${safe(level(f.original_severity))}${f.tool_confidence ? L(" · ثقة ", " · confidence ") + safe(level(f.tool_confidence)) : ""}</dd>
         ${link ? `<dt>${L("رابط", "Link")}</dt><dd>${link}</dd>` : ""}${exc ? `<dt>${L("الاستثناء", "Exception")}</dt><dd>${exc.justification ? safe(exc.justification) + " " : ""}(${L("وافق", "approved by")}: ${safe(who(exc.approved_by))})</dd>` : ""}
         <dt>${L("البصمة", "Fingerprint")}</dt><dd>${safe(f.fingerprint.slice(0, 16))}</dd></dl>
         <details><summary class="muted">${L("تقرير الأداة الكامل", "Full tool report")}</summary><pre class="sx-raw">${safe(JSON.stringify(f.raw_report, null, 2))}</pre></details>${excForm}</div></details>`;

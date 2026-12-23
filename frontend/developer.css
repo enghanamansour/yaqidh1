@@ -1152,3 +1152,7 @@ html[lang=en] .with-avatar::before { content:"S"; }
 @media (max-width:600px) { .landing .header nav { gap:8px; flex-wrap:wrap; justify-content:center; } .landing .header nav a { font-size:.79rem; } }
 .landing #final .cta { justify-content:center; }
 .landing #final .cta a { background:linear-gradient(125deg,#8144ff,#5620ce); border-color:transparent; color:#fff; }
+
+/* Yaqidh mark, cropped from the wordmark. / شعار يقظ لحاله، مقصوص من الشعار الكامل. */
+.seq-actor .yq-mark { display:grid; place-items:center; width:52px; height:52px; box-sizing:border-box; border-radius:50%; border:1.5px solid var(--tone); background:color-mix(in srgb,var(--tone) 14%,transparent); }
+.seq-actor .yq-mark::before { content:""; width:31px; height:30px; background:url(assets/yaqidh-dark-transparent.png) no-repeat -68.4px -2.9px / 111.8px 37.3px; }

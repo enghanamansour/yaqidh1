@@ -10,8 +10,8 @@
   // Each step: who acts, what the guide says, and the buttons that act from the bubble.
   // لكل خطوة: من دوره، وش يقول المرشد، والأزرار اللي تنفّذ من الفقاعة.
   const steps = [
-    ["developer", "أنت الآن <b>المطوّر</b>. اضغط <em>«ارفع على GitHub»</em>، وسيفحص <b>يَقِـــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press <em>Push to GitHub</em> and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
-    ["developer", "<b>يَقِـــظ</b> وجد مشكلة واقترح لها إصلاحًا.", "<b>Yaqidh</b> found a problem and suggested a fix.", [["push","ارفع التعديل","Push the fix"]]],
+    ["developer", "أنت الآن <b>المطوّر</b>. اضغط <em>«ارفع على GitHub»</em>، وسيفحص <b>يَقِــــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press <em>Push to GitHub</em> and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
+    ["developer", "<b>يَقِــــظ</b> وجد مشكلة واقترح لها إصلاحًا.", "<b>Yaqidh</b> found a problem and suggested a fix.", [["push","ارفع التعديل","Push the fix"]]],
     ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>QA reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا.", "The security scan found vulnerabilities and suggested fixes.", [["push","ارفع التعديل","Push the fix"]]],
     ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", [["find","ودّني للزر","Show me the button"]]],
@@ -79,8 +79,8 @@
     if (key === shown) return;
     shown = key;
     box.classList.toggle("closed", closed);
-    if (closed) { box.innerHTML = `<button type="button" class="main" data-open>${L("مرشد يَقِـــظ","Yaqidh guide")}</button>`; return; }
-    box.innerHTML = `<header><b>${L("مرشد يَقِـــظ","Yaqidh guide")}</b><span>${L("الخطوة","Step")} ${step+1} ${L("من","of")} ${steps.length}</span><button type="button" data-close aria-label="${L("إغلاق المرشد","Close the guide")}">✕</button></header>
+    if (closed) { box.innerHTML = `<button type="button" class="main" data-open>${L("مرشد يَقِــــظ","Yaqidh guide")}</button>`; return; }
+    box.innerHTML = `<header><b>${L("مرشد يَقِــــظ","Yaqidh guide")}</b><span>${L("الخطوة","Step")} ${step+1} ${L("من","of")} ${steps.length}</span><button type="button" data-close aria-label="${L("إغلاق المرشد","Close the guide")}">✕</button></header>
       <p>${mine ? L(ar,en) : L(`الدور الآن على <b>${names[who][0]}</b>.`, `Now it is the <b>${names[who][1]}</b>'s turn.`)}</p>
       <div>${mine ? actions.map(([id,a,e],i) => `<button type="button" class="${i ? "" : "main"}" data-act="${id}">${L(a,e)}</button>`).join("")
         : `<button type="button" class="main" data-go="${who}">${L("انتقل إلى","Go to")} ${L(...names[who])}</button>`}</div>

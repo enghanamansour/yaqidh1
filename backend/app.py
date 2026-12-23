@@ -29,7 +29,7 @@ from backend.shared.settings import Settings, load_settings
 def create_app(settings: Settings | None = None, data_dir: Path | None = None) -> FastAPI:
     settings = settings or load_settings()
     data = Path(data_dir or settings.data_dir)
-    app = FastAPI(title="يقظ")
+    app = FastAPI(title="يَقِــــظ")
     rules = Path(settings.semgrep_rules_dir or "config/semgrep-rules")
     complete = None
     if settings.llm_api_key and settings.llm_model:

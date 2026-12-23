@@ -153,7 +153,7 @@ function renderControls() {
   document.documentElement.dataset.theme = state.theme;
   document.title = t("title") + " | Yaqidh";
   $("logo").src = "yaqidh-round-loop-" + state.theme + ".png";
-  $("logo").alt = state.lang === "ar" ? "يقظ" : "Yaqidh";
+  $("logo").alt = state.lang === "ar" ? "يَقِــــظ" : "Yaqidh";
   for (const [id,key] of Object.entries({title:"title",demo:"demo","pull-title":"pulls","analytics-title":"analytics","trend-title":"trend","types-title":"types","attempts-title":"attemptTrend"})) $(id).textContent = t(key);
   $("header-title").textContent = t("title");
   $("nav-inbox").textContent = t("inbox");
@@ -1057,24 +1057,24 @@ function bookDemo(L) {
 // Local navigation keeps the demo and all role previews on this site.
 // تبقى التجربة ومعاينات الأدوار داخل الموقع دون ربط بمنصة خارجية.
 function homeContent(L) {
-  const links = [["home","الرئيسية","Home"],["about","عن يقظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"],["people","العب دورك","Play"]];
+  const links = [["home","الرئيسية","Home"],["about","عن يَقِــــظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"],["people","العب دورك","Play"]];
   const nav = links.map(([id,a,b])=>`<a href="#${id}">${L(a,b)}</a>`).join("");
   $("home-nav").innerHTML = nav;
   $("home-nav").hidden = false;
   return `<section id="home"><div class="pitch"><small dir="ltr">YAQIDH  /  CODE REVIEW</small>
-    <h1>${L("كودك تحت","Your code,")}<br><em>${L("عين يقظ.","in focus.")}</em></h1>
+    <h1>${L("كودك تحت","Your code,")}<br><em>${L("عين يَقِــــظ.","in focus.")}</em></h1>
     <p>${L("وكيل ذكي يفحص جودة الكود وأمانه، ويختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh checks quality and security and tests fixes before suggesting them. It stays with you from pull request to release, and your team keeps the decision.")}</p>
     <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
-    <section id="about"><small>01  /  YAQIDH</small><h2>${L("عن يقظ","About Yaqidh")}</h2>
+    <section id="about"><small>01  /  YAQIDH</small><h2>${L("عن يَقِــــظ","About Yaqidh")}</h2>
     <p>${L("يَقِــــظ (YAQIDH) هو وكيل ذكي يعمل بدورين متكاملين: الأول لاختبار جودة البرمجيات (QA Testing)، والثاني لاختبار الأمن السيبراني (Security Testing). يقوم بفحص الكود واكتشاف الأخطاء والثغرات الأمنية وتحليلها، ثم يقترح على المطور إصلاحات برمجية بعد اختبارها في بيئة معزولة، لتسريع معالجة المشكلات. يتكامل مع GitHub لإعادة الفحص والتحقق من الإصلاحات، ويوثق النتائج في سجل أدلة ولوحة تحكم، مما يساعد على تسريع تطوير المشاريع وإطلاق الميزات الجديدة مع الحفاظ على الجودة والأمان.","Yaqidh (YAQIDH) is an intelligent agent with two complementary roles: software quality testing (QA Testing) and cybersecurity testing (Security Testing). It scans the code, finds and analyses bugs and security vulnerabilities, then suggests fixes to the developer after testing them in an isolated environment, to speed up resolution. It integrates with GitHub to re-scan and verify fixes, and records the results in an evidence log and a dashboard, helping teams ship projects and new features faster while keeping quality and security.")}</p></section>
     ${problemSection(L)}
-    <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يقظ؟","How Yaqidh works")}</h2>
+    <section id="workflow"><small>03  /  WORKFLOW</small><h2>${L("كيف يعمل يَقِــــظ؟","How Yaqidh works")}</h2>
     <div id="orbit"></div></section>
     ${featuresSection(L)}
-    <section id="try"><small>05  /  SIMULATION</small><h2>${L("مرحبًا بك في محاكاة يَقِـــظ!","Welcome to the Yaqidh simulation!")}</h2>
-    <p>${L("جرّب يَقِـــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
+    <section id="try"><small>05  /  SIMULATION</small><h2>${L("مرحبًا بك في محاكاة يَقِــــظ!","Welcome to the Yaqidh simulation!")}</h2>
+    <p>${L("جرّب يَقِــــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
     <p><strong class="lets-go">${L("لنبدأ المحاكاة","Let's start")}</strong></p>
     <div id="guide"></div></section>
     <section id="people"><small>06  /  ROLES</small><h2>${L("العب دور الفريق","Play the team")}</h2><p>${L("اختر دورًا وادخل لوحته ببيانات تجريبية.","Choose a role to preview demo data.")}</p>
@@ -1088,14 +1088,14 @@ function homeContent(L) {
 // The problem and the answer, drawn as in the old project: two sides passing the product back and forth.
 // المشكلة والحل بنفس رسمة مشروعنا القديم: طرفين والمنتج رايح جاي بينهم.
 function problemSection(L) {
-  const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const shield="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", code="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14", loop="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5";
+  const icon=d=>d==="mark"?`<i class="yq-mark" aria-hidden="true"></i>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const shield="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", code="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14";
   const seq=(kind,actors,steps,foot)=>`<div class="seq ${kind}"><div class="seq-head">${actors.map(([d,ar,en])=>`<div class="seq-actor">${icon(d)}<span>${L(ar,en)}</span></div>`).join("")}</div>
     <ol>${steps.map(([to,ar,en])=>`<li class="${to}"><span>${L(ar,en)}</span><i aria-hidden="true"></i></li>`).join("")}</ol>${foot}</div>`;
   const dev=[code,"المطوّر","Developer"];
   return `<section id="problem"><small>02  /  PROBLEM</small><h2>${L("كل مراجعة تعني دورة انتظار جديدة","Every review means a new round of waiting")}</h2>
     <div class="seq-pair"><input type="radio" name="ps" id="ps-without" checked><input type="radio" name="ps" id="ps-with">
-    <div class="ps-switch"><label for="ps-without">${L("بدون يَقِـــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِـــظ","With Yaqidh")}</label></div>
+    <div class="ps-switch"><label for="ps-without">${L("بدون يَقِــــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِــــظ","With Yaqidh")}</label></div>
     <article class="ps-bad">
       ${seq("seq-without",[[shield,"فرق المراجعة","Review teams"],dev],[
         ["to-start","يُرسل المنتج للمراجعة","The product is sent for review"],
@@ -1104,12 +1104,12 @@ function problemSection(L) {
         ["to-end","تُكتشف أخرى... وتتكرر الدورة","More appear... and it repeats"]], "")}
       <p>${L("وقت أطول، وجهد متكرر، وتأخير في الإطلاق.","More time, repeated effort and a late release.")}</p></article>
     <article class="ps-good">
-      ${seq("seq-with",[[loop,"يَقِـــظ","Yaqidh"],dev],[
+      ${seq("seq-with",[["mark","يَقِــــظ","Yaqidh"],dev],[
         ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
         ["to-end","يكتشف المشكلات ويقترح تعديلها","Finds problems and suggests a fix"],
         ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"],
         ["to-end","تبقى الموافقة النهائية بيد الإنسان","A human keeps the final approval"]], "")}
-      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِـــظ معكم.","From the first merge to release, Yaqidh keeps watch with you.")}</p></article></div></section>`;
+      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِــــظ معكم.","From the first merge to release, Yaqidh keeps watch with you.")}</p></article></div></section>`;
 }
 
 // Only claims the code keeps.
@@ -1118,11 +1118,11 @@ function featuresSection(L) {
   const items = [
     ["إصلاح مجرَّب", "Tested fixes", "يُجرَّب الإصلاح في نسخة معزولة قبل اقتراحه.", "A fix is tried in an isolated copy before it is suggested."],
     ["شرح لكل مشكلة بالعربي", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
-    ["القرار بيد الإنسان", "People decide", "يَقِـــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
+    ["القرار بيد الإنسان", "People decide", "يَقِــــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
     ["قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
     ["سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
   ];
-  return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِـــظ","What sets Yaqidh apart")}</h2>
+  return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِــــظ","What sets Yaqidh apart")}</h2>
     <ol class="feat">${items.map(([ar,en,textAr,textEn], i) => `<li><b aria-hidden="true">0${i+1}</b><div><h3>${L(ar,en)}</h3><p>${L(textAr,textEn)}</p></div></li>`).join("")}</ol></section>`;
 }
 
@@ -1267,7 +1267,7 @@ function drawLanding(L) {
     const replay = document.createElement("button");
     replay.type = "button";
     replay.className = "orbit-replay";
-    replay.textContent = L("↻ أعد التشغيل","↻ Replay");
+    replay.textContent = L("أعد التشغيل","Replay");
     // The first step has no movement, so start near its end.
     // أول خطوة ما فيها حركة، فنبدأ قرب نهايتها.
     replay.onclick = () => { elapsed = 1900; active = -1; };
@@ -1300,7 +1300,7 @@ let accountMode="personal", sessionRole=null;
 const loginUrl = role => role==="admin"?"/admin":"/?role="+role;
 function signIn(L) {
   const signup=accountMode==="signup";
-  const role=adminLogin?["إدارة يقظ","Yaqidh Admin","هذه المساحة مخصّصة للمشرف فقط.","This workspace is for administrators only.","⌘"]:["يقظ","Yaqidh","حساب واحد يفتح مساحة عملك مباشرة.","Your account opens your workspace automatically.","</>"];
+  const role=adminLogin?["إدارة يَقِــــظ","Yaqidh Admin","هذه المساحة مخصّصة للمشرف فقط.","This workspace is for administrators only.","⌘"]:["يَقِــــظ","Yaqidh","حساب واحد يفتح مساحة عملك مباشرة.","Your account opens your workspace automatically.","</>"];
   $("portal").innerHTML=`<section class="signin"><aside>
     <span class="demo">${L("بيئة تجريبية","Demo environment")}</span>
     <div class="login-symbol" aria-hidden="true"><b>${esc(role[4])}</b></div>
@@ -1462,7 +1462,7 @@ function signIn(L) {
     } catch {
       if(form.isConnected) $("auth-error").textContent=registered?
         L("تم إنشاء الحساب. افتح تسجيل الدخول للمتابعة.","Account created. Sign in to continue."):
-        L("تعذّر إكمال الطلب. تأكد أن خادم يقظ يعمل ثم أعد المحاولة.","Could not complete the request. Check that Yaqidh is running and retry.");
+        L("تعذّر إكمال الطلب. تأكد أن خادم يَقِــــظ يعمل ثم أعد المحاولة.","Could not complete the request. Check that Yaqidh is running and retry.");
     } finally {if(form.isConnected) $("enter").disabled=false;}
   };
 }
@@ -1732,7 +1732,7 @@ function showPortal() {
     drawAdmin();
     return true;
   }
-  const title = home ? L("يقظ","Yaqidh") : login ? L("تسجيل الدخول","Sign in") : local(roles[page]);
+  const title = home ? L("يَقِــــظ","Yaqidh") : login ? L("تسجيل الدخول","Sign in") : local(roles[page]);
   document.title = title + " | Yaqidh";
   if (home) {
     drawLanding(L);
