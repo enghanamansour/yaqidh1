@@ -15,7 +15,7 @@
     { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], say: ["أنت الآن في دور المطوّر. اضغط على «ارفع على GitHub»، وسيبدأ يَقِـــظ بفحص التغييرات تلقائيًا.", "You are now in the developer role. Press “Push to GitHub” and Yaqidh will start checking the changes automatically."],
       go: [["ارفع على GitHub", "Push to GitHub", 1]] },
     { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["يَقِـــظ الآن مختبر جودة (QA Tester).", "Yaqidh is now your QA tester."],
-      extra: "demo-step2b.png?v=6", alt: ["المطوّر يقبل الإصلاح المقترح على الجوال", "the developer accepts the suggested fix on a phone"],
+      extra: "demo-step2b.png?v=11", alt: ["المطوّر يقبل الإصلاح المقترح على الجوال", "the developer accepts the suggested fix on a phone"],
       then: ["وأنت الآن في دور المطوّر.", "And you are now in the developer role."],
       // Shown one after another instead of a screenshot, so the testing is seen happening. / تظهر وحدة بعد وحدة بدل الصورة.
       checks: [["ok", "فتح التطبيق في المتصفح", "Opened the app in a browser"], ["ok", "جرّب الخصائص المطلوبة", "Tried the required features"], ["bad", "وجد مشكلة وحدّد مكانها", "Found a problem and located it"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
@@ -58,7 +58,8 @@
 
   window.guideDemo = function (L) {
     // Every picture is shown as a phone screen. / كل صورة تنعرض كشاشة جوال.
-    const shot = (file, alt, white) => `<div class="ld-phone${white ? " white" : ""}"><img src="assets/${file}" alt="${L("صورة توضيحية: " + alt[0], "Illustration: " + alt[1])}"></div>`;
+    // The phone shows the opposite theme to the page, so it stands out. / الجوال يعكس مظهر الموقع عشان يبرز.
+    const shot = (file, alt, white) => `<div class="ld-phone${white ? " white" : ""}">${[["light", file], ["dark", file.replace(".png", "-dark.png")]].map(([theme, src]) => `<img class="shot-${theme}" src="assets/${src}" alt="${L("صورة توضيحية: " + alt[0], "Illustration: " + alt[1])}">`).join("")}</div>`;
     const root = document.getElementById("guide");
     if (!root) return;
     const state = window.guideDemo.state || (window.guideDemo.state = { step: 0 });
@@ -72,7 +73,7 @@
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b>${state.past.length ? `<button type="button" class="ld-back" data-prev aria-label="${L("الخطوة السابقة", "Previous step")}" title="${L("الخطوة السابقة", "Previous step")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>` : ""}</div>
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
-      ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=10`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
+      ${shot(step.extra && !state.returned ? step.extra.split("?")[0] + "?v=11" : `demo-step${state.step + 1}.png?v=11`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
       <div class="ld-actions">${go.map(([ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}"${kind ? " data-back" : ""}>${L(ar, en)}</button>`).join("")}</div></div>`;
     // All numbers sit in one column beside the card, none above or below it. / الأرقام بعمود واحد بجنب البطاقة، مو فوقها ولا تحتها.
     root.innerHTML = `<div class="ld-row"><ol class="ld-chain">${STEPS.map((item, i) => {

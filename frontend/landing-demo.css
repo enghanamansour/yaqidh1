@@ -78,3 +78,9 @@ html:has(body.landing), body.landing { overflow-x:clip; }
 .ld-checks li { padding:6px 2px; font-size:.84rem; gap:8px; }
 .ld-phone { width:min(188px,100%); margin:4px auto; border-width:4px; border-radius:22px; }
 .ld-actions button { flex:1 1 110px; padding:8px 12px; font-size:.86rem; }
+
+/* Dark page: light phone. Light page: dark phone. / الموقع غامق: الجوال فاتح، والعكس. */
+.ld-phone .shot-dark { display:none; }
+[data-theme=light] .ld-phone .shot-light { display:none; }
+[data-theme=light] .ld-phone .shot-dark { display:block; }
+[data-theme=light] .ld-phone, [data-theme=light] .ld-phone.white { background:#100d1c; border-color:#2a2342; outline-color:#3b3160; }

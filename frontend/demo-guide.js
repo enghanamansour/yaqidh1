@@ -16,7 +16,7 @@
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا.", "The security scan found vulnerabilities and suggested fixes.", [["push","ارفع التعديل","Push the fix"]]],
     ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", [["find","ودّني للزر","Show me the button"]]],
     ["security", "أنت الآن <b>مراجع الأمن</b>. وافق على <em>الاستثناء</em> ثم على <em>الإطلاق</em>.", "You are the <b>security reviewer</b>. Approve the <em>exception</em>, then the <em>release</em>.", [["find","ودّني للزر","Show me the button"]]],
-    [null, "انتهت القصة: الطلب جاهز للإطلاق.", "Done: the request is ready to release.", []]
+    [null, "المنتج جاهز للإطلاق.", "The product is ready to release.", []]
   ];
 
   const style = document.createElement("style");

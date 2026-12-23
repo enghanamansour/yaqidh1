@@ -1080,7 +1080,7 @@ function homeContent(L) {
     <section id="people"><small>06  /  ROLES</small><h2>${L("العب دور الفريق","Play the team")}</h2><p>${L("اختر دورًا وادخل لوحته ببيانات تجريبية.","Choose a role to preview demo data.")}</p>
     <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}" data-demo="${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
     <section id="final"><h2>${L("جاهز تجرّب؟","Ready to try it?")}</h2>
-    <div class="cta"><a href="https://yaqidh.onrender.com/dashboard" target="_blank" rel="noopener">${L("جرّب الديمو","Try the demo")}</a></div></section>
+    <div class="cta"><a href="#people" data-demo="developer">${L("جرّب الديمو","Try the demo")}</a></div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
 }
 // These branches illustrate the workflow without implying a live scan.
