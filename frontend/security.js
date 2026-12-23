@@ -170,7 +170,7 @@ function decisionBlock(rec) {
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="${L("سبب الرفض (إلزامي)", "Rejection reason (required)")}"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">${L("تأكيد الرفض", "Confirm rejection")}</button><button type="button" data-act="cancel">${L("إلغاء", "Cancel")}</button></div></div>`;
   } else {
-    body = `<p class="muted sx-bar-note">${L("قرارك النهائي لهذا الـcommit", "Your final decision for this commit")}</p><div class="actions"><button type="button" class="primary" data-act="approveform">${L("الموافقة على الإطلاق", "Approve release")}</button><button type="button" data-act="rejectform">${L("رفض", "Reject")}</button></div>`;
+    body = `<div class="actions"><button type="button" class="primary" data-act="approveform">${L("الموافقة على الإطلاق", "Approve release")}</button><button type="button" data-act="rejectform">${L("رفض", "Reject")}</button></div>`;
   }
   return `<section id="decision" class="qa-card dv-card sx-decide${done ? "" : " sx-bar"}" aria-label="${L("قرارك", "Your decision")}">${done ? `<h3 class="card-title">${L("قرارك", "Your decision")}</h3>` : ""}<div class="sx-body">${body}${err}</div></section>`;
 }
