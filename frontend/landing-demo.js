@@ -69,7 +69,7 @@
     const go = state.returned ? [["ارفع من جديد", "Push again", step.after]] : step.go;
     // The story is a chain: finished links turn green, only the current one is open.
     // القصة سلسلة: الحلقات المنتهية خضراء، والحالية وحدها مفتوحة.
-    const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b></div>
+    const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b>${state.past.length ? `<button type="button" class="ld-back" data-prev aria-label="${L("الخطوة السابقة", "Previous step")}" title="${L("الخطوة السابقة", "Previous step")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>` : ""}</div>
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
       ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=7`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
@@ -78,7 +78,7 @@
     root.innerHTML = `<div class="ld-row"><ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
       return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : icon(i)}</span>${i <= state.step ? `<small class="ld-name">${L(item.title[0], item.title[1])}</small>` : ""}</li>`;
-    }).join("")}</ol><div class="ld-main">${card}</div></div>${state.past.length ? `<div class="ld-links"><button type="button" class="ld-back" data-prev aria-label="${L("الخطوة السابقة", "Previous step")}" title="${L("الخطوة السابقة", "Previous step")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>${state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}</div>` : ""}`;
+    }).join("")}</ol><div class="ld-main">${card}</div></div>${state.past.length && state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}`;
     const show = () => {
       window.guideDemo(L);
       // Always bring the new step's number to the top, so the move is seen. / رقم الخطوة الجديدة يطلع فوق دائماً عشان يبان الانتقال.
@@ -100,7 +100,7 @@
     const pushes = step.role === 0 && step !== STEPS[4];
     root.querySelectorAll("button[data-to]").forEach(button => button.onclick = () => {
       if (!pushes || !button.closest(".ld-actions")) return move(button);
-      root.querySelectorAll(".ld-actions button, .ld-links button").forEach(other => other.disabled = true);
+      root.querySelectorAll(".ld-actions button, .ld-back").forEach(other => other.disabled = true);
       root.querySelector(".ld-card p").textContent = L("يَقِـــظ يفحص الطلب...", "Yaqidh is checking the request...");
       setTimeout(() => move(button), 2200);
     });
