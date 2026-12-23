@@ -12,9 +12,10 @@
   // A demo visit has nothing to sign in or out of, so every header shows the same items.
   // العرض ما فيه دخول ولا خروج، فكل اللوحات لها نفس الهيدر.
   const style = document.createElement("style");
-  style.textContent = "#access,.hdr-account,.top-back,[data-act=excrej]{display:none!important}.header-inner{flex-wrap:nowrap!important}.header-actions{width:auto!important;flex:0 0 auto!important;margin-inline-start:auto!important}";
+  style.textContent = "#access,.hdr-account,.top-back,[data-act=excrej]{display:none!important}.header-inner{flex-wrap:nowrap!important}.header-actions{width:auto!important;flex:0 0 auto!important;margin-inline-start:auto!important}[data-theme=light] .yd-bar{background:#fff!important;border-color:#d9cdf5!important;box-shadow:0 6px 18px #5b21d61f!important}[data-theme=light] .yd-bar button:not([aria-current]){color:#3b2a66!important}";
   document.head.append(style);
   const bar = document.createElement("nav");
+  bar.className = "yd-bar";
   bar.style.cssText = "position:sticky;top:8px;z-index:60;margin:10px auto;width:min(340px,92%);box-sizing:border-box;display:flex;gap:4px;padding:5px;border-radius:999px;background:#17122a;border:1px solid #4a3a86;box-shadow:0 8px 26px #0008";
   const buttons = roles.map(([id]) => {
     const button = document.createElement("button");
