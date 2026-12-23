@@ -22,7 +22,8 @@
 .ld-actions button.main { background:linear-gradient(125deg,#8144ff,#5620ce); color:#fff; border-color:transparent; }
 .ld-actions button:hover { filter:brightness(1.1); }
 /* "Start over" is a plain underlined link, not a button. */
-#guide button.restart { display:block; margin:0 auto; background:none; border:0; padding:4px; font:inherit; color:var(--muted); cursor:pointer; text-decoration:underline; text-underline-offset:4px; }
+#guide .ld-links { display:flex; justify-content:center; gap:22px; }
+#guide button.restart { display:block; margin:0; background:none; border:0; padding:4px; font:inherit; color:var(--muted); cursor:pointer; text-decoration:underline; text-underline-offset:4px; }
 @keyframes ld-pop { from { opacity:.4; transform:translateY(-4px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce) { .ld-card { animation:none; } }
 /* The landing page decorations made it pan sideways on phones. */

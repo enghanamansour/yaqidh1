@@ -62,6 +62,8 @@
     const root = document.getElementById("guide");
     if (!root) return;
     const state = window.guideDemo.state || (window.guideDemo.state = { step: 0 });
+    // Steps already visited, so the visitor can walk back. / الخطوات اللي مرّ عليها، عشان يقدر يرجع.
+    state.past = state.past || [];
     const step = STEPS[state.step];
     const say = state.returned ? RETURNED : step.say;
     const go = state.returned ? [["ارفع من جديد", "Push again", step.after]] : step.go;
@@ -76,21 +78,29 @@
     root.innerHTML = `<div class="ld-row"><ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
       return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : icon(i)}</span>${i <= state.step ? `<small class="ld-name">${L(item.title[0], item.title[1])}</small>` : ""}</li>`;
-    }).join("")}</ol><div class="ld-main">${card}</div></div>${state.step && state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}`;
-    const move = button => {
-      state.step = Number(button.dataset.to);
-      state.returned = button.hasAttribute("data-back");
+    }).join("")}</ol><div class="ld-main">${card}</div></div>${state.past.length ? `<div class="ld-links"><button type="button" class="restart" data-prev>${L("الخطوة السابقة", "Previous step")}</button>${state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}</div>` : ""}`;
+    const show = () => {
       window.guideDemo(L);
       // Always bring the new step's number to the top, so the move is seen. / رقم الخطوة الجديدة يطلع فوق دائماً عشان يبان الانتقال.
       const now = root.querySelector(".ld-row"), header = document.querySelector("header");
       if (now) window.scrollTo({ top: window.scrollY + now.getBoundingClientRect().top - (header?.getBoundingClientRect().bottom || 0) - 16,
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
+    const move = button => {
+      const to = Number(button.dataset.to);
+      // Starting over forgets the path. / «ابدأ من جديد» يمسح اللي مرّ.
+      if (to === 0) state.past = []; else state.past.push({ step: state.step, returned: state.returned });
+      state.step = to;
+      state.returned = button.hasAttribute("data-back");
+      show();
+    };
+    const previous = root.querySelector("button[data-prev]");
+    if (previous) previous.onclick = () => { Object.assign(state, state.past.pop()); show(); };
     // A developer push is followed by a short scan before the next screen. / بعد رفع المطوّر لحظة فحص قبل الشاشة التالية.
     const pushes = step.role === 0 && step !== STEPS[4];
     root.querySelectorAll("button[data-to]").forEach(button => button.onclick = () => {
       if (!pushes || !button.closest(".ld-actions")) return move(button);
-      root.querySelectorAll(".ld-actions button").forEach(other => other.disabled = true);
+      root.querySelectorAll(".ld-actions button, .ld-links button").forEach(other => other.disabled = true);
       root.querySelector(".ld-card p").textContent = L("يَقِـــظ يفحص الطلب...", "Yaqidh is checking the request...");
       setTimeout(() => move(button), 2200);
     });
