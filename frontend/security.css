@@ -279,3 +279,10 @@
 .sx-fix .sx-diff{margin:0}
 .sx-tries summary{cursor:pointer;color:var(--brand,#6d3fd8);font-size:13px}
 html[dir=ltr] .sx-pick select{background-position:right 14px center}
+/* The decision stays in reach while the reviewer scrolls. / القرار يبقى قدام المراجع وهو ينزل. */
+.sx-decide.sx-bar{position:sticky;bottom:var(--yg-space,10px);z-index:40;margin:14px 0 0;padding:12px;border-radius:18px;border:1.5px solid var(--brand,#8b5cf6);background:var(--surface,#fff);box-shadow:0 8px 28px rgba(0,0,0,.35);max-height:70vh;overflow:auto}
+.sx-decide.sx-bar .sx-body{gap:8px;justify-items:stretch;padding:0}
+.sx-bar .sx-bar-note{margin:0;text-align:center;font-size:13px}
+.sx-bar .actions{flex-wrap:nowrap}
+.sx-bar .actions button{flex:1}
+.sx-bar .actions button.primary{flex:2;background:linear-gradient(125deg,#8144ff,#5620ce);border-color:transparent;color:#fff}

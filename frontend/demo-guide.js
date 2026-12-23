@@ -25,6 +25,7 @@
   const box = document.createElement("aside");
   box.className = "yg";
   document.body.append(box);
+  new ResizeObserver(() => document.documentElement.style.setProperty("--yg-space", box.offsetHeight + 22 + "px")).observe(box);
   document.body.style.paddingBottom = "200px";
 
   // Closing is remembered across roles, and a small button brings the guide back.

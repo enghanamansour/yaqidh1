@@ -170,9 +170,9 @@ function decisionBlock(rec) {
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="${L("سبب الرفض (إلزامي)", "Rejection reason (required)")}"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">${L("تأكيد الرفض", "Confirm rejection")}</button><button type="button" data-act="cancel">${L("إلغاء", "Cancel")}</button></div></div>`;
   } else {
-    body = `<p class="muted">${L("هذا هو القرار النهائي لهذا الـcommit.", "This is the final decision for this commit.")}</p><div class="actions"><button type="button" data-act="rejectform">${L("رفض مع السبب", "Reject with reason")}</button><button type="button" class="primary" data-act="approveform">${L("الموافقة على الإطلاق", "Approve release")}</button></div>`;
+    body = `<p class="muted sx-bar-note">${L("قرارك النهائي لهذا الـcommit", "Your final decision for this commit")}</p><div class="actions"><button type="button" class="primary" data-act="approveform">${L("الموافقة على الإطلاق", "Approve release")}</button><button type="button" data-act="rejectform">${L("رفض", "Reject")}</button></div>`;
   }
-  return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">${L("قرارك", "Your decision")}</h3><div class="sx-body">${body}${err}</div></section>`;
+  return `<section id="decision" class="qa-card dv-card sx-decide${done ? "" : " sx-bar"}" aria-label="${L("قرارك", "Your decision")}">${done ? `<h3 class="card-title">${L("قرارك", "Your decision")}</h3>` : ""}<div class="sx-body">${body}${err}</div></section>`;
 }
 
 
@@ -346,9 +346,10 @@ function draw() {
   const row = st.rec && st.list.find(r => r.release_id === st.rec.release_id);
   const g = row && group(row);
   const decide = row && st.tab === g && g === "awaiting" ? decisionBlock(st.rec) : row && st.tab === g && g === "open" ? blockedDecision(st.rec) : "";
-  const below = decide + (st.rec ? findings(st.rec) + fixes(st.rec) : "") + tools() + (st.rec ? historyBlock(st.rec) : "");
+  const bar = decide.includes("sx-bar") ? decide : "";
+  const below = (bar ? "" : decide) + (st.rec ? findings(st.rec) + fixes(st.rec) : "") + tools() + (st.rec ? historyBlock(st.rec) : "");
   $("app").innerHTML = header() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button><header class="greet"><p class="greet-hi">${L("أهلًا بك", "Welcome")}</p><h1 class="greet-title">${L("لوحة متابعة الأمن السيبراني", "Security dashboard")}</h1></header>
-    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div></div></main></div>`;
+    <div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div><div class="qa-below">${below}</div>${bar}</div></main></div>`;
   wire();
 }
 
