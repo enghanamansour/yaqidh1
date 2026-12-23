@@ -78,7 +78,7 @@
     root.innerHTML = `<div class="ld-row"><ol class="ld-chain">${STEPS.map((item, i) => {
       const kind = i < state.step ? "done" : i === state.step ? "now" : "";
       return `<li class="${kind}"${kind === "now" ? ' aria-current="step"' : ""} aria-label="${L(item.title[0], item.title[1])}"><span class="ld-node">${kind === "done" ? "✓" : icon(i)}</span>${i <= state.step ? `<small class="ld-name">${L(item.title[0], item.title[1])}</small>` : ""}</li>`;
-    }).join("")}</ol><div class="ld-main">${card}</div></div>${state.past.length ? `<div class="ld-links"><button type="button" class="restart" data-prev>${L("الخطوة السابقة", "Previous step")}</button>${state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}</div>` : ""}`;
+    }).join("")}</ol><div class="ld-main">${card}</div></div>${state.past.length ? `<div class="ld-links"><button type="button" class="ld-back" data-prev aria-label="${L("الخطوة السابقة", "Previous step")}" title="${L("الخطوة السابقة", "Previous step")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>${state.step < STEPS.length - 1 ? `<button type="button" class="restart" data-to="0">${L("ابدأ من جديد", "Start over")}</button>` : ""}</div>` : ""}`;
     const show = () => {
       window.guideDemo(L);
       // Always bring the new step's number to the top, so the move is seen. / رقم الخطوة الجديدة يطلع فوق دائماً عشان يبان الانتقال.
