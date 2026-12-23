@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1020">
+  <title>لوحة المطوّر | يقظ</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="developer.css?v=82">
+  <link rel="stylesheet" href="landing-demo.css?v=42">
+  <link rel="stylesheet" href="developer-security.css?v=12">
+  <script src="landing-demo.js?v=51" defer></script>
+  <script src="developer.js?v=101" defer></script>
+  <script src="developer-security.js?v=13" defer></script>
+  <script src="demo-switch.js?v=7" defer></script>
+  <script src="demo-guide.js?v=14" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <button type="button" id="menu-open" aria-label="القائمة" aria-controls="desk-nav" aria-expanded="false">☰</button>
+      <div class="brand"><a href="./" class="loop-brand"><img id="logo" src="yaqidh-round-loop-dark.png" alt="يقظ"><i aria-hidden="true"></i></a><span id="header-title"></span></div>
+      <nav id="home-nav" hidden></nav><nav class="header-nav" aria-label="Developer dashboard"><a id="nav-inbox" href="#workspace"></a><a id="nav-analytics" href="#analytics"></a></nav>
+      <div class="header-actions">
+        <a href="?role=login" id="access"></a><select id="repo"></select>
+        <button class="control" id="language"></button>
+        <button class="control theme-toggle" id="theme"></button>
+        <details id="dev-user" hidden>
+          <summary><span id="dev-initial" aria-hidden="true"></span><span class="dev-label"><b id="dev-name" dir="auto"></b><small id="dev-role"></small></span><span aria-hidden="true">⋯</span></summary>
+          <div id="dev-options"><a href="./" id="dev-home"></a></div>
+        </details>
+        <a id="dev-back" href="./" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+  </header>
+  <main id="portal" class="shell" hidden></main><main id="developer" class="shell" hidden>
+    <section class="intro sr-only">
+      <h1 id="title">لوحة المطوّر</h1>
+    </section>
+    <div class="data-source">
+      <span id="demo" class="demo"></span>
+      <span id="connection" role="status"></span>
+      <!-- Personal controls are hidden until the server resolves a developer. -->
+      <!-- نخفي أدوات الحساب إلى أن يتحقق الخادم من هوية المطوّر. -->
+      <button class="control" id="dev-inbox" hidden></button>
+      <button class="control" id="dev-account" hidden></button>
+      <dialog id="dev-dialog" aria-labelledby="dev-title"></dialog>
+      <button class="control" id="refresh-reports" hidden></button>
+      <button class="control" id="switch-source" hidden></button>
+    </div>
+
+    <div id="load" role="status"></div>
+    <div id="dashboard" hidden>
+      <aside id="desk-nav"></aside><div class="desk-body"><h1 id="desk-name"></h1><button class="control" id="scope" hidden></button><div id="other" class="panel" hidden></div><section id="metrics" class="metrics" aria-labelledby="title"></section>
+      <div id="actions"></div><section id="sec-exceptions" hidden></section><div id="workspace" class="workspace">
+        <section class="panel list-panel" aria-labelledby="pull-title">
+          <div class="panel-title"><h2 id="pull-title"></h2><span id="pull-count" class="count"></span></div>
+          <div class="filters">
+            <input id="search" type="search">
+            <select id="status"></select>
+          </div>
+          <div id="category-filter"></div>
+          <div id="requests"></div>
+        </section>
+        <section class="panel details" id="details" tabindex="-1" aria-label="تفاصيل الطلب"></section>
+      </div>
+      <section id="analytics" class="analytics" aria-labelledby="analytics-title">
+        <div class="section-title"><h2 id="analytics-title"></h2><select id="period"></select></div>
+        <div class="charts">
+          <div class="panel chart-panel"><h3 id="trend-title"></h3><div id="trend"></div></div>
+          <div class="panel chart-panel"><h3 id="types-title"></h3><div id="types"></div></div>
+          <div class="panel chart-panel"><h3 id="attempts-title"></h3><div id="attempts-chart"></div></div>
+        </div><div id="more-charts"></div></section></div>
+    </div>
+  </main>
+  <div id="announcement" class="sr-only" role="status"></div>
+</body>
+</html>
