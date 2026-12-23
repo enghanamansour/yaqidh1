@@ -152,6 +152,24 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def enter(role, previous):
+    """جلسة لحساب العرض بدون كلمة مرور. المستدعي يتأكد أن وضع التجربة مفعّل والطلب من نفس الجهاز."""
+    if role not in ("developer", "qa", "security") or role not in ACCOUNTS:
+        return None
+    db = _connect()
+    try:
+        # A demo account the admin disabled stays closed.
+        # حساب العرض اللي عطّله المشرف يبقى مقفول.
+        if not db.execute("SELECT 1 FROM identities WHERE username=? AND state='active'", (role,)).fetchone():
+            return None
+        token = token_urlsafe(32)
+        db.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash(previous or ""),))
+        db.execute("INSERT INTO sessions (token_hash, role, expires) VALUES (?, ?, ?)", (_hash(token), role, time() + LIFETIME))
+        return token
+    finally:
+        db.close()
+
+
 def session_role(token):
     # Expire server-side sessions even if a browser retains a cookie.
     # ننهي الجلسات على الخادم حتى لو احتفظ المتصفح بملف الارتباط.

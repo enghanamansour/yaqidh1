@@ -27,7 +27,7 @@ def login(c, role="developer", password="pw-dev"):
 
 def test_dashboard_assets_are_served_only_from_the_whitelist(client):
     assert client.get("/").status_code == 200 and client.get("/developer.js").status_code == 200
-    assert client.get("/qa.js").status_code == 200 and client.get("/qa.css").status_code == 200
+    assert client.get("/qa.html").status_code == 200 and client.get("/qa.js").status_code == 200 and client.get("/qa.css").status_code == 200
     assert client.get("/pyproject.toml").status_code == 404 and client.get("/.env").status_code == 404
 
 
@@ -123,6 +123,58 @@ def test_ten_wrong_attempts_in_a_minute_lock_the_login(sessions):
         assert demo_session.login("developer", "bad", "") is None
     with pytest.raises(PermissionError):
         demo_session.login("developer", "pw", "")
+
+
+def test_security_dashboard_files_are_served_and_the_security_list_needs_a_login(client):
+    assert client.get("/security.html").status_code == 200 and client.get("/security.js").status_code == 200
+    assert client.get("/security.css").status_code == 200
+    assert client.get("/security").status_code == 401
+
+
+def test_security_list_shows_one_summary_per_release(tmp_path):
+    from backend.security.policy import Decision
+    from backend.security.store import SecurityRecord
+    from backend.shared.models import Finding
+    from backend.shared.models.fingerprint import fingerprint
+
+    app = create_app(Settings(api_token="tok", users="sec:security:tsec",
+                              policy_path=str(Path(__file__).parents[1] / "config" / "policy.yaml")), tmp_path)
+    fp = fingerprint("semgrep", "r", "a.py", "x")
+    f = Finding(tool="semgrep", name="r", file="a.py", line=3, severity="high", original_severity="error",
+                description="d", fingerprint=fp, raw_report={})
+    app.state.security_service.store.save(SecurityRecord(
+        release_id="r-1", commit="c" * 40, scanned_commit="c" * 40, findings=[f],
+        decision=Decision(result="fail", blocking=[fp], reasons=[])))
+    c = TestClient(app, base_url=f"http://{HOST}")
+    rows = c.get("/security", headers={"Authorization": "Bearer tsec"}).json()
+    assert len(rows) == 1 and rows[0]["release_id"] == "r-1" and rows[0]["blocking"] == 1
+    assert rows[0]["decision"] == "fail" and rows[0]["approved"] is False
+
+
+def test_only_fonts_and_logos_are_served_from_assets(client):
+    assert client.get("/assets/yaqidh-dark-transparent.png").status_code == 200
+    assert client.get("/assets/fonts/plex-mono-latin-400.woff2").headers["content-type"].startswith("font/woff2")
+    assert client.get("/assets/../backend/app.py").status_code == 404
+    assert client.get("/assets/%2e%2e/backend/app.py").status_code == 404
+    assert client.get("/security-theme.css").status_code == 200
+
+
+def test_demo_data_exists_only_in_demo_mode(tmp_path, monkeypatch):
+    from backend.security import demo
+    monkeypatch.delenv("YAQIDH_DEMO_MODE", raising=False)
+    off = create_app(Settings(), tmp_path / "off")
+    assert off.state.security_service.store.all() == []
+    assert TestClient(off).post("/security/demo/reset").status_code in (401, 403, 404)
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    on = create_app(Settings(), tmp_path / "on")
+    rows = {r.release_id: r for r in on.state.security_service.store.all()}
+    assert {"PR-128", "PR-123", "PR-121", "PR-127"} <= set(rows)
+    svc = on.state.security_service
+    with pytest.raises(Exception):
+        svc.approve("PR-128", "x")  # فيه ثغرات موقِفة
+    svc.approve("PR-123", "x")  # النظيف يقدر يوافق عليه
+    demo.seed(svc.store)  # الإعادة تمسح قرار الزائر
+    assert svc.get("PR-123").approved_commit == ""
 
 
 # Sign in by username and verify that only the saved workspace opens.
@@ -242,3 +294,57 @@ def test_admin_removal(client, monkeypatch):
     assert not demo_session.session_role(demo)
     assert not demo_session.login("developer", "pw-dev", None)
     assert client.get("/api/admin/overview").json()["sessions"] == 0
+
+
+def test_landing_demo_files_are_served(client):
+    assert client.get("/landing-demo.js").status_code == 200 and client.get("/landing-demo.css").status_code == 200
+
+
+def test_developer_security_files_are_served(client):
+    assert client.get("/developer-security.js").status_code == 200 and client.get("/developer-security.css").status_code == 200
+
+
+def enter(c, role="developer", headers=JSON):
+    return c.post("/api/demo/enter", json={"role": role}, headers=headers)
+
+
+def test_demo_entry_is_closed_outside_demo_mode(client, monkeypatch):
+    monkeypatch.delenv("YAQIDH_DEMO_MODE", raising=False)
+    assert enter(client).status_code == 404
+    assert client.get("/api/session").json() == {"role": None}
+
+
+def test_demo_entry_opens_only_a_demo_workspace_from_this_computer(client, monkeypatch):
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    assert enter(client, "admin").status_code == 400
+    assert enter(client, headers={**JSON, "Origin": "http://evil.example"}).status_code == 403
+    assert enter(client).status_code == 204
+    assert client.get("/api/session").json() == {"role": "developer"}
+
+
+def test_demo_story_moves_one_request_between_the_three_roles(tmp_path, monkeypatch):
+    monkeypatch.setenv("YAQIDH_DEMO_MODE", "1")
+    monkeypatch.setattr(demo_session, "ACCOUNTS", {r: ("00" * 8, "00" * 32) for r in ("developer", "qa", "security")})
+    settings = Settings(api_token="tok", policy_path=str(Path(__file__).parents[1] / "config" / "policy.yaml"))
+    client = TestClient(create_app(settings, tmp_path), base_url=f"http://{HOST}")
+
+    def step():
+        return client.get("/api/demo/story").json()["step"]
+
+    def act(action):
+        return client.post("/api/demo/story", json={"action": action}, headers=JSON).status_code
+
+    enter(client)
+    assert step() == 0 and act("qa_approve") == 409
+    assert act("push") == 200 and act("push") == 200 and step() == 2
+    enter(client, "qa")
+    assert act("push") == 409 and act("qa_approve") == 200
+    enter(client)
+    assert act("push") == 200 and step() == 4
+    service = client.app.state.security_service
+    service.request_exception("PR-128", "D-cve03", "المطوّر")
+    assert step() == 5
+    service.grant_exception("PR-128", "D-cve03", "", "مراجع الأمن")
+    service.approve("PR-128", "مراجع الأمن")
+    assert step() == 6
+    assert act("reset") == 200 and step() == 0

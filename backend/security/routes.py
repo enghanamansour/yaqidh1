@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
+from backend.security import demo
 from backend.security.gate import GateResult
 from backend.security.service import ScanSummary, SecurityError, SecurityService
 from backend.security.store import SecurityRecord
@@ -36,7 +37,11 @@ class ScanRequest(BaseModel):
 
 class ExceptionRequest(BaseModel):
     fingerprint: str
-    justification: str
+    justification: str = ""  # القرار بيد صاحب الأمن، والمبرر اختياري (السياسة تقرر هل هو إلزامي)
+
+
+class ExceptionAskRequest(BaseModel):
+    fingerprint: str
 
 
 class FixRequest(BaseModel):
@@ -57,6 +62,46 @@ class GateRequest(BaseModel):
     qa: QAStatus = QAStatus()
 
 
+class ReleaseRow(BaseModel):
+    release_id: str
+    commit: str
+    findings: int
+    blocking: int
+    decision: str | None
+    tools_not_run: list[str]
+    approved: bool
+    rejected: bool
+    fixes_waiting: int
+
+
+@router.get("", dependencies=[Anyone])
+def list_releases(service: Service) -> list[ReleaseRow]:
+    """قائمة الطلبات للوحة (الأحدث أول): ملخص لكل طلب، والتفاصيل من GET /security/{id}."""
+    rows = []
+    for r in service.store.all():
+        rows.append(ReleaseRow(
+            release_id=r.release_id, commit=r.commit, findings=len(r.findings),
+            blocking=len(r.decision.blocking) if r.decision else 0, decision=r.decision.result if r.decision else None,
+            tools_not_run=r.tools_not_run, approved=bool(r.approved_commit) and r.approved_commit == r.commit,
+            rejected=bool(r.rejected_commit) and r.rejected_commit == r.commit,
+            fixes_waiting=sum(1 for k, f in r.fixes.items() if f.proven and f.commit == r.commit and k not in r.fix_decisions)))
+    return rows
+
+
+@router.get("/demo", dependencies=[Anyone])
+def demo_info() -> dict:
+    return {"enabled": demo.enabled()}
+
+
+@router.post("/demo/reset")
+def demo_reset(service: Service, _: Principal = Depends(require_role("security"))) -> dict:
+    """زر «إعادة التجربة»: يرجّع بيانات التجربة. يشتغل فقط في وضع التجربة."""
+    if not demo.enabled():
+        raise HTTPException(status_code=404, detail="غير متاح")
+    demo.seed(service.store)
+    return {"ok": True}
+
+
 @router.post("/{release_id}/scan")
 def scan(release_id: str, body: ScanRequest, service: Service,
          _: Principal = Depends(require_role("developer", "system"))) -> ScanSummary:
@@ -72,6 +117,25 @@ def record(release_id: str, service: Service) -> SecurityRecord:
     try:
         return service.get(release_id)
     except ValueError as e:
+        raise _bad(e) from e
+
+
+@router.post("/{release_id}/exception-requests")
+def request_exception(release_id: str, body: ExceptionAskRequest, service: Service,
+                      who: Principal = Depends(require_role("developer"))) -> ScanSummary:
+    """المطوّر يطلب استثناء لثغرة متوسطة. صاحب الأمن هو اللي يقرر."""
+    try:
+        return service.request_exception(release_id, body.fingerprint, who.name)
+    except (SecurityError, ValueError) as e:
+        raise _bad(e) from e
+
+
+@router.post("/{release_id}/exception-requests/reject")
+def reject_exception_request(release_id: str, body: ExceptionAskRequest, service: Service,
+                             who: Principal = Depends(require_role("security"))) -> ScanSummary:
+    try:
+        return service.reject_exception_request(release_id, body.fingerprint, who.name)
+    except (SecurityError, ValueError) as e:
         raise _bad(e) from e
 
 
