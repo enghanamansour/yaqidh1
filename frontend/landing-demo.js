@@ -72,7 +72,7 @@
     const card = `<div class="ld-card" role="status"><div class="ld-head"><span class="ld-art" aria-hidden="true"></span><b>${L("مرشد يَقِـــظ", "Yaqidh guide")}</b>${state.past.length ? `<button type="button" class="ld-back" data-prev aria-label="${L("الخطوة السابقة", "Previous step")}" title="${L("الخطوة السابقة", "Previous step")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>` : ""}</div>
       <p>${esc(L(say[0], say[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>').replace(NAMES, '<strong class="ld-role">$&</strong>')}</p>
       ${step.checks && !state.returned ? `<ul class="ld-checks">${step.checks.map(([kind, ar, en]) => `<li class="${kind}"><i aria-hidden="true">${kind === "ok" ? "✓" : "✕"}</i><span>${L(ar, en)}</span></li>`).join("")}</ul><p class="ld-then">${esc(L(step.then[0], step.then[1])).replace(ROLE_WORDS, '$1<strong class="ld-role">$2</strong>')}</p>` : ""}
-      ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=8`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
+      ${shot(step.extra && !state.returned ? step.extra : `demo-step${state.step + 1}.png?v=9`, step.extra && !state.returned ? step.alt : step.title, state.step === 0)}
       <div class="ld-actions">${go.map(([ar, en, to, kind]) => `<button type="button" class="${kind || "main"}" data-to="${to}"${kind ? " data-back" : ""}>${L(ar, en)}</button>`).join("")}</div></div>`;
     // All numbers sit in one column beside the card, none above or below it. / الأرقام بعمود واحد بجنب البطاقة، مو فوقها ولا تحتها.
     root.innerHTML = `<div class="ld-row"><ol class="ld-chain">${STEPS.map((item, i) => {
