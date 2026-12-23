@@ -20,8 +20,8 @@
       // Shown one after another instead of a screenshot, so the testing is seen happening. / تظهر وحدة بعد وحدة بدل الصورة.
       checks: [["ok", "فتح التطبيق في المتصفح", "Opened the app in a browser"], ["ok", "جرّب الخصائص المطلوبة", "Tried the required features"], ["bad", "وجد مشكلة وحدّد مكانها", "Found a problem and located it"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
-    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة البشري: وافق، أو أرجع الطلب للمطوّر.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the human QA reviewer: approve, or send it back to the developer."],
-      go: [["موافقة الجودة", "Approve quality", 3], ["إرجاع للمطوّر", "Send back to the developer", 1, "ghost"]] },
+    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِـــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة البشري: وافق على الطلب.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the human QA reviewer: approve the request."],
+      go: [["موافقة الجودة", "Approve quality", 3]] },
     { role: 0, after: 4, title: ["فحص الأمن", "Security check"], say: ["يَقِـــظ الآن مختبر الأمن (Security Tester).", "Yaqidh is now your Security Tester."],
       extra: "demo-step4b.png", alt: ["المطوّر يوافق على إصلاح أمني على الجوال", "the developer approves a security fix on a phone"],
       checks: [["ok", "بدأ الفحص الأمني وشغّل أداتَي Semgrep وTrivy", "Started the security check and ran Semgrep and Trivy"], ["bad", "رصد ثغرات خطيرة وثغرة متوسطة", "Found high findings and a medium one"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],

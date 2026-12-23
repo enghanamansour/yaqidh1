@@ -12,7 +12,7 @@
   const steps = [
     ["developer", "أنت الآن <b>المطوّر</b>. اضغط <em>«ارفع على GitHub»</em>، وسيفحص <b>يَقِـــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press <em>Push to GitHub</em> and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
     ["developer", "<b>يَقِـــظ</b> وجد مشكلة واقترح لها إصلاحًا.", "<b>Yaqidh</b> found a problem and suggested a fix.", [["push","ارفع التعديل","Push the fix"]]],
-    ["qa", "أنت الآن <b>مراجع الجودة</b>. القرار لك.", "You are the <b>QA reviewer</b>. You decide.", [["qa_approve","موافقة","Approve"],["qa_return","أرجع للمطوّر","Return"]]],
+    ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>QA reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا.", "The security scan found vulnerabilities and suggested fixes.", [["push","ارفع التعديل","Push the fix"]]],
     ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", [["find","ودّني للزر","Show me the button"]]],
     ["security", "أنت الآن <b>مراجع الأمن</b>. وافق على <em>الاستثناء</em> ثم على <em>الإطلاق</em>.", "You are the <b>security reviewer</b>. Approve the <em>exception</em>, then the <em>release</em>.", [["find","ودّني للزر","Show me the button"]]],
