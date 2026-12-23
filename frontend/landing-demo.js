@@ -33,7 +33,7 @@
       go: [["الموافقة على الاستثناء", "Approve exception", 6]] },
     { role: 2, title: ["موافقة الأمن", "Security approval"], say: ["لم تعد هناك ثغرات توقف إطلاق المنتج. دورك الآن مراجع الأمن البشري: وافق على إطلاق المنتج أو ارفض.", "Nothing blocks the release now. You are the human security reviewer: approve the release or reject."],
       go: [["الموافقة على الإطلاق", "Approve the release", 7], ["رفض مع السبب", "Reject with a reason", 3, "ghost"]] },
-    { role: 3, title: ["الإصدار", "Release"], say: ["انتهت القصة: الطلب جاهز للإطلاق. الموافقة مربوطة بهذه النسخة فقط، وأي تعديل جديد يعيد الفحص من البداية.", "That's the story: the request is ready to release. The approval is bound to this revision only; any new change starts the checks again."],
+    { role: 3, title: ["الإصدار", "Release"], say: ["المنتج جاهز للإطلاق.", "The product is ready to release."],
       go: [["ابدأ من جديد", "Start over", 0]] }
   ];
   const RETURNED = ["المراجع رجّع الطلب للمطوّر. دورك الآن مطوّر: عدّل الكود وارفعه من جديد ليفحصه يَقِـــظ مرة أخرى.", "The reviewer sent the request back. You are the developer: change the code and push again so Yaqidh re-checks it."];
