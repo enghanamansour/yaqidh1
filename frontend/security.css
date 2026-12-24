@@ -320,3 +320,8 @@ html[dir=ltr] .sx-side{transform:translateX(-100%)}
 @media(max-width:360px){.top .brand{width:96px}.top .toolbar{gap:4px}}
 .qa-page .qa-main{display:grid;gap:16px;align-content:start}
 .qa-page .qa-main .qa-solo.qa-verdict{height:auto}
+
+/* Same plain language and theme signs as the other pages. / نفس رموز بقية الصفحات بدون دائرة. */
+.top .top-control button,.top .top-control button[aria-pressed=true]{width:36px;height:36px;padding:0;border:0;border-radius:0;background:none;color:var(--muted);font-weight:700;font-variant-emoji:text}
+@media(max-width:700px){.top.top{min-height:62px;padding-block:8px}.top .top-logo img{width:92px}}
+.top .top-control button[data-act=theme]{font-size:19px}

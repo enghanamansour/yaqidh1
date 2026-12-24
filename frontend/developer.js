@@ -160,7 +160,7 @@ function renderControls() {
   $("nav-analytics").textContent = t("analytics");
   $("nav-inbox").parentElement.setAttribute("aria-label", t("title"));
   $("language").textContent = page==="developer" ? D("EN","ع") : t("language");
-  $("theme").textContent = state.theme === "dark" ? "☀" : "☾";
+  $("theme").textContent = state.theme === "dark" ? "☀︎" : "☾︎";
   $("theme").setAttribute("aria-label",t("theme"));
   $("theme").title = t("theme");
   $("search").placeholder = t("search");
@@ -276,7 +276,9 @@ function journeyMap(row) {
     const done=ready||i<cur, here=!ready&&i===cur, x=X(i), kind=done?"done":here?"now "+tone:"todo";
     if(here) svg+=`<circle class="jm-halo ${tone}" cx="${x}" cy="62" r="21"/>`;
     svg+=`<circle class="jm-st ${kind}" cx="${x}" cy="62" r="${here?15:12}"/><text class="jm-mark ${kind}" x="${x}" y="67">${done?"✓":here?(bad?"✕":"…"):i===5?"⚑":i+1}</text>`;
-    svg+=`<text class="jm-name ${kind}" x="${x}" y="99">${D(ar1,en1)}<tspan x="${x}" dy="15">${D(ar2,en2)}</tspan></text>`;
+    // Each line is its own text: iPhone Safari breaks Arabic letters apart when a tspan starts a new line.
+    // كل سطر نص لحاله: سفاري الآيفون يقطّع الحروف العربية إذا انكسر السطر بـ tspan.
+    svg+=`<text class="jm-name ${kind}" x="${x}" y="99">${D(ar1,en1)}</text><text class="jm-name ${kind}" x="${x}" y="114">${D(ar2,en2)}</text>`;
   });
   const px=X(cur), pin=Math.min(Math.max(px,36),324);
   svg+=`<rect class="jm-pin ${tone}" x="${pin-34}" y="4" width="68" height="22" rx="11"/><path class="jm-pin ${tone}" d="M${px-6} 25 L${px} 34 L${px+6} 25 Z"/><text class="jm-pin-text" x="${pin}" y="19">${ready?D("جاهز","Ready"):D("أنت هنا","You are here")}</text>`;
@@ -1779,10 +1781,11 @@ function showPortal() {
   // Reuse existing controls and their permissions inside the developer toolbar.
   // ننقل أدوات المطوّر نفسها مع الاحتفاظ بصلاحياتها ووظائفها.
   document.body.classList.toggle("dev-page",dev);
-  $("dev-back").hidden=!dev;
+  // The QA page of the demo has the same back arrow. / صفحة الجودة لها نفس سهم الرجوع.
+  $("dev-back").hidden=!(dev || page==="qa");
+  $("dev-back").ariaLabel=L("العودة للرئيسية","Back to home");
   if (dev) {
     $("desk-name").after($("repo"));
-    $("dev-back").ariaLabel=L("العودة للرئيسية","Back to home");
   } else {
     $("language").before($("repo"));
   }

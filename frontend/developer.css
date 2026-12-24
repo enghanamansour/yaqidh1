@@ -1235,3 +1235,18 @@ html[lang=en] .with-avatar::before { content:"S"; }
   .story-art .art-float.late{animation-delay:-2s !important}
   .story-art .art-link{animation:art-link 1s linear infinite !important}
 }
+
+/* One header everywhere: plain language and theme signs, the same height, logo and colour line.
+   هيدر واحد لكل الصفحات: رمزا اللغة والمظهر بدون خلفية ولا إطار، ونفس الارتفاع والشعار والخط الملون. */
+body .header .header-actions.header-actions :is(#language,#theme){display:grid;place-items:center;flex:none;width:36px;height:36px;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--muted);font-weight:700;font-variant-emoji:text}
+body .header .header-actions.header-actions #theme{font-size:19px !important}
+body .header::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,#ed36d5,#905aff,#31d7db);pointer-events:none}
+body .header:not(:is(.landing *)){position:sticky;top:0;z-index:15}
+@media(max-width:700px){
+  body .header .header-inner{min-height:62px;padding-block:8px;column-gap:6px}
+  body .header .brand.brand .loop-brand{width:92px}
+  body .header .header-inner.header-inner{min-height:62px}
+  body .header .header-actions{width:auto;margin-inline-start:auto;flex-wrap:nowrap;gap:4px}
+}
+.header-actions #dev-back{display:grid;place-items:center;flex:none;width:36px;height:40px;color:inherit;padding:0}
+.header-actions #dev-back[hidden]{display:none}

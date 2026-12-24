@@ -51,7 +51,7 @@ function header() {
   const [who, what] = canDecide() ? ["مراجع الجودة", "فريق ضمان الجودة"] : ["المشرف", "معاينة للقراءة فقط"];
   const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="رجوع" title="رجوع"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
   return `<header class="top"><div class="top-navigation"><div class="top-start"><a class="top-logo" href="/" aria-label="يَقِــــظ · الرئيسية"><img class="brand" alt="يَقِــــظ" src="${logo()}"></a></div><nav></nav></div>
-    <div class="toolbar"><div class="top-control" role="group" aria-label="المظهر"><button type="button" data-act="theme" aria-pressed="false" aria-label="${light ? "الوضع الغامق" : "الوضع الفاتح"}" title="${light ? "الوضع الغامق" : "الوضع الفاتح"}">${light ? "☾" : "☀"}</button></div>
+    <div class="toolbar"><div class="top-control" role="group" aria-label="المظهر"><button type="button" data-act="theme" aria-pressed="false" aria-label="${light ? "الوضع الغامق" : "الوضع الفاتح"}" title="${light ? "الوضع الغامق" : "الوضع الفاتح"}">${light ? "☾︎" : "☀︎"}</button></div>
     <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">${who[0]}</span><span class="acct-text"><b>${who}</b><small>${what}</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">تسجيل الخروج</button></div></div>${back}</div></header>`;
 }
 
