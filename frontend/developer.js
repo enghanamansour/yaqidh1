@@ -1356,17 +1356,8 @@ function drawLanding(L) {
     note.after(replay);
   }
   $("orbit").append(mark);
-  // Scrub the journey as the diagram crosses the viewport, then resume playback.
-  // يتبع العرض التمرير داخل الرسم، ثم يستأنف التشغيل ما لم يوقفه المستخدم.
-  if (drawLanding.scroll) window.removeEventListener("scroll",drawLanding.scroll);
-  drawLanding.scroll = () => {
-    if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const box = $("orbit").getBoundingClientRect();
-    const progress = (innerHeight * .7 - box.top) / (box.height + innerHeight * .3);
-    if (progress < 0 || progress > 1) return;
-    elapsed = progress * (story.length - .15) * 2700;
-  };
-  window.addEventListener("scroll",drawLanding.scroll,{passive:true});
+  // The journey plays on its own. Following the scroll made a touch jump to a later step.
+  // الرحلة تشتغل لحالها. ربطها بالتمرير كان يخلي لمسة الشاشة تقفز لمرحلة ثانية.
   // Only the ambient light follows the pointer. The logo stays fixed.
   // يتبع الضوء حركة المؤشر ويبقى الشعار في مكانه.
   $("orbit").onpointermove = event => {
