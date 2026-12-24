@@ -1116,7 +1116,6 @@ function aboutArt(L){
     </defs>
     <ellipse cx="300" cy="220" rx="300" ry="216" fill="url(#yaBloom)"/>
     <g data-illustration="0">
-      <circle cx="300" cy="215" r="200" fill="#5b21d6" opacity=".26"/><path d="M300 15a200 200 0 0 0 0 400Z" fill="#0f766e" opacity=".48"/>
       <circle cx="300" cy="215" r="128" fill="url(#yaGlass)" stroke="url(#yaIce)" stroke-width="5"/>
       <!-- أيقونة المرشد بالأبيض، ومقصوص منها فقاعة الشات -->
       <image href="assets/guide-agent.png" x="206" y="89" width="240" height="240" filter="url(#yaWhite)" clip-path="url(#yaNoChat)"/>
