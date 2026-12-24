@@ -1250,3 +1250,7 @@ body .header:not(:is(.landing *)){position:sticky;top:0;z-index:15}
 }
 .header-actions #dev-back{display:grid;place-items:center;flex:none;width:36px;height:40px;color:inherit;padding:0}
 .header-actions #dev-back[hidden]{display:none}
+/* Square framed language and theme buttons, always the short sign. / زرّين مربعين بإطار، واللغة مختصرة. */
+body .header .header-actions.header-actions :is(#language,#theme){width:38px;height:38px;border:1px solid var(--line);border-radius:10px;font-size:.85rem !important}
+body .header .header-actions.header-actions #theme{font-size:18px !important}
+body .header .header-actions #language::before{content:none !important}

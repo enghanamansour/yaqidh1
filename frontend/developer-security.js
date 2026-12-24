@@ -66,7 +66,7 @@
       shown ? `<span class="sec-pair one"><button type="button" class="control" ${data} data-decision="rejected">${L("رفض الإصلاح", "Decline fix")}</button></span>` : ""}`;
   }
 
-  const fixBlock = () => !fixes.length ? "" : `<h3>${L("الإصلاحات المجرّبة", "Verified fixes")}</h3>
+  const fixBlock = () => !fixes.length ? "" : `<h3>${L("الإصلاحات المقترحة", "Proposed fixes")}</h3>
     <p class="meta">${L("نجحت في نسخة معزولة.", "Passed on an isolated copy.")}</p>
     <ul>${fixes.map(row => `<li class="sec-fix"><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.names.join(", "))}</bdi></span></span>
       ${fixActions(row)}</li>`).join("")}</ul>`;
@@ -134,7 +134,7 @@
     const empty = count ? "" : `<p class="meta">${L("ما فيه شيء أمني ينتظرك الآن.", "Nothing on security is waiting for you.")}</p>`;
     const body = view === "sec-requests" ? requestList()
       : view === "sec-findings" ? findingList()
-      : view === "sec-fixes" ? fixBlock() || nothing("ما فيه إصلاح مجرّب ينتظرك.", "No verified fix is waiting for you.")
+      : view === "sec-fixes" ? fixBlock() || nothing("ما فيه إصلاح مقترح ينتظرك.", "No proposed fix is waiting for you.")
       : view === "sec-reports" ? reportList()
       : view === "sec-activity" ? eventList()
       : view === "sec-exceptions" ? exceptionBlock() || nothing("ما فيه ثغرات تقدر تطلب لها استثناء.", "Nothing to request an exception for.")

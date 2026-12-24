@@ -34,7 +34,7 @@ const labels = {
   loadError:["تعذّر تحميل تقارير المطوّر.","Developer reports could not be loaded."], retry:["إعادة التحميل","Retry"],
   category:["نوع المشكلة","Finding type"], clear:["مسح فلتر المشكلة","Clear finding filter"],
   inbox:["مساحة المراجعة","Review workspace"], next:["الإجراء التالي","Next action"],
-  reviewPatch:["راجع الإصلاح المجرّب","Review the verified fix"],
+  reviewPatch:["راجع الإصلاح المقترح","Review the proposed fix"],
   investigate:["راجع نتائج الفحص","Inspect the findings"],
   follow:["تابع حالة النسخة","Track this revision"],
   openReport:["افتح التقرير","Open report"],
@@ -159,7 +159,7 @@ function renderControls() {
   $("nav-inbox").textContent = t("inbox");
   $("nav-analytics").textContent = t("analytics");
   $("nav-inbox").parentElement.setAttribute("aria-label", t("title"));
-  $("language").textContent = page==="developer" ? D("EN","ع") : t("language");
+  $("language").textContent = D("EN","ع");  // Always the short sign. / دايمًا مختصر.
   $("theme").textContent = state.theme === "dark" ? "☀︎" : "☾︎";
   $("theme").setAttribute("aria-label",t("theme"));
   $("theme").title = t("theme");
@@ -188,7 +188,7 @@ function navigation() {
     overview:["M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",D("نظرة عامة","Overview")],
     requests:["M6 6v12M4 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0M4 20a2 2 0 1 0 4 0 2 2 0 1 0-4 0M18 20V9q0-5-5-5m3-3-3 3 3 3",t("pulls")],
     issues:["M12 3 2 21h20ZM12 10v4m0 3v1",D("المشكلات","Issues")],
-    fixes:["M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17 4h6",D("الإصلاحات المجرّبة","Verified fixes")],
+    fixes:["M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17 4h6",D("الإصلاحات المقترحة","Proposed fixes")],
     reports:["M5 2h10l5 5v15H5ZM9 12h7M9 16h5",D("التقارير","Reports")],
     activity:["M3 12a9 9 0 1 1 3 7M3 6v6h6M12 7v6l4 2",t("timeline")]
   };

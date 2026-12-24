@@ -325,3 +325,5 @@ html[dir=ltr] .sx-side{transform:translateX(-100%)}
 .top .top-control button,.top .top-control button[aria-pressed=true]{width:36px;height:36px;padding:0;border:0;border-radius:0;background:none;color:var(--muted);font-weight:700;font-variant-emoji:text}
 @media(max-width:700px){.top.top{min-height:62px;padding-block:8px}.top .top-logo img{width:92px}}
 .top .top-control button[data-act=theme]{font-size:19px}
+/* Square framed buttons, like the other pages. / أزرار مربعة بإطار مثل بقية الصفحات. */
+.top .top-control button,.top .top-control button[aria-pressed=true]{width:38px;height:38px;border:1px solid var(--line);border-radius:10px}
