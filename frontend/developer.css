@@ -1220,3 +1220,11 @@ html[lang=en] .with-avatar::before { content:"S"; }
  .dev-page .header .header-actions {flex:none}
  .dev-page .header .header-inner {padding-inline:1.5vw}
 }
+
+/* About art: the agent between security and quality. / رسمة «عن يقظ»: الوكيل بين الأمن والجودة. */
+.story-art text{font-size:36px;font-weight:700;stroke:none}
+.story-art .art-sec{fill:#5be8dd}.story-art .art-qa{fill:#c4a8ff}
+[data-theme="light"] .story-art .art-sec{fill:#0f766e}[data-theme="light"] .story-art .art-qa{fill:#5b21d6}
+.art-float{animation:art-float 4s ease-in-out infinite}.art-float.late{animation-delay:-2s}
+@keyframes art-float{50%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.art-float{animation:none}}

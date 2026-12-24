@@ -1068,7 +1068,7 @@ function homeContent(L) {
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
     <section id="about" aria-labelledby="story-title">
-      <div class="story-visual">${aboutArt()}</div>
+      <div class="story-visual">${aboutArt(L)}</div>
       <div class="story-text">
         <small dir="ltr">01  /  YAQIDH</small>
         <h2 id="story-title">${L("عن يَقِــــظ","About Yaqidh")}</h2>
@@ -1102,8 +1102,7 @@ function homeContent(L) {
 // Draw a continuous ribbon for the two roles, isolated testing and recorded evidence.
 // يرسم الشريط دورَي الوكيل ثم الاختبار المعزول وتوثيق الأدلة.
 let aboutIndex=0, aboutFull=false;
-function aboutArt(){
-  const loop="M300 215 C180 10 42 82 42 215 S180 420 300 215 S558 10 558 215 S420 420 300 215Z";
+function aboutArt(L){
   const layers=[-1,0,1].map((n,i)=>`<g transform="translate(300 ${204+n*72})">
     <path d="M-184 -14 -18 -99 Q0 -108 18 -99 L184 -14 Q208 0 184 14 L18 99 Q0 108 -18 99 L-184 14 Q-208 0 -184 -14Z" fill="url(#yaGlass)" stroke="url(#yaIce)" stroke-width="2"/>
     ${i===0?'<path d="m-32 -18 -40 18 40 18M32 -18 72 0 32 18M12 -28 -12 28" stroke="#fff" stroke-width="8"/>':""}</g>`).reverse().join("");
@@ -1111,16 +1110,21 @@ function aboutArt(){
     <defs>
       <linearGradient id="yaIce" x1="0" y1="0" x2="1" y2=".4"><stop stop-color="#6431f5"/><stop offset=".27" stop-color="#cdb5ff"/><stop offset=".52" stop-color="#9550ff"/><stop offset=".75" stop-color="#6230f6"/><stop offset="1" stop-color="#5be8dd"/></linearGradient>
       <linearGradient id="yaGlass" x2=".9" y2="1"><stop stop-color="#b48aff"/><stop offset=".45" stop-color="#632de2"/><stop offset="1" stop-color="#241252"/></linearGradient>
+      <filter id="yaWhite" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -1 0 0 1 0"/></filter>
+      <clipPath id="yaNoChat"><path clip-rule="evenodd" d="M206 89H357V176H446V329H206ZM274 247H336V309H274Z"/></clipPath>
       <radialGradient id="yaBloom"><stop stop-color="#763afa" stop-opacity=".36"/><stop offset="1" stop-color="#713dee" stop-opacity="0"/></radialGradient>
     </defs>
     <ellipse cx="300" cy="220" rx="300" ry="216" fill="url(#yaBloom)"/>
     <g data-illustration="0">
-      ${Array.from({length:32},(_,i)=>`<path d="${loop}" transform="translate(300 215) rotate(${(i-16)*.54-7}) scale(${.92+i*.004} ${.69+i*.016}) translate(-300 -215)" stroke="url(#yaIce)" stroke-width="${i%15?1.25:2.4}" opacity="${i%15?.48:1}"/>`).join("")}
-      <g transform="rotate(-7 300 215)">
-        <path class="story-trace" pathLength="100" d="${loop}" stroke="#ede5ff" stroke-width="5"/>
-        <g transform="translate(153 215)"><circle r="53" fill="url(#yaGlass)" stroke="#cfbaff" stroke-width="2"/><path d="M-21 1 -6 16 23 -15" stroke="white" stroke-width="7"/></g>
-        <g transform="translate(447 215)"><path d="M0 -54 47 -36V0Q46 35 0 59Q-46 35 -47 0V-36Z" fill="url(#yaGlass)" stroke="#badfff" stroke-width="2"/><rect x="-16" y="-5" width="32" height="26" rx="5" fill="#fff"/><path d="M-10 -5v-9a10 10 0 0 1 20 0v9" stroke="#fff" stroke-width="5"/></g>
-      </g>
+      <circle cx="300" cy="215" r="200" fill="#5b21d6" opacity=".26"/><path d="M300 15a200 200 0 0 0 0 400Z" fill="#0f766e" opacity=".48"/>
+      <circle cx="300" cy="215" r="128" fill="url(#yaGlass)" stroke="url(#yaIce)" stroke-width="5"/>
+      <!-- أيقونة المرشد بالأبيض، ومقصوص منها فقاعة الشات -->
+      <image href="assets/guide-agent.png" x="206" y="89" width="240" height="240" filter="url(#yaWhite)" clip-path="url(#yaNoChat)"/>
+      <!-- رمز المطوّر على اللابتوب بدل المفتاح -->
+      <path d="M291 265 278 277 291 289M317 265 330 277 317 289M309 261 299 293" fill="none" stroke="#fff" stroke-width="5.5"/>
+      <g transform="translate(92 196)"><g class="art-float"><path d="M0-56 48-39V3Q45 43 0 61Q-45 43-48 3V-39Z" fill="#0f7f72" stroke="#a7fff2" stroke-width="3"/><rect x="-19" y="-7" width="38" height="31" rx="6" fill="#fff"/><path d="M-11-7v-10a11 11 0 0 1 22 0v10" stroke="#fff" stroke-width="6"/></g></g>
+      <g transform="translate(508 196)"><g class="art-float late"><rect x="-41" y="-52" width="82" height="106" rx="13" fill="#6d35e8" stroke="#e4d8ff" stroke-width="3"/><rect x="-19" y="-63" width="38" height="21" rx="8" fill="#fff"/>${[-19,9,37].map(y=>`<path d="M-26 ${y}l7 7 13-13M6 ${y}h20" stroke="#fff" stroke-width="6"/>`).join("")}</g></g>
+      <text class="art-sec" x="92" y="312" text-anchor="middle">${L("الأمن","Security")}</text><text class="art-qa" x="508" y="312" text-anchor="middle">${L("الجودة","QA")}</text>
     </g>
     <g data-illustration="1">${layers}
       <g class="story-scan"><path d="M73 159H527" stroke="#76ffe1" stroke-width="3"/><circle cx="300" cy="159" r="6" fill="white"/></g>
