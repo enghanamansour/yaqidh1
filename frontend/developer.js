@@ -1758,7 +1758,7 @@ async function startPortal() {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.onload=resolve; script.onerror=reject;
-        script.src="developer-data.js?v=39&role="+role;
+        script.src="developer-data.js?v=40&role="+role;
         document.head.append(script);
       });
       await load();

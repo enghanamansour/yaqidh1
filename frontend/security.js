@@ -411,12 +411,12 @@ async function openRelease(id) {
   draw();
 }
 
-// A guided demo visit shows only request #128, once it reaches security.
-// في زيارة العرض ما يظهر إلا طلب 128، وبعد ما يوصل للأمن.
+// All sample requests show in the demo; #128 joins them once it reaches security.
+// كل الطلبات التجريبية تظهر، وطلب 128 ينضم لها بعد ما يوصل للأمن.
 async function storyOnly(list) {
   if (!sessionStorage.getItem("yaqidhDemo")) return list;
   const story = await fetch("/api/demo/story", {cache:"no-store"}).then(r => r.ok ? r.json() : null).catch(() => null);
-  return !story ? list : story.step < 3 ? [] : list.filter(r => r.release_id === "PR-128");
+  return story && story.step < 3 ? list.filter(r => r.release_id !== "PR-128") : list;
 }
 
 async function load(keep) {

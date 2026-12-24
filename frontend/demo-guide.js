@@ -20,7 +20,7 @@
   ];
 
   const style = document.createElement("style");
-  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:12px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg p em{color:#db2777;font-style:normal;font-weight:700}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg-find #sec-exceptions button[data-finding],.yg-find [data-act=exc],.yg-find [data-act=approveform],.yg-find [data-act=approve]{outline:3px solid #db2777;outline-offset:3px}.yg .again{border:0;padding:8px 0 0;color:#5b21d6;text-decoration:underline;text-underline-offset:3px}.yg.closed{inset-inline:auto 12px;width:auto;padding:0;background:none;box-shadow:none}";
+  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:12px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg p em{color:#db2777;font-style:normal;font-weight:700}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg-find #sec-exceptions button[data-release=PR-128][data-finding],.yg-find [data-act=exc],.yg-find [data-act=approveform],.yg-find [data-act=approve]{outline:3px solid #db2777;outline-offset:3px}.yg .again{border:0;padding:8px 0 0;color:#5b21d6;text-decoration:underline;text-underline-offset:3px}.yg.closed{inset-inline:auto 12px;width:auto;padding:0;background:none;box-shadow:none}";
   document.head.append(style);
   const box = document.createElement("aside");
   box.className = "yg";
@@ -51,15 +51,19 @@
   // ننزل للزر في اللوحة ونحط حوله إطار، والزائر يضغطه بنفسه.
   async function find(button) {
     button.disabled = false;
-    let selector = "#sec-exceptions button[data-finding]";
+    // Other sample requests have their own buttons, so aim at #128 only. / طلبات ثانية لها أزرارها، فنقصد 128.
+    let selector = '#sec-exceptions button[data-release="PR-128"][data-finding]';
     if (current === "security") {
       // The approval buttons sit inside the request, so open it first.
       // أزرار الموافقة داخل الطلب، فنفتحه أول.
       selector = '[data-act="exc"],[data-act="approveform"],[data-act="approve"]';
-      if (!document.querySelector(selector)) {
-        if (!document.querySelector('[data-act="open"][data-id="PR-128"]')) document.querySelector('[data-act="page"][data-id="requests"]')?.click();
-        document.querySelector('[data-act="open"][data-id="PR-128"]')?.click();
-      }
+      // Another request may be open, so go to the list and open #128.
+      // ممكن طلب ثاني مفتوح، فنروح للقائمة ونفتح 128.
+      const open128 = () => document.querySelector('[data-act="open"][data-id="PR-128"]');
+      document.querySelector('[data-act="page"][data-id="requests"]')?.click();
+      for (let i = 0; i < 20 && !open128(); i++) await new Promise(done => setTimeout(done, 150));
+      open128()?.click();
+      await new Promise(done => setTimeout(done, 400));
     } else document.querySelector('#desk-nav [data-view="overview"]')?.click();
     let target = null;
     for (let i = 0; i < 20 && !(target = document.querySelector(selector)); i++) await new Promise(done => setTimeout(done, 150));
