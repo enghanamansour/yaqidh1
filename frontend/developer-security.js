@@ -6,7 +6,7 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const get = async path => { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
-  let rows = [], fixes = [], rejected = [], releases = [], open = [], titles = {}, note = "";
+  let rows = [], fixes = [], rejected = [], releases = [], open = [], saved = [], titles = {}, note = "";
   // "PR-128" reads as "#128 · title", the same way the developer's own list names it.
   const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + titles[id] : "");
 
@@ -25,6 +25,7 @@
       releases = await storyOnly(await get("/security"));
       const every = await Promise.all(releases.map(r => get("/security/" + encodeURIComponent(r.release_id))));
       titles = Object.fromEntries(every.map(rec => [rec.release_id, rec.title]));
+      saved = every;
       const all = every.filter((rec, i) => !releases[i].approved);
       // A rejected revision shows its reason only; nothing is left to decide on it.
       const isRejected = rec => !!rec.rejected_commit && rec.rejected_commit === rec.commit;
@@ -65,7 +66,7 @@
       shown ? `<span class="sec-pair one"><button type="button" class="control" ${data} data-decision="rejected">${L("رفض الإصلاح", "Decline fix")}</button></span>` : ""}`;
   }
 
-  const fixBlock = () => !fixes.length ? "" : `<h3>${L("إصلاحات أمنية مقترحة", "Proposed security fixes")}</h3>
+  const fixBlock = () => !fixes.length ? "" : `<h3>${L("الإصلاحات المجرّبة", "Verified fixes")}</h3>
     <p class="meta">${L("نجحت في نسخة معزولة.", "Passed on an isolated copy.")}</p>
     <ul>${fixes.map(row => `<li class="sec-fix"><span><strong>${esc(row.fx.explanation || row.names.join("، "))}</strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.names.join(", "))}</bdi></span></span>
       ${fixActions(row)}</li>`).join("")}</ul>`;
@@ -104,6 +105,27 @@
     }).join("")}</ul>`;
   }
 
+  // Tool reports and the event log of each request, as saved by the security stage.
+  // تقارير الأدوات وسجل الأحداث لكل طلب كما حفظتها مرحلة الأمن.
+  const TOOLS = { semgrep: "Semgrep", trivy: "Trivy" };
+  const EVENTS = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"],
+    exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"],
+    approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["commit جديد", "New commit"] };
+
+  function reportList() {
+    const list = saved.flatMap(rec => Object.keys(rec.reports || {}).map(id => ({ rec, id })));
+    if (!list.length) return nothing("ما فيه تقارير بعد.", "No reports yet.");
+    return `<ul>${list.map(({ rec, id }) => `<li><span><strong><bdi>${esc(TOOLS[id] || id)}</bdi></strong><span class="meta"><bdi>${esc(label(rec.release_id))}</bdi></span></span>
+      <button type="button" class="control" data-report="${esc(id)}" data-of="${esc(rec.release_id)}">${L("تنزيل التقرير", "Download report")}</button></li>`).join("")}</ul>`;
+  }
+
+  function eventList() {
+    const list = saved.flatMap(rec => (rec.history || []).map(e => ({ rec, e }))).sort((a, b) => Date.parse(b.e.at) - Date.parse(a.e.at));
+    if (!list.length) return nothing("لا توجد أحداث بعد.", "No events yet.");
+    return `<ul>${list.map(({ rec, e }) => item(EVENTS[e.kind] ? L(...EVENTS[e.kind]) : e.kind,
+      `<bdi>${esc(label(rec.release_id))}</bdi><br><bdi>${esc(String(e.at).slice(0, 16).replace("T", " "))}</bdi>`)).join("")}</ul>`;
+  }
+
   function draw() {
     const view = document.getElementById("dashboard")?.dataset.view || "overview";
     // How many requests have something here for the developer.
@@ -112,7 +134,9 @@
     const empty = count ? "" : `<p class="meta">${L("ما فيه شيء أمني ينتظرك الآن.", "Nothing on security is waiting for you.")}</p>`;
     const body = view === "sec-requests" ? requestList()
       : view === "sec-findings" ? findingList()
-      : view === "sec-fixes" ? fixBlock() || nothing("ما فيه إصلاح مقترح ينتظرك.", "No proposed fix is waiting for you.")
+      : view === "sec-fixes" ? fixBlock() || nothing("ما فيه إصلاح مجرّب ينتظرك.", "No verified fix is waiting for you.")
+      : view === "sec-reports" ? reportList()
+      : view === "sec-activity" ? eventList()
       : view === "sec-exceptions" ? exceptionBlock() || nothing("ما فيه ثغرات تقدر تطلب لها استثناء.", "Nothing to request an exception for.")
       : empty + rejectedBlock() + fixBlock() + exceptionBlock();
     host.innerHTML = body + `<p class="meta" role="status">${esc(note)}</p>`;
@@ -124,6 +148,15 @@
       const key = review.dataset.review;
       openFixes.has(key) ? openFixes.delete(key) : openFixes.add(key);
       draw();
+      return;
+    }
+    const download = event.target.closest("button[data-report]");
+    if (download) {
+      const { report, of } = download.dataset;
+      const text = saved.find(rec => rec.release_id === of)?.reports?.[report];
+      if (!text) return;
+      const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a");
+      a.href = url; a.download = `${of}-${report}-report.json`; a.click(); URL.revokeObjectURL(url);
       return;
     }
     const button = event.target.closest("button[data-release]");

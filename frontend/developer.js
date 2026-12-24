@@ -199,8 +199,10 @@ function securityNavigation() {
   return {
     "sec-requests":[n.requests[0],t("pulls")],
     "sec-findings":[n.issues[0],D("الثغرات","Vulnerabilities")],
-    "sec-fixes":[n.fixes[0],D("الإصلاحات المقترحة","Proposed fixes")],
-    "sec-exceptions":["M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z M9 12l2 2 4-4",D("الاستثناءات","Exceptions")]
+    "sec-fixes":[n.fixes[0],n.fixes[1]],
+    "sec-exceptions":["M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z M9 12l2 2 4-4",D("الاستثناءات","Exceptions")],
+    "sec-reports":[n.reports[0],n.reports[1]],
+    "sec-activity":[n.activity[0],n.activity[1]]
   };
 }
 function openDesk(view,filter=null,key=null,revision=null) {
