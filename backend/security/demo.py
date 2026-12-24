@@ -110,5 +110,8 @@ def build() -> list[SecurityRecord]:
 
 def seed(store: SecurityStore) -> None:
     """يرجّع بيانات التجربة كما كانت (يمسح قرارات الزائر)."""
+    if hasattr(store, "reset"):  # العرض العام: مسح تغييرات الزائر يكفي
+        store.reset()
+        return
     for rec in build():
         store.save(rec)

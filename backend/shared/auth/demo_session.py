@@ -33,6 +33,16 @@ def configure(path) -> None:
     _db_path = Path(path)
 
 
+# العرض العام بدون ملفات: التوكن هو اسم الدور نفسه، وكل ما وراه بيانات وهمية خاصة بالزائر.
+_stateless = False
+_PUBLIC_ROLES = ("developer", "qa", "security")
+
+
+def stateless(on: bool) -> None:
+    global _stateless
+    _stateless = on
+
+
 def _connect() -> sqlite3.Connection:
     _db_path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(_db_path, timeout=10, isolation_level=None)  # isolation_level=None: نتحكم بالمعاملات بأنفسنا
@@ -154,6 +164,8 @@ def _hash(token: str) -> str:
 
 def enter(role, previous):
     """جلسة لحساب العرض بدون كلمة مرور. المستدعي يتأكد أن وضع التجربة مفعّل والطلب من نفس الجهاز."""
+    if _stateless:
+        return role if role in _PUBLIC_ROLES else None
     if role not in ("developer", "qa", "security") or role not in ACCOUNTS:
         return None
     db = _connect()
@@ -171,6 +183,8 @@ def enter(role, previous):
 
 
 def session_role(token):
+    if _stateless:
+        return token if token in _PUBLIC_ROLES else ""
     # Expire server-side sessions even if a browser retains a cookie.
     # ننهي الجلسات على الخادم حتى لو احتفظ المتصفح بملف الارتباط.
     if not token:
@@ -185,6 +199,8 @@ def session_role(token):
 
 
 def logout(token):
+    if _stateless:
+        return None
     db = _connect()
     try:
         db.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash(token or ""),))
@@ -307,6 +323,8 @@ def _validate_password(password):
 # Only a live developer session can resolve its own profile.
 # نستخرج الهوية من جلسة مطوّر سارية دون قبول رقم حساب من المتصفح.
 def developer_identity(token):
+    if _stateless:  # نفس رد حساب العرض في النسخة المحلية
+        return dict(uid=1, name="developer", personal=False, display="") if token == "developer" else None
     db = _connect()
     try:
         row = db.execute("""SELECT i.id,i.username,s.role,coalesce(p.display,'')

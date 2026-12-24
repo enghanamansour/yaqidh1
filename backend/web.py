@@ -26,12 +26,15 @@ router = APIRouter(include_in_schema=False)
 
 
 def _local(request: Request) -> bool:
-    """الطلب لازم يجي من الجهاز نفسه (يمنع DNS rebinding)."""
+    """الطلب لازم يجي من الجهاز نفسه (يمنع DNS rebinding). العرض العام يقبل الجميع."""
+    if getattr(request.app.state, "public_demo", False):
+        return True
     return urlsplit("//" + request.headers.get("host", "")).hostname in LOOPBACK
 
 
 def _same_origin(request: Request) -> bool:
-    return request.headers.get("origin") == "http://" + request.headers.get("host", "")
+    schemes = ("http://", "https://") if getattr(request.app.state, "public_demo", False) else ("http://",)
+    return request.headers.get("origin") in {s + request.headers.get("host", "") for s in schemes}
 
 
 def _token(request: Request) -> str:

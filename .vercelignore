@@ -1,0 +1,11 @@
+.env
+.env.*
+data/
+reports/
+tests/
+docs/
+docker/
+config/semgrep-rules/
+__pycache__/
+.pytest_cache/
+.venv/
