@@ -1229,4 +1229,9 @@ html[lang=en] .with-avatar::before { content:"S"; }
 @keyframes art-float{50%{transform:translateY(-10px)}}
 .art-link{stroke-dasharray:2 14;stroke-linecap:round;animation:art-link 1s linear infinite}
 @keyframes art-link{to{stroke-dashoffset:-16}}
-@media(prefers-reduced-motion:reduce){.art-float,.art-link{animation:none}}
+/* بطلب صاحبة المشروع: حركة هذي الرسمة الخفيفة تبقى حتى مع «تقليل الحركة». / Kept moving on request. */
+@media(prefers-reduced-motion:reduce){
+  .story-art .art-float{animation:art-float 4s ease-in-out infinite !important}
+  .story-art .art-float.late{animation-delay:-2s !important}
+  .story-art .art-link{animation:art-link 1s linear infinite !important}
+}
