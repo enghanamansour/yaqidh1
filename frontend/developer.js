@@ -16,7 +16,7 @@ const labels = {
   summary:["التقرير","Report"], versions:["سجل النسخ","Revision history"], back:["العودة للطلبات","Back to requests"],
   revision:["النسخة المفحوصة","Scanned revision"], current:["النسخة الحالية","Current revision"], prior:["نسخة سابقة","Earlier revision"],
   findings:["المشاكل المكتشفة","Findings"], expected:["المتوقع","Expected"], actual:["الفعلي","Actual"],
-  attempts:["تجارب الإصلاح المعزولة","Isolated fix trials"], proven:["إصلاح مجرّب","Verified fix"],
+  attempts:["تجارب الإصلاح المعزولة","Isolated fix trials"], proven:["إصلاح مقترح","Proposed fix"],
   copy:["نسخ التعديل","Copy patch"], copied:["تم نسخ التعديل","Patch copied"], copyError:["تعذّر النسخ. يمكنك تحديد التعديل ونسخه.","Copy failed. You can select and copy the patch."],
   noFix:["لم يتوفر اقتراح اجتاز الفحص المعزول.","No proposal passed isolated verification."],
   clean:["اجتازت نسخة طلب الدمج الفحص الآلي. القرار التالي لدى فريق الجودة.","The PR revision passed automated checks. Human QA is next."],

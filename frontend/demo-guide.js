@@ -11,7 +11,7 @@
   // لكل خطوة: من دوره، وش يقول المرشد، والأزرار اللي تنفّذ من الفقاعة.
   const steps = [
     ["developer", "أنت الآن <b>المطوّر</b>. اضغط <em>«ارفع على GitHub»</em>، وسيفحص <b>يَقِــــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press <em>Push to GitHub</em> and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
-    ["developer", "<b>يَقِــــظ</b> وجد مشكلة واقترح لها إصلاحًا.", "<b>Yaqidh</b> found a problem and suggested a fix.", [["push","ارفع التعديل","Push the fix"]]],
+    ["developer", "<b>يَقِــــظ</b> وجد مشكلة واقترح لها إصلاحًا. اقرأه أولًا، ثم ارفع التعديل.", "<b>Yaqidh</b> found a problem and suggested a fix. Read it first, then push.", [["read","اقرأ الإصلاح","Read the fix"],["push","ارفع التعديل","Push the fix"]]],
     ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>QA reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا.", "The security scan found vulnerabilities and suggested fixes.", [["push","ارفع التعديل","Push the fix"]]],
     ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", [["find","ودّني للزر","Show me the button"]]],
@@ -20,7 +20,7 @@
   ];
 
   const style = document.createElement("style");
-  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:12px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg p em{color:#db2777;font-style:normal;font-weight:700}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg-find #sec-exceptions button[data-release=PR-128][data-finding],.yg-find [data-act=exc],.yg-find [data-act=approveform],.yg-find [data-act=approve]{outline:3px solid #db2777;outline-offset:3px}.yg .again{border:0;padding:8px 0 0;color:#5b21d6;text-decoration:underline;text-underline-offset:3px}.yg.closed{inset-inline:auto 12px;width:auto;padding:0;background:none;box-shadow:none}";
+  style.textContent = ".yg{position:fixed;z-index:59;inset-inline:0;bottom:12px;margin:auto;width:min(360px,92%);padding:12px 14px;border-radius:18px;background:#f1eefb;color:#1b1530;box-shadow:0 10px 30px #0009;font-size:.86rem;line-height:1.7}.yg header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;background:none;border:0;padding:0;position:static;min-height:0}.yg header b{color:#5b21d6}.yg header span{font-size:.75rem;color:#6b6486;font-weight:400;margin-inline-start:auto}.yg p{margin:6px 0 0}.yg p b{color:#5b21d6}.yg p em{color:#db2777;font-style:normal;font-weight:700}.yg button{font-family:inherit;font-weight:700;cursor:pointer;border-radius:10px;border:1px solid #c9bdf0;background:none;color:#1b1530;padding:6px 12px}.yg button.main{background:linear-gradient(125deg,#8144ff,#5620ce);color:#fff;border-color:transparent}.yg div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.yg-find #details .fix,.yg-find #sec-exceptions button[data-release=PR-128][data-finding],.yg-find [data-act=exc],.yg-find [data-act=approveform],.yg-find [data-act=approve]{outline:3px solid #db2777;outline-offset:3px}.yg .again{border:0;padding:8px 0 0;color:#5b21d6;text-decoration:underline;text-underline-offset:3px}.yg.closed{inset-inline:auto 12px;width:auto;padding:0;background:none;box-shadow:none}";
   document.head.append(style);
   const box = document.createElement("aside");
   box.className = "yg";
@@ -79,6 +79,24 @@
     if (box) window.scrollTo({top: scrollY + box.top - innerHeight / 3, behavior: "instant"});
     document.body.classList.add("yg-find");
   }
+  // Open request #128 where the suggested fix and its code change are shown.
+  // نفتح طلب 128 عند الإصلاح المقترح وتعديل الكود.
+  async function read(button) {
+    button.disabled = false;
+    const wait = async selector => {
+      let found = null;
+      for (let i = 0; i < 20 && !(found = document.querySelector(selector)); i++) await new Promise(done => setTimeout(done, 150));
+      return found;
+    };
+    document.querySelector('#desk-nav [data-view="overview"]')?.click();
+    (await wait('#actions [data-preview$=":128"]'))?.click();
+    (await wait('#actions [data-inspect$=":128"]'))?.click();
+    const fix = await wait("#details .fix");
+    if (!fix) return;
+    await new Promise(done => setTimeout(done, 300));
+    window.scrollTo({top: scrollY + document.querySelector("#details .fix").getBoundingClientRect().top - 90, behavior: "instant"});
+    document.body.classList.add("yg-find");
+  }
   async function go(role) {
     const res = await fetch("/api/demo/enter",{method:"POST",headers:json,body:JSON.stringify({role})}).catch(() => null);
     if (res && res.ok) location.assign(role === "security" ? "/security.html" : "/?role=" + role + "&demo=1");
@@ -105,7 +123,7 @@
     if (button.hasAttribute("data-close")) { sessionStorage.setItem(CLOSED,"1"); draw(); return; }
     if (button.hasAttribute("data-open")) { sessionStorage.removeItem(CLOSED); draw(); return; }
     button.disabled = true;
-    if (button.hasAttribute("data-back")) back(); else if (button.hasAttribute("data-restart")) restart(); else if (button.dataset.go) go(button.dataset.go); else if (button.dataset.act === "find") find(button); else act(button.dataset.act);
+    if (button.hasAttribute("data-back")) back(); else if (button.hasAttribute("data-restart")) restart(); else if (button.dataset.go) go(button.dataset.go); else if (button.dataset.act === "find") find(button); else if (button.dataset.act === "read") read(button); else act(button.dataset.act);
   });
   // Decisions made on the dashboard itself move the story, so keep checking.
   // القرارات من أزرار اللوحة نفسها تحرّك القصة، فنتابعها.
