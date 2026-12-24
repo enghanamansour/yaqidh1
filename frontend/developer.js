@@ -1116,14 +1116,17 @@ function aboutArt(L){
     </defs>
     <ellipse cx="300" cy="220" rx="300" ry="216" fill="url(#yaBloom)"/>
     <g data-illustration="0">
+      <!-- خطوط تربط المطوّرة بالأمن والجودة، ونقاطها تمشي للطرفين -->
+      <g fill="none" stroke-width="7"><path class="art-link" d="M172 215H122" stroke="#5be8dd"/><path class="art-link" d="M428 215H478" stroke="#a97bff"/></g>
+      <circle cx="174" cy="215" r="9" fill="#5be8dd"/><circle cx="426" cy="215" r="9" fill="#a97bff"/>
       <circle cx="300" cy="215" r="128" fill="url(#yaGlass)" stroke="url(#yaIce)" stroke-width="5"/>
       <!-- أيقونة المرشد بالأبيض، ومقصوص منها فقاعة الشات -->
       <image href="assets/guide-agent.png" x="206" y="89" width="240" height="240" filter="url(#yaWhite)" clip-path="url(#yaNoChat)"/>
       <!-- رمز المطوّر على اللابتوب بدل المفتاح -->
       <path d="M291 265 278 277 291 289M317 265 330 277 317 289M309 261 299 293" fill="none" stroke="#fff" stroke-width="5.5"/>
-      <g transform="translate(92 196)"><g class="art-float"><path d="M0-56 48-39V3Q45 43 0 61Q-45 43-48 3V-39Z" fill="#0f7f72" stroke="#a7fff2" stroke-width="3"/><rect x="-19" y="-7" width="38" height="31" rx="6" fill="#fff"/><path d="M-11-7v-10a11 11 0 0 1 22 0v10" stroke="#fff" stroke-width="6"/></g></g>
-      <g transform="translate(508 196)"><g class="art-float late"><rect x="-41" y="-52" width="82" height="106" rx="13" fill="#6d35e8" stroke="#e4d8ff" stroke-width="3"/><rect x="-19" y="-63" width="38" height="21" rx="8" fill="#fff"/>${[-19,9,37].map(y=>`<path d="M-26 ${y}l7 7 13-13M6 ${y}h20" stroke="#fff" stroke-width="6"/>`).join("")}</g></g>
-      <text class="art-sec" x="92" y="312" text-anchor="middle">${L("الأمن","Security")}</text><text class="art-qa" x="508" y="312" text-anchor="middle">${L("الجودة","QA")}</text>
+      <g transform="translate(76 196)"><g class="art-float"><path d="M0-56 48-39V3Q45 43 0 61Q-45 43-48 3V-39Z" fill="#0f7f72" stroke="#a7fff2" stroke-width="3"/><rect x="-19" y="-7" width="38" height="31" rx="6" fill="#fff"/><path d="M-11-7v-10a11 11 0 0 1 22 0v10" stroke="#fff" stroke-width="6"/></g></g>
+      <g transform="translate(524 196)"><g class="art-float late"><rect x="-41" y="-52" width="82" height="106" rx="13" fill="#6d35e8" stroke="#e4d8ff" stroke-width="3"/><rect x="-19" y="-63" width="38" height="21" rx="8" fill="#fff"/>${[-19,9,37].map(y=>`<path d="M-26 ${y}l7 7 13-13M6 ${y}h20" stroke="#fff" stroke-width="6"/>`).join("")}</g></g>
+      <text class="art-sec" x="76" y="312" text-anchor="middle">${L("الأمن","Security")}</text><text class="art-qa" x="524" y="312" text-anchor="middle">${L("الجودة","QA")}</text>
     </g>
     <g data-illustration="1">${layers}
       <g class="story-scan"><path d="M73 159H527" stroke="#76ffe1" stroke-width="3"/><circle cx="300" cy="159" r="6" fill="white"/></g>
