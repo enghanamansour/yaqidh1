@@ -12,10 +12,10 @@
   const steps = [
     ["developer", "أنت الآن <b>المطوّر</b>. اضغط <em>«ارفع على GitHub»</em>، وسيفحص <b>يَقِــــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press <em>Push to GitHub</em> and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
     ["developer", "<b>يَقِــــظ</b> وجد مشكلة واقترح لها إصلاحًا. اقرأه، ثم وافق عليه.", "<b>Yaqidh</b> found a problem and suggested a fix. Read it, then approve it.", [["push","وافق على الإصلاح","Approve the fix"]]],
-    ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>QA reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"],["show","ودّني للطلب","Show me the request"]]],
+    ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>QA reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا. اقرأها، ثم وافق على الإصلاح.", "The security scan found vulnerabilities and suggested fixes. Read them, then approve.", [["push","وافق على الإصلاح","Approve the fix"]]],
-    ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", [["show","ودّني للزر","Show me the button"]]],
-    ["security", "أنت الآن <b>مراجع الأمن</b>. وافق على <em>الاستثناء</em> ثم على <em>الإطلاق</em>.", "You are the <b>security reviewer</b>. Approve the <em>exception</em>, then the <em>release</em>.", [["show","ودّني للزر","Show me the button"]]],
+    ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", []],
+    ["security", "أنت الآن <b>مراجع الأمن</b>. وافق على <em>الاستثناء</em> ثم على <em>الإطلاق</em>.", "You are the <b>security reviewer</b>. Approve the <em>exception</em>, then the <em>release</em>.", []],
     [null, "المنتج جاهز للإطلاق.", "The product is ready to release.", []]
   ];
 
