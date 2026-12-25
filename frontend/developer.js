@@ -1182,7 +1182,7 @@ function problemSection(L) {
     <div class="seq-pair"><input type="radio" name="ps" id="ps-without" checked><input type="radio" name="ps" id="ps-with">
     <div class="ps-switch"><label for="ps-without">${L("بدون يَقِــــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِــــظ","With Yaqidh")}</label></div>
     <article class="ps-bad">
-      ${seq("seq-without",[[shield,"الجودة / الأمن","Quality / Security"],dev],[
+      ${seq("seq-without",[[shield,"ضمان الجودة / الأمن السيبراني","Quality assurance / Cybersecurity"],dev],[
         ["to-start","يُرسل المنتج للمراجعة","The product is sent for review"],
         ["to-end","تُكتشف مشكلات، فيعود للمطوّر","Problems are found, so it goes back"],
         ["to-start","يُصلح المطوّر ويُرسله من جديد","The developer fixes and resends"],
@@ -1193,7 +1193,7 @@ function problemSection(L) {
         ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
         ["to-end","يكتشف المشكلات ويقترح تعديلها","Finds problems and suggests a fix"],
         ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"]], "")}
-      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِــــظ معكم. والموافقة النهائية بيد فريق الأمن.","From the first merge to release, Yaqidh keeps watch with you. The security team gives the final approval.")}</p></article></div></section>`;
+      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِــــظ معكم. والموافقة النهائية بيد فريق الأمن السيبراني.","From the first merge to release, Yaqidh keeps watch with you. The cybersecurity team gives the final approval.")}</p></article></div></section>`;
 }
 
 // Only claims the code keeps.
