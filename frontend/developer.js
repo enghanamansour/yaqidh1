@@ -1067,7 +1067,7 @@ function homeContent(L) {
   $("home-nav").hidden = false;
   return `<section id="home"><div class="pitch"><small dir="ltr">YAQIDH  /  CODE REVIEW</small>
     <h1>${L("كــودك تحــت","Your code,")}<br><em>${L("عيــن يَقِــــظ.","in focus.")}</em></h1>
-    <p>${L("وكيل ذكي يفحص جودة الكود وأمانه، ويختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh checks quality and security and tests fixes before suggesting them. It stays with you from pull request to release, and your team keeps the decision.")}</p>
+    <p>${L("وكيل ذكي يختبر جودة البرمجيات وأمنها السيبراني، ويجرّب الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh tests software quality and cybersecurity, and tries each fix before suggesting it. It stays with you from pull request to release, and your team keeps the decision.")}</p>
     <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("ضمان الجودة","Quality assurance")}</b><b>◇  ${L("الأمن السيبراني","Cybersecurity")}</b></div></section>
