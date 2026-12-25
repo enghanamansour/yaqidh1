@@ -95,6 +95,16 @@ def test_broken_cookie_falls_back_to_the_sample(app):
     assert client.get("/security/PR-128").status_code == 200
 
 
+def test_versioned_files_are_cached_but_pages_and_data_are_not(app):
+    client, enter, _ = visitor(app)
+    assert "immutable" in client.get("/developer.js?v=1").headers["cache-control"]
+    for path in ("/", "/developer.js", "/api/demo/story"):
+        assert client.get(path).headers["cache-control"] == "no-store"
+    enter("developer")
+    # ملف يحتاج جلسة: المتصفح يحفظه، والـ CDN لا.
+    assert client.get("/developer-data.js?v=1&role=developer").headers["cache-control"].startswith("private")
+
+
 def test_vercel_entrypoint_imports():
     code = "from backend.vercel_app import app; assert app.state.public_demo"
     assert subprocess.run([sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": "."}).returncode == 0

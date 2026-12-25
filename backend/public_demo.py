@@ -162,4 +162,10 @@ def install(app: FastAPI) -> None:
             _visit.reset(token)
         if path.startswith("/assets/") and response.status_code == 200:
             response.headers["Cache-Control"] = "public, max-age=3600"
+        elif response.status_code == 200 and path.endswith((".js", ".css")) and "v" in request.query_params:
+            # ملف برقم نسخة (?v=) يتغيّر رابطه مع كل تعديل، فيحفظه المتصفح و CDN. اللي يعدّل ملف لازم يرفع رقمه.
+            response.headers["Cache-Control"] = ("private, max-age=31536000, immutable" if path == "/developer-data.js"
+                                                 else "public, max-age=31536000, s-maxage=31536000, immutable")
+        elif response.status_code == 200 and path.endswith(".png"):
+            response.headers["Cache-Control"] = "public, max-age=86400, s-maxage=86400"
         return response
