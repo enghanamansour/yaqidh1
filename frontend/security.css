@@ -303,18 +303,6 @@ html[dir=ltr] .sx-side{transform:translateX(-100%)}
   .shell.no-side{margin-inline-start:220px}
 }
 /* Security track of one request. / مسار الأمن للطلب. */
-.sx-pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0 0;padding:0;list-style:none;text-align:center}
-.sx-pipe li{position:relative;display:grid;justify-items:center;gap:6px;font-size:12px;line-height:1.5;--c:var(--muted)}
-.sx-pipe li:not(:last-child)::after{content:"";position:absolute;top:15px;inset-inline-start:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:var(--line)}
-.sx-pipe li.done::after{background:#3fae7c}
-.sx-pipe i{width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-style:normal;font-weight:700}
-.sx-pipe li.done{--c:#3fae7c}
-.sx-pipe li.now{--c:#c08a2b;font-weight:700}
-.sx-pipe li.fail{--c:#d9537a;font-weight:700}
-.sx-pipe li.done i,.sx-pipe li.now i,.sx-pipe li.fail i{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
-.sx-pipe-note{margin:14px 0 0;text-align:center;font-size:13px;font-weight:700;color:#c08a2b}
-.sx-pipe-note.done{color:#3fae7c}
-.sx-pipe-note.fail{color:#d9537a}
 /* Narrow phones: keep the header on one line. / الهيدر سطر واحد حتى بالشاشات الضيقة. */
 .top .toolbar,.top .top-control{display:flex;flex-wrap:nowrap;align-items:center}
 @media(max-width:360px){.top .brand{width:96px}.top .toolbar{gap:4px}}
@@ -344,3 +332,48 @@ body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo
 .sx-task{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:start;padding:12px;border:1px solid transparent;border-top-color:var(--line);border-radius:0;background:none;cursor:pointer;font-family:inherit}
 .sx-task:first-of-type{border-color:var(--brand);border-radius:12px;background:color-mix(in srgb,var(--brand) 9%,transparent)}
 .sx-task b{color:var(--brand);font-weight:600}.sx-task span{display:grid;gap:2px;font-weight:600}.sx-task small{color:var(--muted);font-weight:400}
+
+/* Same journey card as the developer page (copied from developer.css). / نفس بطاقة الرحلة في صفحة المطوّر. */
+[data-theme=light] .journey { --jm-card:#f4ebfb; --jm-line:#dbcae8; --jm-text:#30203e; --jm-muted:#5d4c70; --jm-good:#21633f; --jm-bad:#a32555; --jm-wait:#83511b; }
+.journey { --jm-card:#262033; --jm-line:#463857; --jm-text:#f5edfc; --jm-muted:#c1adcf; --jm-good:#89dfb0; --jm-bad:#ffa3c1; --jm-wait:#f1c487; margin:12px 0; padding:14px 10px 12px; border:1px solid var(--jm-line); border-radius:18px; background:var(--jm-card); color:var(--jm-text); }
+.journey h3 { margin:0 6px 8px; font-size:.95rem; color:var(--jm-muted); }
+.journey svg { display:block; width:100%; max-width:640px; height:auto; margin-inline:auto; overflow:visible; }
+.journey svg text { text-anchor:middle; font-family:inherit; }
+.journey .jm-track { stroke:var(--jm-line); stroke-width:4; stroke-linecap:round; stroke-dasharray:1 9; }
+.journey .jm-ok { stroke:var(--jm-good); stroke-width:5; stroke-linecap:round; }
+.journey .jm-next { stroke-width:5; stroke-linecap:round; }
+.journey .jm-next.bad { stroke:var(--jm-bad); } .journey .jm-next.wait { stroke:var(--jm-wait); }
+.journey .jm-st { stroke-width:1.5; }
+.journey .jm-st.done { fill:var(--jm-good); stroke:var(--jm-good); }
+.journey .jm-st.todo { fill:var(--jm-card); stroke:var(--jm-line); }
+.journey .jm-st.now.bad { fill:var(--jm-bad); stroke:var(--jm-bad); }
+.journey .jm-st.now.wait { fill:var(--jm-wait); stroke:var(--jm-wait); }
+.journey .jm-halo { fill:none; stroke-width:1.5; opacity:.45; }
+.journey .jm-halo.bad { stroke:var(--jm-bad); } .journey .jm-halo.wait { stroke:var(--jm-wait); }
+.journey .jm-mark { font-size:13px; font-weight:700; fill:var(--jm-muted); }
+.journey .jm-mark.done, .journey .jm-mark.now { fill:#0b0b0b; }
+.journey .jm-name { font-size:11.5px; fill:var(--jm-text); }
+.journey .jm-name.todo { fill:var(--jm-muted); }
+.journey .jm-name.now { font-weight:700; }
+.journey .jm-name.now.bad, .journey .jm-note.bad { fill:var(--jm-bad); }
+.journey .jm-name.now.wait, .journey .jm-note.wait { fill:var(--jm-wait); }
+.journey .jm-note { font-size:12.5px; font-weight:700; }
+.journey .jm-note.good { fill:var(--jm-good); }
+.journey .jm-pin.bad { fill:var(--jm-bad); } .journey .jm-pin.wait { fill:var(--jm-wait); } .journey .jm-pin.good { fill:var(--jm-good); }
+.journey .jm-pin-text { font-size:11.5px; font-weight:700; fill:#0b0b0b; }
+.journey .jm-back { fill:none; stroke:var(--jm-bad); stroke-width:1.5; stroke-dasharray:4 4; }
+.journey .jm-back-head { fill:none; stroke:var(--jm-bad); stroke-width:1.5; }
+.journey ul { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; list-style:none; margin:10px 0 0; padding:10px 0 0; border-top:1px solid var(--jm-line); }
+.journey li { display:flex; align-items:center; gap:7px; font-size:.78rem; color:var(--jm-muted); }
+.journey li i { display:grid; place-items:center; width:20px; height:20px; border-radius:50%; border:1px solid var(--jm-line); font-style:normal; font-weight:700; font-size:.68rem; }
+.journey li i.done { background:var(--jm-good); border-color:var(--jm-good); color:#0b0b0b; }
+.journey li i.bad { background:var(--jm-bad); border-color:var(--jm-bad); color:#0b0b0b; }
+.journey li i.flag { color:var(--jm-good); border-color:var(--jm-good); }
+.sx-page .journey .jm-pin.wait{fill:var(--jm-wait)}
+.sx-page .journey .jm-next.wait{stroke:var(--jm-wait)}
+.sx-page .journey .jm-halo.wait{stroke:var(--jm-wait)}
+.sx-page .journey .jm-pin.bad{fill:var(--jm-bad)}
+.sx-mine>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sx-all{font-family:inherit;font-weight:600;border-radius:10px;background:none;border:1px solid var(--line);padding:8px 12px;cursor:pointer}
+.sx-task b{font-family:"IBM Plex Mono",monospace}
+@media(max-width:700px){.sx-page main{padding-inline:8px}}

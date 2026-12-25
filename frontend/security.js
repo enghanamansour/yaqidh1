@@ -67,6 +67,32 @@ function sidebar() {
   const items = PAGES.map(([id, name, path]) => `<button type="button" data-act="page" data-id="${id}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${L(...name)}</span></button>`).join("");
   return `<button type="button" class="sx-shade${st.drawer ? " open" : ""}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${st.drawer ? " open" : ""}" id="sx-side" aria-label="${L("أقسام لوحة الأمن", "Security sections")}">${items}</nav>`;
 }
+// Drawn like the developer's "where your request is" map, with the security stages.
+// بنفس رسمة «أين وصل طلبك» عند المطوّر، بمراحل الأمن.
+function journey(steps, at, id) {
+  const rtl = lang !== "en", ready = at < 0, cur = ready ? steps.length - 1 : at, bad = !ready && !!steps[cur][3];
+  const tone = ready ? "good" : bad ? "bad" : "wait", note = ready ? L("جاهز للإطلاق", "Ready to release") : steps[cur][2];
+  const X = i => rtl ? 320 - i * 70 : 40 + i * 70;
+  const line = (cls, from, to) => `<line class="${cls}" x1="${X(from)}" y1="62" x2="${X(to)}" y2="62"/>`;
+  let svg = line("jm-track", 0, 4);
+  if (cur > 0) svg += line("jm-ok", 0, ready ? 4 : cur - 1);
+  if (cur > 0 && !ready) svg += line("jm-next " + tone, cur - 1, cur);
+  steps.forEach(([name], i) => {
+    const done = ready || i < cur, here = !ready && i === cur, x = X(i), kind = done ? "done" : here ? "now " + tone : "todo";
+    if (here) svg += `<circle class="jm-halo ${tone}" cx="${x}" cy="62" r="21"/>`;
+    svg += `<circle class="jm-st ${kind}" cx="${x}" cy="62" r="${here ? 15 : 12}"/><text class="jm-mark ${kind}" x="${x}" y="67">${done ? "✓" : here ? (bad ? "✕" : "…") : i === 4 ? "⚑" : i + 1}</text>`;
+    // كل كلمة نص لحاله: سفاري الآيفون يقطّع الحروف العربية إذا انكسر السطر بـ tspan.
+    const words = name.split(" "), rows = words.length > 1 ? [words[0], words.slice(1).join(" ")] : words;
+    svg += rows.map((w, k) => `<text class="jm-name ${kind}" x="${x}" y="${99 + k * 15}">${w}</text>`).join("");
+  });
+  const px = X(cur), pin = Math.min(Math.max(px, 36), 324);
+  svg += `<rect class="jm-pin ${tone}" x="${pin - 34}" y="4" width="68" height="22" rx="11"/><path class="jm-pin ${tone}" d="M${px - 6} 25 L${px} 34 L${px + 6} 25 Z"/><text class="jm-pin-text" x="${pin}" y="19">${ready ? L("جاهز", "Ready") : L("أنت هنا", "You are here")}</text>`;
+  svg += `<text class="jm-note ${tone}" x="${Math.min(Math.max(px, 90), 270)}" y="136">${note}</text>`;
+  const title = L("أين وصل الطلب", "Where the request is");
+  const legend = [["done", "✓", L("نجحت", "Passed")], ["bad", "✕", L("فشلت", "Failed")], ["flag", "⚑", L("جاهز للإطلاق", "Ready to release")]]
+    .map(([cls, mark, text]) => `<li><i class="${cls}">${mark}</i>${text}</li>`).join("");
+  return `<section class="journey"><h3>${title}${id ? ` · <bdi dir="ltr">${safe(num(id))}</bdi>` : ""}</h3><svg viewBox="0 0 360 146" role="img" aria-label="${title}: ${steps[cur][0]}، ${note}">${svg}</svg><ul>${legend}</ul></section>`;
+}
 function pipeline(rec) {
   const stop = rec.findings.filter(f => (rec.decision?.blocking || []).includes(f.fingerprint));
   const medium = stop.filter(f => f.original_severity === "medium"), other = stop.length - medium.length;
@@ -82,11 +108,7 @@ function pipeline(rec) {
     [L("جاهز للإطلاق", "Ready"), approved, ""]
   ];
   const at = steps.findIndex(x => !x[1]);
-  const items = steps.map(([name, , , failed], i) => {
-    const state = at < 0 || i < at ? "done" : i === at ? (failed ? "fail" : "now") : "todo";
-    return `<li class="${state}"${i === at ? ' aria-current="step"' : ""}><i aria-hidden="true">${state === "done" ? "✓" : state === "fail" ? "✕" : i + 1}</i><span>${name}</span></li>`;
-  }).join("");
-  return `<section class="qa-card dv-card sx-track"><h3 class="card-title">${L("مسار الأمن", "Security track")}${st.view === "overview" ? ` · <bdi dir="ltr">${safe(num(rec.release_id))}</bdi>` : ""}</h3><ol class="sx-pipe">${items}</ol><p class="sx-pipe-note ${at < 0 ? "done" : steps[at][3] ? "fail" : ""}">${at < 0 ? L("جاهز للإطلاق", "Ready to release") : steps[at][2]}</p></section>`;
+  return journey(steps, at, st.view === "overview" ? rec.release_id : "");
 }
 function header() {
   const light = theme() === "light";
@@ -342,7 +364,7 @@ function dashboard() {
   const kpi = (label, n, tone, icon) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><i aria-hidden="true">${icon}</i><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return {
-    home: `${focusTrack()}<h3 class="sx-sec">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "✓")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "!")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "✦")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "◷")}</div>${mine()}`,
+    home: `${focusTrack()}<div class="dv-kpis" aria-label="${L("حالة الطلبات الآن", "Requests right now")}">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "✓")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "!")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "✦")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "◷")}</div>${mine()}`,
     requests: `<div class="dv-grid-wrap">
     ${card(L("الطلبات وثغراتها", "Requests and findings"), "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
   </div>`,
@@ -369,8 +391,8 @@ function focusTrack() {
 }
 function mine() {
   const rows = st.list.filter(r => group(r) === "awaiting");
-  const items = rows.map(r => `<button type="button" class="sx-task" data-act="open" data-id="${safe(r.release_id)}"><b>${safe(num(r.release_id))}</b><span>${safe(st.recs[r.release_id]?.title || "")}<small>${L("جاهز للاعتماد", "Ready to approve")}</small></span></button>`).join("");
-  return `<section class="qa-card dv-card sx-mine"><h3 class="card-title">${L("بانتظار قرارك", "Awaiting you")} <span class="sx-count-pill">${rows.length}</span></h3>${items || `<p class="muted">${L("لا يوجد طلب بانتظار قرارك.", "Nothing awaits your decision.")}</p>`}</section>`;
+  const items = rows.map(r => `<button type="button" class="sx-task" data-act="open" data-id="${safe(r.release_id)}"><b dir="ltr">${safe(num(r.release_id))}</b><span>${safe(st.recs[r.release_id]?.title || "")}<small>✓ ${L("جاهز لقرارك", "Ready for your decision")}</small></span></button>`).join("");
+  return `<section class="qa-card dv-card sx-mine"><header><h3 class="card-title">${L("مهامي", "My actions")} <span class="sx-count-pill">${rows.length}</span></h3><button type="button" class="sx-all" data-act="page" data-id="requests">${L("عرض الكل", "View all")}</button></header>${items || `<p class="muted">${L("لا يوجد طلب بانتظار قرارك.", "Nothing awaits your decision.")}</p>`}</section>`;
 }
 
 function overview() {
