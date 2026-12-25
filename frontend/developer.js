@@ -205,7 +205,21 @@ function securityNavigation() {
     "sec-activity":[n.activity[0],n.activity[1]]
   };
 }
+// Back goes to the previous screen of this dashboard, and home only when there is none.
+// الرجوع للشاشة اللي قبلها في اللوحة، وللرئيسية بس إذا ما فيه قبلها.
+const deskTrail=[];
+const markDesk=()=>deskTrail.push({view:desk.view,filter:desk.filter,open:state.open,selected:state.selected});
+$("dev-back").addEventListener("click",event=>{
+  const last=deskTrail.pop();
+  if(!last) return;
+  event.preventDefault();
+  Object.assign(desk,{view:last.view,filter:last.filter});
+  Object.assign(state,{open:last.open,selected:last.selected,revision:null,tab:"summary"});
+  render();
+  window.scrollTo(0,0);
+});
 function openDesk(view,filter=null,key=null,revision=null) {
+  if(view!==desk.view||!!key!==state.open) markDesk();
   desk.view=view;
   desk.filter=filter;
   state.status=state.query=state.category="";
@@ -652,6 +666,7 @@ function summaryMarkup(row, historical) {
     esc(t("copy")) + '</button></div><p>' + esc(local(row.proposal.explanation)) +
     '</p>' + diffMarkup(patch) +
     (!historical&&!row.decision?`<div class="dev-choice">
+      <p class="human-note">${D("👤 القرار هنا للإنسان البشري","👤 A human decides here")}</p>
       <button class="control" data-dev-choice="approved">${D("قبول الاقتراح","Accept suggestion")}</button>
       <button class="control" data-dev-choice="rejected">${D("رفض الاقتراح","Decline suggestion")}</button>
       <span role="status"></span></div>`:row.decision?`<p class="dev-choice dev-done ${row.decision==="approved"?"yes":"no"}" role="status">${row.decision==="approved"?D("✓ قبلت الاقتراح","✓ Suggestion accepted"):D("رفضت الاقتراح","You declined this suggestion")}</p>`:"")+'</div>' : "") + '</div>' + eventMarkup;
@@ -943,6 +958,7 @@ document.addEventListener("click", async event => {
   const {row,category,tab,revision} = button.dataset;
 
   if (row) {
+    if (!state.open) markDesk();
     state.selected = row;
     state.revision = null;
     state.tab = "summary";
@@ -1802,7 +1818,7 @@ function showPortal() {
   document.body.classList.toggle("dev-page",dev);
   // The QA page of the demo has the same back arrow. / صفحة الجودة لها نفس سهم الرجوع.
   $("dev-back").hidden=!(dev || page==="qa");
-  $("dev-back").ariaLabel=L("العودة للرئيسية","Back to home");
+  $("dev-back").ariaLabel=L("رجوع","Back");
   if (dev) {
     $("desk-name").after($("repo"));
   } else {

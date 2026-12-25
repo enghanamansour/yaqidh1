@@ -62,7 +62,7 @@
     const change = shown ? `<pre dir="ltr">${diff(row.fx.diff)}</pre>` : "";
     if (row.decision) return `<span class="sec-pair one">${review}</span>${change}<p class="sec-done ${row.decision === "approved" ? "yes" : "no"}">${
       row.decision === "approved" ? L("✓ قبلت الإصلاح", "✓ Fix accepted") : L("رفضت الإصلاح", "You declined this fix")}</p>`;
-    return `<span class="sec-pair">${review}<button type="button" class="control primary" ${data} data-decision="approved">${L("موافقة على الإصلاح", "Approve fix")}</button></span>${change}${
+    return `<p class="human-note">${L("👤 القرار هنا للإنسان البشري", "👤 A human decides here")}</p><span class="sec-pair">${review}<button type="button" class="control primary" ${data} data-decision="approved">${L("موافقة على الإصلاح", "Approve fix")}</button></span>${change}${
       shown ? `<span class="sec-pair one"><button type="button" class="control" ${data} data-decision="rejected">${L("رفض الإصلاح", "Decline fix")}</button></span>` : ""}`;
   }
 
@@ -117,7 +117,7 @@
     const list = saved.flatMap(rec => Object.keys(rec.reports || {}).map(id => ({ rec, id })));
     if (!list.length) return nothing("ما فيه تقارير بعد.", "No reports yet.");
     return `<ul>${list.map(({ rec, id }) => `<li><span><strong><bdi>${esc(TOOLS[id] || id)}</bdi></strong><span class="meta"><bdi>${esc(label(rec.release_id))}</bdi></span></span>
-      <button type="button" class="control" data-report="${esc(id)}" data-of="${esc(rec.release_id)}">${L("تنزيل التقرير", "Download report")}</button></li>`).join("")}</ul>`;
+      <button type="button" class="control sec-dl" data-report="${esc(id)}" data-of="${esc(rec.release_id)}" aria-label="${L("تنزيل التقرير", "Download report")}" title="${L("تنزيل التقرير", "Download report")}"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10 M6 9l4 4 4-4 M4 17h12"/></svg></button></li>`).join("")}</ul>`;
   }
 
   function eventList() {

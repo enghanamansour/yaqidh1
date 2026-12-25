@@ -33,3 +33,10 @@
 #sec-exceptions .sec-pair button.primary { color:#fff; background:linear-gradient(120deg,#8536ee,#5d22ca); border:1px solid #9257f4; }
 #sec-exceptions .sec-done { margin:0; padding:12px; text-align:center; border-radius:999px; font-weight:700; color:#1f7a45; background:rgba(46,160,98,.13); border:1px solid rgba(46,160,98,.45); }
 #sec-exceptions .sec-done.no { color:#a8324f; background:rgba(192,57,90,.12); border-color:rgba(192,57,90,.4); }
+
+/* Marks the places where a person has to decide. / يبيّن إن القرار هنا لإنسان. */
+.human-note{flex-basis:100%;grid-column:1/-1;width:100%;margin:8px 0;font-size:.85rem;font-weight:700;color:#b79bff;text-align:start}
+[data-theme="light"] .human-note{color:#5b21d6}
+
+/* Same round download button as the security page. / زر التنزيل نفسه اللي بصفحة الأمن. */
+#sec-exceptions button.sec-dl{width:40px;height:40px;min-width:0;padding:0;border-radius:50%;display:inline-grid;place-items:center;color:var(--accent);flex:none}

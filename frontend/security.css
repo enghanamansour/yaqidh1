@@ -389,3 +389,28 @@ body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo
 .sx-row small.good{color:var(--good)}.sx-row small.bad{color:var(--bad)}
 .dv-req-title{display:block;text-align:start;font-weight:600;margin:2px 0 6px}
 .sx-page .greet-title{overflow-wrap:anywhere}
+
+/* Marks the places where a person has to decide. / يبيّن إن القرار هنا لإنسان. */
+.human-note{flex-basis:100%;grid-column:1/-1;width:100%;margin:8px 0;font-size:.85rem;font-weight:700;color:#b79bff;text-align:start}
+[data-theme="light"] .human-note{color:#5b21d6}
+
+/* Phones: header, heading and drawer measure the same as the developer page. / الجوال: الهيدر والعنوان والقائمة بمقاسات صفحة المطوّر. */
+.sx-close{display:none}
+.sx-row.sx-link{display:grid;gap:6px;width:100%;font:inherit;color:inherit;text-align:start;background:none;border-inline:0;border-bottom:0;border-radius:0;cursor:pointer}
+.sx-row.sx-file{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sx-row.sx-file span{display:grid;gap:4px}
+@media(max-width:700px){
+  body.sx-page #app > header{padding-inline:6px}
+  body.sx-page .sx-menu{width:40px;height:40px;font-size:20.8px}
+  body.sx-page #app > header .toolbar{gap:4px}
+  body.sx-page #app > header [data-act="lang"],body.sx-page #app > header [data-act="theme"]{width:38px;height:40px}
+  body.sx-page #app > header [data-act="lang"]{font-size:13.6px}
+  body.sx-page #app > header [data-act="theme"]{font-size:18px}
+  body.sx-page #app > header [data-act="back"]{width:36px;height:40px}
+  body.sx-page .greet-title{font-size:23.2px;font-weight:700;margin-block:0}
+  body.sx-page .greet{margin-block:-7px 12px;padding-block:0}
+  body.sx-page .sx-side{width:270px;gap:4px}
+  body.sx-page .sx-side button{font:400 13.12px inherit;font-family:inherit;padding:8px;min-height:36px;border-radius:10px;gap:6px}
+  body.sx-page .sx-side svg{width:18px;height:18px}
+  body.sx-page .sx-side button.sx-close{display:block;text-align:start;font-size:18px;min-height:43px}
+}

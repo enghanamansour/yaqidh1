@@ -1256,3 +1256,7 @@ body .header .header-actions.header-actions :is(#language,#theme){width:38px;hei
 body .header .header-actions.header-actions #theme{font-size:18px !important}
 body .header .header-actions #language::before{content:none !important}
 [lang="en"] .story-art text{font-size:20px}
+
+/* Marks the places where a person has to decide. / يبيّن إن القرار هنا لإنسان. */
+.human-note{flex-basis:100%;grid-column:1/-1;width:100%;margin:8px 0;font-size:.85rem;font-weight:700;color:#b79bff;text-align:start}
+[data-theme="light"] .human-note{color:#5b21d6}
