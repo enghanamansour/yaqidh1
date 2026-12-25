@@ -486,7 +486,7 @@ function overview() {
 function draw() {
   if (st.view === "overview") {
     const title = st.page === "home" ? L("لوحة متابعة الأمن السيبراني", "Security dashboard") : L(...PAGES.find(p => p[0] === st.page)[1]);
-    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><h1 class="greet-title">${st.page === "home" ? (sessionStorage.getItem("yaqidhDemo") ? L("مرحبًا سما", "Welcome, Sama") : L("مرحبًا بك", "Welcome")) : title}</h1></header>${overview()}</div></main></div>`;
+    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><h1 class="greet-title">${st.page === "home" ? (sessionStorage.getItem("yaqidhDemo") ? L("مرحبًا سعود", "Welcome, Saud") : L("مرحبًا بك", "Welcome")) : title}</h1></header>${overview()}</div></main></div>`;
     wire();
     return;
   }
