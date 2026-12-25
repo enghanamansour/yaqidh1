@@ -11,7 +11,7 @@
   // لكل خطوة: من دوره، وش يقول المرشد، والأزرار اللي تنفّذ من الفقاعة.
   const steps = [
     ["developer", "أنت الآن <b>المطوّر</b>. اضغط <em>«ارفع على GitHub»</em>، وسيفحص <b>يَقِــــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press <em>Push to GitHub</em> and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
-    ["developer", "<b>يَقِــــظ</b> وجد مشكلة واقترح لها إصلاحًا. اقرأه، ثم وافق عليه.", "<b>Yaqidh</b> found a problem and suggested a fix. Read it, then approve it.", [["push","وافق على الإصلاح","Approve the fix"]]],
+    ["developer", "<b>يَقِــــظ</b> وجد مشكلة واقترح لها إصلاحًا اجتاز التجربة المعزولة. راجعه ثم وافق عليه.", "<b>Yaqidh</b> found a problem and suggested a fix that passed the isolated test. Review it, then approve it.", [["push","وافق على الإصلاح","Approve the fix"]]],
     ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>QA reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا. اقرأها، ثم وافق على الإصلاح.", "The security scan found vulnerabilities and suggested fixes. Read them, then approve.", [["push","وافق على الإصلاح","Approve the fix"]]],
     ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", []],
