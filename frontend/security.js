@@ -15,7 +15,7 @@ applyLang();
 
 const safe = v => String(window.yqText?.(v) ?? v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // الأسماء اللي يسجّلها السيرفر بالعربي، نعرضها بلغة الصفحة.
-const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن", "Security reviewer"], "مراجع الأمن": ["مراجع الأمن", "Security reviewer"], qa: ["مراجع الجودة", "QA reviewer"], system: ["النظام", "System"] };
+const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن", "Security reviewer"], "مراجع الأمن": ["مراجع الأمن", "Security reviewer"], qa: ["مراجع الجودة", "Quality reviewer"], system: ["النظام", "System"] };
 const who = v => NAMES[v] ? NAMES[v][lang === "en" ? 1 : 0] : v;
 // مستوى الخطورة يجي من أداة الفحص بالإنجليزي، ونعرضه بلغة الصفحة.
 const LEVELS = { critical: ["حرجة", "Critical"], high: ["عالية", "High"], medium: ["متوسطة", "Medium"], low: ["منخفضة", "Low"] };
@@ -26,7 +26,7 @@ const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
 
-const EVENT = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"], exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"], approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["commit جديد", "New commit"] };
+const EVENT = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"], exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"], approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["تعديل جديد على الكود", "New code change"] };
 const TOOLS = [["semgrep", "Semgrep", ["فحص الكود", "Code scan"], "⌗"], ["trivy", "Trivy", ["المكتبات والأسرار", "Libraries and secrets"], "◫"]];
 
 function savedTheme() { try { return localStorage.getItem("yaqidh-theme") || "dark"; } catch { return "dark"; } }
@@ -221,8 +221,8 @@ function decisionBlock(rec) {
   if (done) {
     body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? L("تمت الموافقة", "Approved") : L("تم الرفض: ", "Rejected: ") + safe(rec.reject_reason)}</span></p>`;
   } else if (st.form === "approve") {
-    body = `<div class="sx-card"><p>${L("الموافقة على", "Approve")} <b>commit ${short(rec.commit)}</b> ${L("في", "in")} <b>${safe(num(rec.release_id))}</b>؟</p>
-      <ul class="sx-list"><li>${L("الثغرات", "Vulnerabilities")}: ${total}${blocking ? ` (<b>${blocking}</b> ${L(L("موقِفة", "Blocking"), "blocking")})` : ""}</li><li>${L("القرار يُسجَّل باسمك وبهذا الـcommit، وأي commit جديد يلغيه.", "The decision is recorded under your name for this commit; a new commit cancels it.")}</li></ul>
+    body = `<div class="sx-card"><p>${L("الموافقة على", "Approve")} <b>${L("النسخة", "version")} ${short(rec.commit)}</b> ${L("في", "in")} <b>${safe(num(rec.release_id))}</b>؟</p>
+      <ul class="sx-list"><li>${L("الثغرات", "Vulnerabilities")}: ${total}${blocking ? ` (<b>${blocking}</b> ${L(L("موقِفة", "Blocking"), "blocking")})` : ""}</li><li>${L("القرار يُسجَّل باسمك وعلى هذي النسخة، وأي تعديل جديد يلغيه.", "The decision is recorded under your name for this version; a new code change cancels it.")}</li></ul>
       <div class="actions"><button type="button" class="primary" data-act="approve">${L("تأكيد الموافقة", "Confirm approval")}</button><button type="button" data-act="cancel">${L("إلغاء", "Cancel")}</button></div></div>`;
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="${L("سبب الرفض (إلزامي)", "Rejection reason (required)")}"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">${L("تأكيد الرفض", "Confirm rejection")}</button><button type="button" data-act="cancel">${L("إلغاء", "Cancel")}</button></div></div>`;

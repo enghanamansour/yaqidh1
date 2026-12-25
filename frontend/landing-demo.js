@@ -5,7 +5,7 @@
 (() => {
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const agentIcon = "M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17.5 4.5h5";
-  const ROLES = [["developer", "المطوّر", "Developer"], ["qa", "فريق الجودة", "QA team"], ["security", "فريق الأمن", "Security team"], ["release", "الإصدار", "Release"]];
+  const ROLES = [["developer", "المطوّر", "Developer"], ["qa", "فريق الجودة", "Quality team"], ["security", "فريق الأمن", "Security team"], ["release", "الإصدار", "Release"]];
 
   // Each step: who plays, what the agent says, and the buttons. Its screen is assets/demo-step<n>.png.
   // كل خطوة: الدور الحالي، كلام الوكيل، والأزرار. وصورتها assets/demo-step<n>.png
@@ -14,13 +14,13 @@
   const STEPS = [
     { role: 0, title: ["المطوّر يرفع الطلب", "Developer pushes"], say: ["أنت الآن في دور المطوّر. اضغط على «ارفع على GitHub»، وسيبدأ يَقِــــظ بفحص التغييرات تلقائيًا.", "You are now in the developer role. Press “Push to GitHub” and Yaqidh will start checking the changes automatically."],
       go: [["ارفع على GitHub", "Push to GitHub", 1]] },
-    { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["يَقِــــظ الآن مختبر جودة (QA Tester).", "Yaqidh is now your QA tester."],
+    { role: 0, after: 2, title: ["فحص الجودة", "Quality check"], say: ["يَقِــــظ الآن مختبر جودة (Quality Assurance Tester).", "Yaqidh is now your quality assurance tester."],
       extra: "demo-step2b.png?v=17", alt: ["المطوّر يقبل الإصلاح المقترح على الجوال", "the developer accepts the suggested fix on a phone"],
       then: ["وأنت الآن في دور المطوّر.", "And you are now in the developer role."],
       // Shown one after another instead of a screenshot, so the testing is seen happening. / تظهر وحدة بعد وحدة بدل الصورة.
       checks: [["ok", "فتح التطبيق في المتصفح", "Opened the app in a browser"], ["ok", "جرّب الخصائص المطلوبة", "Tried the required features"], ["bad", "وجد مشكلة وحدّد مكانها", "Found a problem and located it"], ["ok", "اقترح إصلاحًا وجرّبه في نسخة معزولة ونجح", "Suggested a fix; it passed on an isolated copy"]],
       go: [["اعتمد الإصلاح وارفعه", "Approve the fix and push", 2]] },
-    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِــــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة البشري: وافق على الطلب.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the human QA reviewer: approve the request."],
+    { role: 1, title: ["موافقة الجودة", "Quality approval"], say: ["يَقِــــظ الآن أعاد الفحص تلقائيًا على النسخة الجديدة ونجحت كل الاختبارات.\nدورك الآن مراجع الجودة البشري: وافق على الطلب.", "Yaqidh re-ran the check on the new revision and every test passed.\nYou are the human quality reviewer: approve the request."],
       go: [["موافقة الجودة", "Approve quality", 3]] },
     { role: 0, after: 4, title: ["فحص الأمن", "Security check"], say: ["يَقِــــظ الآن مختبر الأمن (Security Tester).", "Yaqidh is now your Security Tester."],
       extra: "demo-step4b.png", alt: ["المطوّر يوافق على إصلاح أمني على الجوال", "the developer approves a security fix on a phone"],
@@ -41,7 +41,7 @@
   // The visitor's current role stands out in colour. / دور الزائر الحالي بلون مميز.
   const ROLE_WORDS = /(دورك الآن كـ |دورك الآن |أنت الآن في دور |وأنت الآن في دور |you are now in the |You are (?:now in the |the )?)(المطوّر|مطوّر|مراجع الجودة البشري|مراجع الأمن البشري|developer|human QA reviewer|human security reviewer)/;
 
-  const NAMES = /يَقِــــظ|Yaqidh|QA Tester|QA tester|Security Tester/g;
+  const NAMES = /يَقِــــظ|Yaqidh|Quality Assurance Tester|quality assurance tester|Security Tester/g;
 
   // One line icon per step, in the steps' order. / أيقونة لكل خطوة بنفس ترتيبها.
   const ICONS = [

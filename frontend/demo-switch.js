@@ -10,15 +10,15 @@
     "معالجة حالة القائمة الفارغة": "Handle the empty list",
     "تحديث البحث في المكتبة": "Update library search",
     "حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.": "SQL injection on the search page. Send it back after the fix.",
-    "بناء استعلام SQL من مدخل المستخدم مباشرة.": "A SQL query is built straight from user input.",
+    "بناء استعلام قاعدة البيانات (SQL) من مدخل المستخدم مباشرة.": "A SQL query is built straight from user input.",
     "عرض مدخل المستخدم في الصفحة بدون ترميز.": "User input is shown on the page without encoding.",
     "تنفيذ أمر نظام مبني من مدخل المستخدم.": "A system command is built from user input.",
-    "مفتاح توقيع JWT مكتوب داخل الكود.": "The JWT signing key is written in the code.",
-    "ترويسات الأمان (CSP, HSTS) غير مفعّلة.": "Security headers (CSP, HSTS) are off.",
+    "مفتاح توقيع رموز الدخول (JWT) مكتوب داخل الكود.": "The signing key of login tokens (JWT) is written in the code.",
+    "إعدادات حماية المتصفح، سياسة المحتوى (CSP) وفرض الاتصال المشفّر (HSTS)، غير مفعّلة.": "Browser protections, Content Security Policy (CSP) and enforced HTTPS (HSTS), are off.",
     "وضع التصحيح مفعّل، ولا يجب أن يبقى في الإنتاج.": "Debug mode is on and must not reach production.",
     "ثغرة في lodash تسمح بحقن أوامر عبر دالة القوالب.": "A lodash flaw allows command injection through templates.",
     "مكتبة jsonwebtoken تقبل أنواع مفاتيح ضعيفة في التوقيع.": "jsonwebtoken accepts weak key types when signing.",
-    "ثغرة متوسطة في axios تسرّب رمز الحماية من CSRF.": "A medium axios flaw leaks the CSRF token.",
+    "ثغرة متوسطة في axios تسرّب رمز الحماية من تزوير الطلبات (CSRF).": "A medium axios flaw leaks the request forgery (CSRF) protection token.",
     "إعادة توجيه مفتوحة في express.": "Open redirect in express.",
     "استعلام بمعاملات بدل دمج النص.": "Use a parameterized query instead of joining text.",
     "ترقية lodash للنسخة المصححة.": "Upgrade lodash to the fixed version.",
@@ -35,7 +35,7 @@
 (() => {
   const FLAG = "yaqidhDemo";
   const current = location.pathname.endsWith("security.html") ? "security" : new URLSearchParams(location.search).get("role");
-  const roles = [["developer","المطوّر","Developer"],["qa","الجودة","QA"],["security","الأمن","Security"]];
+  const roles = [["developer","المطوّر","Developer"],["qa","الجودة","Quality"],["security","الأمن","Security"]];
   // Back on the landing or login page the demo visit is over.
   // الرجوع للرئيسية أو صفحة الدخول ينهي زيارة العرض.
   if (!roles.some(([id]) => id === current)) return sessionStorage.removeItem(FLAG);

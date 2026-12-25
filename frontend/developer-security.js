@@ -111,7 +111,7 @@
   const TOOLS = { semgrep: "Semgrep", trivy: "Trivy" };
   const EVENTS = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"],
     exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"],
-    approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["commit جديد", "New commit"] };
+    approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["تعديل جديد على الكود", "New code change"] };
 
   function reportList() {
     const list = saved.flatMap(rec => Object.keys(rec.reports || {}).map(id => ({ rec, id })));

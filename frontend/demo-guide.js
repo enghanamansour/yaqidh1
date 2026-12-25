@@ -5,14 +5,14 @@
   if (!["developer","qa","security"].includes(current) || !sessionStorage.getItem("yaqidhDemo")) return;
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const json = {"Content-Type":"application/json"};
-  const names = {developer:["المطوّر","developer"], qa:["مراجع الجودة","QA reviewer"], security:["مراجع الأمن","security reviewer"]};
+  const names = {developer:["المطوّر","developer"], qa:["مراجع الجودة","Quality reviewer"], security:["مراجع الأمن","security reviewer"]};
 
   // Each step: who acts, what the guide says, and the buttons that act from the bubble.
   // لكل خطوة: من دوره، وش يقول المرشد، والأزرار اللي تنفّذ من الفقاعة.
   const steps = [
     ["developer", "أنت الآن <b>المطوّر</b>. اضغط <em>«ارفع على GitHub»</em>، وسيفحص <b>يَقِــــظ</b> تلقائيًا.", "You are the <b>developer</b>. Press <em>Push to GitHub</em> and <b>Yaqidh</b> checks automatically.", [["push","ارفع على GitHub","Push to GitHub"]]],
     ["developer", "اكتشف <b>يَقِــــظ</b> مشكلة واقترح إصلاحها.<br>نجح الإصلاح في التجربة المعزولة، والقرار لك.", "<b>Yaqidh</b> found a problem and suggested a fix.<br>The fix passed the isolated test. Your call.", [["push","وافق على الإصلاح","Approve the fix"]]],
-    ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>QA reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"]]],
+    ["qa", "أنت الآن <b>مراجع الجودة</b>. وافق على الطلب.", "You are the <b>quality reviewer</b>. Approve the request.", [["qa_approve","موافقة","Approve"]]],
     ["developer", "الفحص الأمني وجد ثغرات واقترح لها إصلاحًا. اقرأها، ثم وافق على الإصلاح.", "The security scan found vulnerabilities and suggested fixes. Read them, then approve.", [["push","وافق على الإصلاح","Approve the fix"]]],
     ["developer", "بقيت ثغرة متوسطة. اضغط <em>«طلب استثناء»</em> تحت <b>ثغرات أمنية متوسطة</b>.", "One medium vulnerability remains. Press <em>Request exception</em> under <b>Medium security findings</b>.", []],
     ["security", "أنت الآن <b>مراجع الأمن</b>. وافق على <em>الاستثناء</em> ثم على <em>الإطلاق</em>.", "You are the <b>security reviewer</b>. Approve the <em>exception</em>, then the <em>release</em>.", []],
