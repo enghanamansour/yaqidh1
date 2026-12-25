@@ -429,3 +429,6 @@ body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo
   body.sx-page .sx-insights{margin-top:22px;padding:14px;border-radius:15px;border:1px solid var(--line);background:color-mix(in srgb,var(--brand,#6d3fd8) 8%,transparent)}
   body.sx-page .sx-insights .sx-sec{margin:0 0 12px;font-size:19.5px}
 }
+
+/* The back arrow shows in English too, like the developer page. / سهم الرجوع يظهر بالإنجليزي مثل صفحة المطوّر. */
+html[dir=ltr] body.sx-page .top-back-end{display:grid}

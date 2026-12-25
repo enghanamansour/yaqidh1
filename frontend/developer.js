@@ -1079,13 +1079,13 @@ function bookDemo(L) {
 // Local navigation keeps the demo and all role previews on this site.
 // تبقى التجربة ومعاينات الأدوار داخل الموقع دون ربط بمنصة خارجية.
 function homeContent(L) {
-  const links = [["home","الرئيسية","Home"],["about","عن يَقِــــظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"],["people","العب دورك","Play"]];
+  const links = [["home","الرئيسية","Home"],["about","عن يَقِــــظ","About"],["problem","المشكلة","Problem"],["workflow","كيف يعمل؟","Workflow"],["features","المميزات","Features"],["try","المحاكاة","Simulation"]];
   const nav = links.map(([id,a,b])=>`<a href="#${id}">${L(a,b)}</a>`).join("");
   $("home-nav").innerHTML = nav;
   $("home-nav").hidden = false;
   return `<section id="home"><div class="pitch"><h1>${L("كــودك تحــت","Your code,")}<br><em>${L("عيــن يَقِــــظ.","in focus.")}</em></h1>
     <p>${L("وكيل ذكي لضمان جودة البرمجيات والأمن السيبراني، يختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","An intelligent agent for software quality assurance and cybersecurity that tests each fix before suggesting it. It stays with you from pull request to release, and your team keeps the decision.")}</p>
-    <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
+    <div class="cta"><a href="?role=developer" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
     <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("ضمان الجودة","Quality assurance")}</b><b>◇  ${L("الأمن السيبراني","Cybersecurity")}</b></div></section>
     <section id="about" aria-labelledby="story-title">
@@ -1110,10 +1110,8 @@ function homeContent(L) {
     <p>${L("جرّب يَقِــــظ على مستودع حقيقي في GitHub، صُمّم ليحتوي على ثغرات أمنية متعمّدة، واستكشف قدراته في فحص الكود، واكتشاف الثغرات، <strong class='key-phrase'>واقتراح الإصلاحات</strong> المناسبة لها.","Try Yaqidh on a real GitHub repository, designed to contain deliberately planted vulnerabilities, and explore how it scans code, finds vulnerabilities and <strong class='key-phrase'>suggests suitable fixes</strong>.")}</p>
     <p><strong class="lets-go">${L("لنبدأ المحاكاة","Let's start")}</strong></p>
     <div id="guide"></div></section>
-    <section id="people"><small>06  /  ROLES</small>
-    <div class="benefits">${Object.entries(roles).map(([id,r])=>`<a href="?role=${id}" data-demo="${id}"><b dir="ltr">${esc(r[4])}</b><h3>${local(r)}</h3><p>${local(r.slice(2))}</p>↗</a>`).join("")}</div></section>
     <section id="final"><h2>${L("جاهز تجرّب؟","Ready to try it?")}</h2>
-    <div class="cta"><a href="#people" data-demo="developer">${L("جرّب الديمو","Try the demo")}</a></div></section>
+    <div class="cta"><a href="?role=developer" data-demo="developer">${L("جرّب الديمو","Try the demo")}</a></div></section>
     <footer><img src="${$("logo").src}" alt="${$("logo").alt}"><nav>${nav}</nav><bdi>© ${new Date().getFullYear()} Yaqidh</bdi></footer>`;
 }
 // These branches illustrate the workflow without implying a live scan.
