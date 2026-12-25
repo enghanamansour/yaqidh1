@@ -1,4 +1,4 @@
-/* إضافات لوحة الجودة فوق ستايل لوحة الأمن (security-theme.css وsecurity.css): مسار يقظ، ولون "اختبار مكسور" في الرسوم. */
+/* إضافات لوحة الجودة فوق ستايل لوحة الأمن (security-theme.css وsecurity.css): مسار يقظ، زر البيانات التجريبية، ولون "اختبار مكسور" في الرسوم. */
 .qa-flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;color:var(--muted)}
 .qa-flow a,.qa-flow b{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:600;text-decoration:none}
 .qa-flow a{color:var(--muted);background:var(--surface)}
@@ -12,3 +12,11 @@
 .qa-note{margin:4px 0 0;color:var(--good);font-size:14px;font-weight:600}
 .sx-fix .actions,.sx-decide .actions{display:flex;gap:10px;flex-wrap:wrap}
 .sx-fix-top b[dir=ltr]{font:600 14px/1.6 "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+/* لوحة الجودة بدون قائمة جانبية، فما نحجز لها مكان. */
+.shell.no-side.qa-shell{margin-inline:0}
+.qa-demo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.qa-demo button{min-height:36px;padding:0 16px;border-radius:999px;border:1px dashed var(--brand);background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.qa-demo button:hover,.qa-demo button:focus-visible{background:color-mix(in srgb,var(--brand) 12%,transparent)}
+.qa-demo.on button{border-style:solid;border-color:var(--line);color:var(--text)}
+.qa-demo small{flex:1 1 220px}
+@media (max-width:700px){.qa-flow a,.qa-flow b{padding:0 12px}.qa-demo button{flex:1 1 auto}.sx-fix .actions button,.sx-decide .actions button{flex:1 1 100%}}

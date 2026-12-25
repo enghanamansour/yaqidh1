@@ -28,6 +28,7 @@ def login(c, role="developer", password="pw-dev"):
 def test_dashboard_assets_are_served_only_from_the_whitelist(client):
     assert client.get("/").status_code == 200 and client.get("/developer.js").status_code == 200
     assert client.get("/qa.html").status_code == 200 and client.get("/qa.js").status_code == 200 and client.get("/qa.css").status_code == 200
+    assert client.get("/qa-demo.js").status_code == 200
     assert client.get("/pyproject.toml").status_code == 404 and client.get("/.env").status_code == 404
 
 
