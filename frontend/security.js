@@ -86,7 +86,7 @@ function pipeline(rec) {
     const state = at < 0 || i < at ? "done" : i === at ? (failed ? "fail" : "now") : "todo";
     return `<li class="${state}"${i === at ? ' aria-current="step"' : ""}><i aria-hidden="true">${state === "done" ? "✓" : state === "fail" ? "✕" : i + 1}</i><span>${name}</span></li>`;
   }).join("");
-  return `<section class="qa-card dv-card sx-track"><h3 class="card-title">${L("مسار الأمن", "Security track")}</h3><ol class="sx-pipe">${items}</ol><p class="sx-pipe-note ${at < 0 ? "done" : steps[at][3] ? "fail" : ""}">${at < 0 ? L("جاهز للإطلاق", "Ready to release") : steps[at][2]}</p></section>`;
+  return `<section class="qa-card dv-card sx-track"><h3 class="card-title">${L("مسار الأمن", "Security track")}${st.view === "overview" ? ` · <bdi dir="ltr">${safe(num(rec.release_id))}</bdi>` : ""}</h3><ol class="sx-pipe">${items}</ol><p class="sx-pipe-note ${at < 0 ? "done" : steps[at][3] ? "fail" : ""}">${at < 0 ? L("جاهز للإطلاق", "Ready to release") : steps[at][2]}</p></section>`;
 }
 function header() {
   const light = theme() === "light";
@@ -339,10 +339,10 @@ function dashboard() {
   all.forEach(r => Object.entries(r.fixes).filter(([, f]) => f.proven && f.commit === r.commit).forEach(([k]) => {
     const d = r.fix_decisions[k]; d === "approved" ? fok++ : d === "rejected" ? fno++ : fwait++;
   }));
-  const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
+  const kpi = (label, n, tone, icon) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><i aria-hidden="true">${icon}</i><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return {
-    home: `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "awaiting")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "open")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "open")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "open")}</div><!--split-->`,
+    home: `${focusTrack()}<h3 class="sx-sec">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "✓")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "!")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "✦")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "◷")}</div>${mine()}`,
     requests: `<div class="dv-grid-wrap">
     ${card(L("الطلبات وثغراتها", "Requests and findings"), "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
   </div>`,
@@ -357,6 +357,20 @@ function dashboard() {
   </div>`,
     reports: reportsPage()
   };
+}
+
+// Home reads like the developer's page: the track of one request on top, then what waits for a decision.
+// الرئيسية بترتيب صفحة المطوّر: مسار طلب واحد فوق، وتحت البطاقات اللي ينتظر قرارك.
+function focusTrack() {
+  const open = st.list.filter(r => group(r) !== "closed");
+  const row = open.find(r => r.release_id === "PR-128") || open.find(r => group(r) === "awaiting") || open[0];
+  const rec = row && st.recs[row.release_id];
+  return rec ? pipeline(rec) : "";
+}
+function mine() {
+  const rows = st.list.filter(r => group(r) === "awaiting");
+  const items = rows.map(r => `<button type="button" class="sx-task" data-act="open" data-id="${safe(r.release_id)}"><b>${safe(num(r.release_id))}</b><span>${safe(st.recs[r.release_id]?.title || "")}<small>${L("جاهز للاعتماد", "Ready to approve")}</small></span></button>`).join("");
+  return `<section class="qa-card dv-card sx-mine"><h3 class="card-title">${L("بانتظار قرارك", "Awaiting you")} <span class="sx-count-pill">${rows.length}</span></h3>${items || `<p class="muted">${L("لا يوجد طلب بانتظار قرارك.", "Nothing awaits your decision.")}</p>`}</section>`;
 }
 
 function overview() {
@@ -386,7 +400,7 @@ function overview() {
 function draw() {
   if (st.view === "overview") {
     const title = st.page === "home" ? L("لوحة متابعة الأمن السيبراني", "Security dashboard") : L(...PAGES.find(p => p[0] === st.page)[1]);
-    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet">${st.page === "home" ? `<p class="greet-hi">${L("أهلًا بك", "Welcome")}</p>` : ""}<h1 class="greet-title">${title}</h1></header>${overview()}</div></main></div>`;
+    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><h1 class="greet-title">${st.page === "home" ? L("مرحبًا بك", "Welcome") : title}</h1></header>${overview()}</div></main></div>`;
     wire();
     return;
   }

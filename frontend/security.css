@@ -327,3 +327,20 @@ html[dir=ltr] .sx-side{transform:translateX(-100%)}
 .top .top-control button[data-act=theme]{font-size:19px}
 /* Square framed buttons, like the other pages. / أزرار مربعة بإطار مثل بقية الصفحات. */
 .top .top-control button,.top .top-control button[aria-pressed=true]{width:38px;height:38px;border:1px solid var(--line);border-radius:10px}
+
+/* The security page takes the developer's colours, backdrop and card shapes. Scoped, so the QA page stays as it is.
+   صفحة الأمن بألوان وخلفية وبطاقات صفحة المطوّر. محصورة فيها، ولوحة الجودة ما تتغيّر. */
+body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo-purple:#7a38fb;min-height:100vh;background:radial-gradient(ellipse 100% 720px at 18% 0%,color-mix(in srgb,var(--logo-purple) 41%,var(--bg)),transparent 82%),radial-gradient(ellipse 85% 660px at 96% 52%,color-mix(in srgb,var(--logo-purple) 23%,var(--bg)),transparent 85%),var(--bg)}
+[data-theme=light] body.sx-page{--bg:#f7f2ff;--surface:#fffcff;--card:#fffcff;--line:#ddd0ef;--logo-purple:#602af9;background:radial-gradient(ellipse 105% 720px at 18% 0%,color-mix(in srgb,var(--logo-purple) 19%,var(--bg)),transparent 82%),radial-gradient(ellipse 85% 660px at 96% 52%,color-mix(in srgb,var(--logo-purple) 10%,var(--bg)),transparent 85%),var(--bg)}
+.sx-page .dv-card{border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.sx-page .dv-kpis .dv-kpi{justify-items:center;text-align:center;gap:4px;padding:12px 10px;border-radius:14px;border:1px solid var(--line)!important}
+.sx-page .dv-kpi::before{display:none}
+.sx-page .dv-kpi i{display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:color-mix(in srgb,currentColor 9%,transparent);font-style:normal;color:var(--brand)}
+.sx-page .dv-kpi.good i{color:var(--good)}.sx-page .dv-kpi.bad i{color:var(--bad)}.sx-page .dv-kpi.wait i{color:#c08a2b}
+.sx-page .dv-kpis .dv-kpi strong{font-size:30px;line-height:1.2;color:var(--text);letter-spacing:0}
+.sx-page .dv-kpi span{font-size:12.5px;font-weight:400;color:var(--muted)}
+.sx-page .sx-sec{margin:18px 0 10px;font-size:17px}
+.sx-count-pill{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--brand) 18%,transparent);font-size:13px;margin-inline-start:6px}
+.sx-task{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:start;padding:12px;border:1px solid transparent;border-top-color:var(--line);border-radius:0;background:none;cursor:pointer;font-family:inherit}
+.sx-task:first-of-type{border-color:var(--brand);border-radius:12px;background:color-mix(in srgb,var(--brand) 9%,transparent)}
+.sx-task b{color:var(--brand);font-weight:600}.sx-task span{display:grid;gap:2px;font-weight:600}.sx-task small{color:var(--muted);font-weight:400}
