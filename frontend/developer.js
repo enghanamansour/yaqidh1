@@ -1816,6 +1816,7 @@ function showPortal() {
   // The QA page of the demo has the same back arrow. / صفحة الجودة لها نفس سهم الرجوع.
   $("dev-back").hidden=!(dev || page==="qa");
   $("dev-back").ariaLabel=L("رجوع","Back");
+  $("menu-open").ariaLabel=L("القائمة","Menu");
   if (dev) {
     $("desk-name").after($("repo"));
   } else {

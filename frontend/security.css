@@ -461,3 +461,6 @@ body.sx-page small.wait{color:var(--wait)}
   body.sx-page .sx-side svg{width:18px;height:18px}
   body.sx-page .sx-side button.sx-close{display:none}
 }
+
+/* The period slider reads left to right in English. / شريط الفترة من اليسار لليمين بالإنجليزي. */
+html[dir=ltr] .dv-range,html[dir=ltr] .dv-range input,html[dir=ltr] .dv-range-l{direction:ltr}
