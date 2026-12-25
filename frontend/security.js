@@ -60,7 +60,10 @@ const PAGES = [
   ["home", ["النظرة العامة", "Overview"], "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"],
   ["requests", ["الطلبات وثغراتها", "Requests and findings"], "M6 8v8 M18 16V9a3 3 0 0 0-3-3h-4 M13 3l-3 3 3 3 M6 3a2.5 2.5 0 1 0 .01 0 M6 16a2.5 2.5 0 1 0 .01 0 M18 16a2.5 2.5 0 1 0 .01 0"],
   ["analysis", ["تحليلات الثغرات", "Vulnerability insights"], "M4 20V10 M10 20V4 M16 20v-7 M3 20h18"],
-  ["reports", ["تقارير الأدوات", "Tool reports"], "M12 3v10 M7 9l5 5 5-5 M5 20h14"]
+  ["fixes", ["الإصلاحات المقترحة", "Proposed fixes"], "M12 3q0 9-9 9q9 0 9 9q0-9 9-9q-9 0-9-9"],
+  ["exceptions", ["الاستثناءات", "Exceptions"], "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"],
+  ["reports", ["تقارير الأدوات", "Tool reports"], "M12 3v10 M7 9l5 5 5-5 M5 20h14"],
+  ["activity", ["سجل الأحداث", "Event log"], "M12 7v5l3 2 M12 3a9 9 0 1 0 .01 0"]
 ];
 function sidebar() {
   const current = st.view === "detail" ? "requests" : st.page;
@@ -327,7 +330,7 @@ function reqCards(active) {
     const [tone, text] = r.approved ? ["good", L("معتمد", "Approved")] : r.rejected ? ["bad", L("مرفوض", "Rejected")] : r.tools_not_run.length ? ["wait", L("فحص غير مكتمل", "Incomplete")] : r.blocking ? ["bad", L("موقوف", "Blocked")] : ["good", L("جاهز للاعتماد", "Ready")];
     const pass = r.findings - r.blocking;
     const bar = r.findings ? `<i class="bad" style="flex:${r.blocking}"></i><i class="good" style="flex:${pass}"></i>` : `<i class="none" style="flex:1"></i>`;
-    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} ${L(L("موقِفة", "Blocking"), "blocking")}</span> · <span class="${pass ? "t-good" : ""}">${pass} ${L(L("تمر", "Passing"), "passing")}</span></small></button>`;
+    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-title">${safe(st.recs[r.release_id]?.title || "")}</span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} ${L(L("موقِفة", "Blocking"), "blocking")}</span> · <span class="${pass ? "t-good" : ""}">${pass} ${L(L("تمر", "Passing"), "passing")}</span></small></button>`;
   }).join("")}</div>`;
 }
 
@@ -335,7 +338,7 @@ function reportsPage() {
   if (!st.list.length) return `<p class="muted">${L("لا توجد طلبات بعد", "No requests yet")}</p>`;
   if (!st.list.some(r => r.release_id === st.reportId)) st.reportId = st.list[0].release_id;
   st.rec = st.recs[st.reportId] || null;
-  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="reportpick">${st.list.map(r => `<option value="${safe(r.release_id)}"${r.release_id === st.reportId ? " selected" : ""}>${safe(num(r.release_id))}</option>`).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="reportpick">${st.list.map(r => `<option value="${safe(r.release_id)}"${r.release_id === st.reportId ? " selected" : ""}>${safe(num(r.release_id))} · ${safe(st.recs[r.release_id]?.title || "")}</option>`).join("")}</select></label>`;
   return pick + tools();
 }
 
@@ -377,7 +380,10 @@ function dashboard() {
     </section>
     ${card(L("الثغرات الموقِفة عبر الأيام", "Blocking vulnerabilities over time"), trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
   </div>`,
-    reports: reportsPage()
+    reports: reportsPage(),
+    fixes: panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة. الموافقة عليها للمطوّر.", "Passed in an isolated copy. The developer approves them."), fixRows(true), L("لا توجد إصلاحات مقترحة.", "No proposed fixes.")),
+    exceptions: panel(L("الاستثناءات", "Exceptions"), L("للثغرات المتوسطة فقط: يطلبها المطوّر، والقرار لك.", "Medium findings only: the developer asks, you decide."), mediumRows(), L("لا توجد ثغرات متوسطة.", "No medium findings.")),
+    activity: panel(L("سجل الأحداث", "Event log"), "", activityRows(), L("لا توجد أحداث بعد.", "No events yet."))
   };
 }
 
@@ -397,25 +403,43 @@ function mine() {
 }
 // The developer page lists what security rejected, then the proposed fixes; the same two lists from this side.
 // صفحة المطوّر تعرض المرفوض ثم الإصلاحات المقترحة، وهنا نفس القائمتين من جهة الأمن.
-function lower() {
-  const head = r => `<bdi dir="ltr">${safe(num(r.release_id))}</bdi> · ${safe(st.recs[r.release_id]?.title || "")}`;
-  const open = r => `<button type="button" class="sx-all" data-act="open" data-id="${safe(r.release_id)}">${L("فتح الطلب", "Open request")}</button>`;
-  const rejected = st.list.filter(r => r.rejected).map(r => `<div class="sx-row"><b>${head(r)}</b><small>${L("السبب: ", "Reason: ")}${safe(st.recs[r.release_id]?.reject_reason || L("لم يُذكر", "Not given"))}</small>${open(r)}</div>`);
-  const fixes = st.list.filter(r => group(r) !== "closed").flatMap(r => {
+const reqHead = r => `<bdi dir="ltr">${safe(num(r.release_id))}</bdi> · ${safe(st.recs[r.release_id]?.title || "")}`;
+const reqOpen = r => `<button type="button" class="sx-all" data-act="open" data-id="${safe(r.release_id)}">${L("فتح الطلب", "Open request")}</button>`;
+const panel = (title, sub, rows, empty) => rows.length || empty ? `<section class="qa-card dv-card"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${rows.join("") || `<p class="muted">${empty}</p>`}</section>` : "";
+// Proposed fixes of the requests still open; decided ones only when asked for.
+// الإصلاحات المقترحة للطلبات المفتوحة، واللي انبتّ فيها تنعرض في صفحتها بس.
+function fixRows(decided) {
+  return st.list.filter(r => group(r) !== "closed").flatMap(r => {
     const rec = st.recs[r.release_id];
-    return Object.entries(rec?.fixes || {}).filter(([k, f]) => f.proven && f.commit === rec.commit && !rec.fix_decisions[k])
-      .map(([, f]) => `<div class="sx-row"><b>${head(r)}</b><small>${f.fingerprints.map(x => safe(rec.findings.find(y => y.fingerprint === x)?.name || x)).join("، ")}</small><small class="wait">${L("بانتظار موافقة المطوّر", "Awaiting the developer")}</small>${open(r)}</div>`);
-  });
-  const medium = st.list.filter(r => group(r) !== "closed").flatMap(r => {
-    const rec = st.recs[r.release_id];
-    return (rec?.findings || []).filter(f => f.original_severity === "medium").map(f => {
-      const pending = rec.exception_requests?.[f.fingerprint]?.status === "pending";
-      return `<div class="sx-row"><b dir="ltr">${safe(f.name)}</b><small>${head(r)}</small><small class="wait">${rec.exceptions[f.fingerprint] ? L("وافقت على الاستثناء", "You approved the exception") : pending ? L("طلب استثناء ينتظر قرارك", "Exception request awaits you") : L("ما طلب المطوّر استثناء", "No exception requested")}</small>${open(r)}</div>`;
+    return Object.entries(rec?.fixes || {}).filter(([k, f]) => f.proven && f.commit === rec.commit && (decided || !rec.fix_decisions[k])).map(([k, f]) => {
+      const d = rec.fix_decisions[k];
+      const [tone, text] = d === "approved" ? ["good", L("وافق المطوّر", "Approved by the developer")] : d === "rejected" ? ["bad", L("رفضه المطوّر", "Declined by the developer")] : ["wait", L("بانتظار موافقة المطوّر", "Awaiting the developer")];
+      return `<div class="sx-row"><b>${reqHead(r)}</b><small>${f.fingerprints.map(x => safe(rec.findings.find(y => y.fingerprint === x)?.name || x)).join("، ")}</small><small class="${tone}">${text}</small>${reqOpen(r)}</div>`;
     });
   });
-  const panel = (title, sub, rows) => rows.length ? `<section class="qa-card dv-card"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${rows.join("")}</section>` : "";
-  return panel(L("رفضتها", "Rejected by you"), "", rejected) + panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة.", "Passed in an isolated copy."), fixes)
-    + panel(L("ثغرات أمنية متوسطة", "Medium security findings"), L("المطوّر يطلب الاستثناء، والقرار لك.", "The developer asks for an exception, you decide."), medium);
+}
+function mediumRows() {
+  return st.list.filter(r => group(r) !== "closed").flatMap(r => {
+    const rec = st.recs[r.release_id];
+    return (rec?.findings || []).filter(f => f.original_severity === "medium").map(f => {
+      const ok = rec.exceptions[f.fingerprint], pending = rec.exception_requests?.[f.fingerprint]?.status === "pending";
+      const [tone, text] = ok ? ["good", L("وافقت على الاستثناء", "You approved the exception")] : pending ? ["wait", L("طلب استثناء ينتظر قرارك", "Exception request awaits you")] : ["muted", L("ما طلب المطوّر استثناء", "No exception requested")];
+      return `<div class="sx-row"><b dir="ltr">${safe(f.name)}</b><small>${reqHead(r)}</small><small class="${tone}">${text}</small>${reqOpen(r)}</div>`;
+    });
+  });
+}
+// The developer page lists what security rejected, then the proposed fixes; the same lists from this side.
+// صفحة المطوّر تعرض المرفوض ثم الإصلاحات المقترحة، وهنا نفس القوائم من جهة الأمن.
+function lower() {
+  const rejected = st.list.filter(r => r.rejected).map(r => `<div class="sx-row"><b>${reqHead(r)}</b><small>${L("السبب: ", "Reason: ")}${safe(st.recs[r.release_id]?.reject_reason || L("لم يُذكر", "Not given"))}</small>${reqOpen(r)}</div>`);
+  return panel(L("رفضتها", "Rejected by you"), "", rejected) + panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة.", "Passed in an isolated copy."), fixRows(false))
+    + panel(L("ثغرات أمنية متوسطة", "Medium security findings"), L("المطوّر يطلب الاستثناء، والقرار لك.", "The developer asks for an exception, you decide."), mediumRows());
+}
+// Every recorded event of every request, newest first. / كل أحداث الطلبات، الأحدث أول.
+function activityRows() {
+  return st.list.flatMap(r => (st.recs[r.release_id]?.history || []).map(e => ({ r, e })))
+    .sort((a, b) => b.e.at.localeCompare(a.e.at)).slice(0, 60)
+    .map(({ r, e }) => `<div class="sx-row"><b>${safe(EVENT[e.kind] ? L(...EVENT[e.kind]) : e.kind)}</b><small>${reqHead(r)}</small><small>${safe(who(e.by))} · <bdi dir="ltr">${safe(e.at.slice(0, 16).replace("T", " "))}</bdi>${e.detail ? " · " + safe(e.detail) : ""}</small></div>`);
 }
 
 function overview() {
@@ -456,7 +480,7 @@ function draw() {
   const decide = row && st.tab === g && g === "awaiting" ? decisionBlock(st.rec) : row && st.tab === g && g === "open" ? blockedDecision(st.rec) : "";
   const bar = decide.includes("sx-bar") ? decide : "";
   const below = (bar ? "" : decide) + (st.rec ? findings(st.rec) + fixes(st.rec) : "") + tools() + (st.rec ? historyBlock(st.rec) : "");
-  $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button><header class="greet"><p class="greet-hi">${L("أهلًا بك", "Welcome")}</p><h1 class="greet-title">${L("لوحة متابعة الأمن السيبراني", "Security dashboard")}</h1></header>
+  $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button><header class="greet"><h1 class="greet-title">${st.rec ? `<bdi dir="ltr">${safe(num(st.rec.release_id))}</bdi> · ${safe(st.rec.title || "")}` : L("تفاصيل الطلب", "Request details")}</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${st.rec ? pipeline(st.rec) : ""}${verdict()}</div></div><div class="qa-below">${below}</div>${bar}</div></main></div>`;
   wire();
 }

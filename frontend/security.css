@@ -386,3 +386,6 @@ body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo
 .sx-row{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
 .sx-row small{color:var(--muted)}
 .sx-row .sx-all{margin-top:6px}
+.sx-row small.good{color:var(--good)}.sx-row small.bad{color:var(--bad)}
+.dv-req-title{display:block;text-align:start;font-weight:600;margin:2px 0 6px}
+.sx-page .greet-title{overflow-wrap:anywhere}
