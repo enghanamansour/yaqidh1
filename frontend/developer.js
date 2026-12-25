@@ -1192,9 +1192,8 @@ function problemSection(L) {
       ${seq("seq-with",[["mark","يَقِــــظ","Yaqidh"],dev],[
         ["to-start","يرفع تعديله فيُفحص تلقائيًا","A push is checked automatically"],
         ["to-end","يكتشف المشكلات ويقترح تعديلها","Finds problems and suggests a fix"],
-        ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"],
-        ["to-end","تبقى الموافقة النهائية بيد الإنسان","A human keeps the final approval"]], "")}
-      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِــــظ معكم.","From the first merge to release, Yaqidh keeps watch with you.")}</p></article></div></section>`;
+        ["to-start","يوافق المطوّر على الإصلاح، فيُعاد الفحص تلقائيًا","The developer approves the fix and it is re-checked"]], "")}
+      <p>${L("من أول دمج إلى الإطلاق، وعين يَقِــــظ معكم. والموافقة النهائية بيد فريق الأمن.","From the first merge to release, Yaqidh keeps watch with you. The security team gives the final approval.")}</p></article></div></section>`;
 }
 
 // Only claims the code keeps.
