@@ -1204,7 +1204,7 @@ function featuresSection(L) {
     ["إصلاح مجرَّب", "Tested fixes", "يُجرَّب الإصلاح في نسخة معزولة قبل اقتراحه.", "A fix is tried in an isolated copy before it is suggested."],
     ["شرح لكل مشكلة بالعربي", "Every finding explained", "ما المشكلة، وأين هي، وكيف تُصلح.", "What the problem is, where it is, and how to fix it."],
     ["القرار بيد الإنسان", "People decide", "يَقِــــظ يفحص ويقترح، ولا يوافق ولا يدمج.", "Yaqidh checks and suggests. It never approves or merges."],
-    ["قواعد ثابتة", "Fixed rules", "الثغرة العالية توقف الإصدار، والمتوسطة تحتاج إصلاحًا أو استثناءً معتمدًا.", "High severity blocks the release. Medium needs a fix or an approved exception."],
+    ["قواعد ثابتة", "Fixed rules", "العالية توقف الإصدار، والمنخفضة تمر. أما المتوسطة فتوقف الإصدار، ولا تمر إلا باستثناء يوافق عليه إنسان.", "High severity blocks the release and low passes. Medium blocks it too, and passes only with an exception approved by a human."],
     ["سجل لكل قرار", "A record of every decision", "الموافقة مربوطة بنسخة الكود، وتُلغى إذا تغيّر.", "Approval is tied to that version of the code and is cancelled when it changes."]
   ];
   return `<section id="features"><small>04  /  FEATURES</small><h2>${L("ما الذي يميّز يَقِــــظ؟","What sets Yaqidh apart?")}</h2>
