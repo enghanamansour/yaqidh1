@@ -747,11 +747,11 @@ function render() {
     ' <button type="button" class="control" data-retry>' + esc(t("retry")) + '</button></p>' : '<p class="empty">' + esc(t("loading")) + '</p>';
   // Explicit source selection prevents samples from masking an empty or failed API.
   // نميز حالة الخادم الفارغة أو المتعطلة عن بيانات العرض التجريبي.
-  $("demo").hidden=false;
-  $("demo").textContent=previewMode?t("demo"):D("تقارير الخادم","Server reports");
+  $("demo").textContent=t("demo");
   $("demo").hidden=previewMode;
-  $("switch-source").hidden=!canReadReports;
-  $("switch-source").textContent=previewMode?D("تقارير الخادم","Server reports"):D("عرض تجريبي","Demo preview");
+  // The source switch is off the interface.
+  // زر تبديل مصدر التقارير أزلناه من الواجهة.
+  $("switch-source").hidden=true;
   personalControls();
   $("refresh-reports").hidden=previewMode;
   $("refresh-reports").textContent=D("تحديث","Refresh");
