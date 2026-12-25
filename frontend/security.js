@@ -406,8 +406,16 @@ function lower() {
     return Object.entries(rec?.fixes || {}).filter(([k, f]) => f.proven && f.commit === rec.commit && !rec.fix_decisions[k])
       .map(([, f]) => `<div class="sx-row"><b>${head(r)}</b><small>${f.fingerprints.map(x => safe(rec.findings.find(y => y.fingerprint === x)?.name || x)).join("، ")}</small><small class="wait">${L("بانتظار موافقة المطوّر", "Awaiting the developer")}</small>${open(r)}</div>`);
   });
+  const medium = st.list.filter(r => group(r) !== "closed").flatMap(r => {
+    const rec = st.recs[r.release_id];
+    return (rec?.findings || []).filter(f => f.original_severity === "medium").map(f => {
+      const pending = rec.exception_requests?.[f.fingerprint]?.status === "pending";
+      return `<div class="sx-row"><b dir="ltr">${safe(f.name)}</b><small>${head(r)}</small><small class="wait">${rec.exceptions[f.fingerprint] ? L("وافقت على الاستثناء", "You approved the exception") : pending ? L("طلب استثناء ينتظر قرارك", "Exception request awaits you") : L("ما طلب المطوّر استثناء", "No exception requested")}</small>${open(r)}</div>`;
+    });
+  });
   const panel = (title, sub, rows) => rows.length ? `<section class="qa-card dv-card"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${rows.join("")}</section>` : "";
-  return panel(L("رفضتها", "Rejected by you"), "", rejected) + panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة.", "Passed in an isolated copy."), fixes);
+  return panel(L("رفضتها", "Rejected by you"), "", rejected) + panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة.", "Passed in an isolated copy."), fixes)
+    + panel(L("ثغرات أمنية متوسطة", "Medium security findings"), L("المطوّر يطلب الاستثناء، والقرار لك.", "The developer asks for an exception, you decide."), medium);
 }
 
 function overview() {
@@ -432,6 +440,8 @@ function overview() {
   st.pickHtml = pick;
 
   const d = dashboard();
+  // As on the developer page, the charts sit under the lists. / مثل صفحة المطوّر: الرسوم تحت القوائم.
+  if (st.page === "home") return d.home + `<h3 class="sx-sec">${L("تحليلات الفحص", "Scan insights")}</h3>` + d.analysis;
   return d[st.page] ?? d.home;
 }
 function draw() {
