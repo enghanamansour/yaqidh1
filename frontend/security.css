@@ -414,3 +414,18 @@ body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo
   body.sx-page .sx-side svg{width:18px;height:18px}
   body.sx-page .sx-side button.sx-close{display:block;text-align:start;font-size:18px;min-height:43px}
 }
+
+/* Phones: header gap, number cards, cards and the insights box measure like the developer page.
+   الجوال: مسافة الهيدر ومربعات الأرقام والبطاقات وصندوق التحليلات بمقاسات صفحة المطوّر. */
+@media(max-width:700px){
+  body.sx-page .top-start{gap:4px}
+  body.sx-page .top-start .top-logo{margin:0}
+  .sx-page .dv-kpis .dv-kpi{padding:10px 6px;border-radius:15px;gap:4px;min-height:0}
+  .sx-page .dv-kpi i{width:24px;height:24px}
+  .sx-page .dv-kpis .dv-kpi strong{font-size:20.8px;font-weight:700;line-height:1.3}
+  .sx-page .dv-kpi span{font-size:11.5px;line-height:1.4}
+  body.sx-page .dv-card{padding:12px;border-radius:16px}
+  body.sx-page .dv-card .card-title{font-size:17.3px}
+  body.sx-page .sx-insights{margin-top:22px;padding:14px;border-radius:15px;border:1px solid var(--line);background:color-mix(in srgb,var(--brand,#6d3fd8) 8%,transparent)}
+  body.sx-page .sx-insights .sx-sec{margin:0 0 12px;font-size:19.5px}
+}

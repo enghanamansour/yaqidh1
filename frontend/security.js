@@ -479,7 +479,7 @@ function overview() {
 
   const d = dashboard();
   // As on the developer page, the charts sit under the lists. / مثل صفحة المطوّر: الرسوم تحت القوائم.
-  if (st.page === "home") return d.home + `<h3 class="sx-sec">${L("تحليلات الفحص", "Scan insights")}</h3>` + d.analysis;
+  if (st.page === "home") return d.home + `<section class="sx-insights"><h3 class="sx-sec">${L("تحليلات الفحص", "Scan insights")}</h3>${d.analysis}</section>`;
   return d[st.page] ?? d.home;
 }
 function draw() {
