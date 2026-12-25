@@ -1723,7 +1723,22 @@ function drawAdmin(){
   }
 }
 
+// Where the demo is on, an ended session opens it again instead of showing sign-in.
+// في وضع العرض، انتهاء الجلسة يفتح العرض من جديد بدل صفحة الدخول.
+async function enterDemoInstead(role) {
+  // Once per few seconds, so a refused session cannot reload forever.
+  // مرة كل كم ثانية، عشان ما تصير إعادة تحميل بلا نهاية.
+  if(Date.now()-Number(sessionStorage.getItem("yaqidhAutoEnter")||0)<10000) return false;
+  const res=await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role})}).catch(()=>null);
+  if(!res||!res.ok) return false;
+  sessionStorage.setItem("yaqidhAutoEnter",String(Date.now()));
+  sessionStorage.setItem("yaqidhDemo","1");
+  location.replace(role==="security"?"/security.html":"/?role="+role+"&demo=1");
+  return true;
+}
+
 async function startPortal() {
+  if(page==="login" && !adminLogin && await enterDemoInstead("developer")) return;
   // Recheck the authenticated role before rendering the admin view.
   // نعيد فحص الدور قبل عرض لوحة المشرف.
   if(page==="admin"){
@@ -1768,6 +1783,7 @@ async function startPortal() {
     }
   } catch { /* Fail closed if the session cannot be verified.
                نعود للدخول عند تعذر التحقق من الجلسة. */ }
+  if(await enterDemoInstead(role)) return;
   page="login";
 
   render();
