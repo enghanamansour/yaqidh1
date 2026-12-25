@@ -25,7 +25,7 @@
     "قراءة المفتاح من متغير بيئة بدل كتابته بالكود.": "Read the key from an environment variable.",
     "فحص تجريبي": "Sample scan",
     "ظهرت ثغرة جديدة بعد الإصلاح": "A new finding appeared after the fix",
-    "مراجع الأمن": "Security reviewer",
+    "مراجع الأمن السيبراني": "Security reviewer",
     "المطوّر": "Developer"
 };
   window.yqText = value => document.documentElement.lang === "en" && Object.hasOwn(EN, value) ? EN[value] : value;
@@ -35,7 +35,7 @@
 (() => {
   const FLAG = "yaqidhDemo";
   const current = location.pathname.endsWith("security.html") ? "security" : new URLSearchParams(location.search).get("role");
-  const roles = [["developer","المطوّر","Developer"],["qa","الجودة","Quality"],["security","الأمن","Security"]];
+  const roles = [["developer","المطوّر","Developer"],["qa","ضمان الجودة","Quality"],["security","الأمن السيبراني","Security"]];
   // Back on the landing or login page the demo visit is over.
   // الرجوع للرئيسية أو صفحة الدخول ينهي زيارة العرض.
   if (!roles.some(([id]) => id === current)) return sessionStorage.removeItem(FLAG);
@@ -44,7 +44,7 @@
   // A demo visit has nothing to sign in or out of, so every header shows the same items.
   // العرض ما فيه دخول ولا خروج، فكل اللوحات لها نفس الهيدر.
   const style = document.createElement("style");
-  style.textContent = "#access,.hdr-account,[data-act=excrej]{display:none!important}.header-inner{flex-wrap:nowrap!important}.header-actions{width:auto!important;flex:0 0 auto!important;margin-inline-start:auto!important}[data-theme=light] .yd-bar{background:#fff!important;border-color:#d9cdf5!important;box-shadow:0 6px 18px #5b21d61f!important}[data-theme=light] .yd-bar button:not([aria-current]){color:#3b2a66!important}";
+  style.textContent = "#access,.hdr-account,.drawer-extra,[data-act=excrej]{display:none!important}.header-inner{flex-wrap:nowrap!important}.header-actions{width:auto!important;flex:0 0 auto!important;margin-inline-start:auto!important}[data-theme=light] .yd-bar{background:#fff!important;border-color:#d9cdf5!important;box-shadow:0 6px 18px #5b21d61f!important}[data-theme=light] .yd-bar button:not([aria-current]){color:#3b2a66!important}";
   document.head.append(style);
   const bar = document.createElement("nav");
   bar.className = "yd-bar";

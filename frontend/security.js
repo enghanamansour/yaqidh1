@@ -15,7 +15,7 @@ applyLang();
 
 const safe = v => String(window.yqText?.(v) ?? v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // الأسماء اللي يسجّلها السيرفر بالعربي، نعرضها بلغة الصفحة.
-const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن", "Security reviewer"], "مراجع الأمن": ["مراجع الأمن", "Security reviewer"], qa: ["مراجع الجودة", "Quality reviewer"], system: ["النظام", "System"] };
+const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن السيبراني", "Security reviewer"], "مراجع الأمن السيبراني": ["مراجع الأمن السيبراني", "Security reviewer"], qa: ["مراجع ضمان الجودة", "Quality reviewer"], system: ["النظام", "System"] };
 const who = v => NAMES[v] ? NAMES[v][lang === "en" ? 1 : 0] : v;
 // مستوى الخطورة يجي من أداة الفحص بالإنجليزي، ونعرضه بلغة الصفحة.
 const LEVELS = { critical: ["حرجة", "Critical"], high: ["عالية", "High"], medium: ["متوسطة", "Medium"], low: ["منخفضة", "Low"] };
@@ -68,7 +68,7 @@ const PAGES = [
 function sidebar() {
   const current = st.view === "detail" ? "requests" : st.page;
   const items = PAGES.map(([id, name, path]) => `<button type="button" data-act="page" data-id="${id}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${L(...name)}</span></button>`).join("");
-  return `<button type="button" class="sx-shade${st.drawer ? " open" : ""}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${st.drawer ? " open" : ""}" id="sx-side" aria-label="${L("أقسام لوحة الأمن", "Security sections")}">${items}</nav>`;
+  return `<button type="button" class="sx-shade${st.drawer ? " open" : ""}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${st.drawer ? " open" : ""}" id="sx-side" aria-label="${L("أقسام لوحة الأمن السيبراني", "Security sections")}">${items}</nav>`;
 }
 // Drawn like the developer's "where your request is" map, with the security stages.
 // بنفس رسمة «أين وصل طلبك» عند المطوّر، بمراحل الأمن.
@@ -118,7 +118,7 @@ function header() {
   const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
   return `<header class="top"><div class="top-navigation"><div class="top-start"><button type="button" class="sx-menu" data-act="drawer" aria-expanded="${st.drawer}" aria-controls="sx-side" aria-label="${L("القائمة", "Menu")}">☰</button><a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
     <div class="toolbar"><div class="top-control" role="group" aria-label="${L("المظهر", "Theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}" title="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}">${light ? "☾︎" : "☀︎"}</button></div>
-    <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">${L("م", "S")}</span><span class="acct-text"><b>${L("مراجع الأمن", "Security reviewer")}</b><small>${L("مراجع الأمن السيبراني", "Cybersecurity reviewer")}</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">${L("تسجيل الخروج", "Sign out")}</button></div></div>${back}</div></header>`;
+    <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">${L("م", "S")}</span><span class="acct-text"><b>${L("مراجع الأمن السيبراني", "Security reviewer")}</b><small>${L("مراجع الأمن السيبراني", "Cybersecurity reviewer")}</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">${L("تسجيل الخروج", "Sign out")}</button></div></div>${back}</div></header>`;
 }
 
 function rail() {

@@ -43,8 +43,8 @@
   }
 
   function state(row) {
-    if (row.granted) return `<span class="sec-state good">${L("وافق فريق الأمن", "Approved by security")}</span>`;
-    if (row.ask?.status === "pending") return `<span class="sec-state wait">${L("بانتظار قرار الأمن", "Waiting for security")}</span>`;
+    if (row.granted) return `<span class="sec-state good">${L("وافق فريق الأمن السيبراني", "Approved by security")}</span>`;
+    if (row.ask?.status === "pending") return `<span class="sec-state wait">${L("بانتظار قرار الأمن السيبراني", "Waiting for security")}</span>`;
     const again = row.ask?.status === "rejected" ? `<span class="sec-state bad">${L("رُفض الطلب", "Rejected")}</span>` : "";
     return again + `<button type="button" class="control" data-release="${esc(row.release)}" data-finding="${esc(row.f.fingerprint)}">${L("طلب استثناء", "Request exception")}</button>`;
   }
@@ -72,10 +72,10 @@
       ${fixActions(row)}</li>`).join("")}</ul>`;
 
   const exceptionBlock = () => !rows.length ? "" : `<h3>${L("ثغرات أمنية متوسطة", "Medium security findings")}</h3>
-    <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن.", "You can request an exception; the security team decides.")}</p>
+    <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن السيبراني.", "You can request an exception; the security team decides.")}</p>
     <ul>${rows.map(row => `<li><span><strong><bdi>${esc(row.f.name)}</bdi></strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.f.file)}${row.f.line ? ":" + esc(row.f.line) : ""}</bdi></span></span><span class="sec-actions">${state(row)}</span></li>`).join("")}</ul>`;
 
-  const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن", "Rejected by security")}</h3>
+  const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن السيبراني", "Rejected by security")}</h3>
     <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(label(rec.release_id))}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;
 
   const nothing = (ar, en) => `<p class="meta">${L(ar, en)}</p>`;
@@ -83,13 +83,13 @@
 
   // Where each request stands with the security team. / وضع كل طلب عند فريق الأمن.
   function requestList() {
-    if (!releases.length) return nothing("ما فيه طلبات في فحص الأمن.", "No requests in the security check.");
+    if (!releases.length) return nothing("ما فيه طلبات في فحص الأمن السيبراني.", "No requests in the security check.");
     return `<ul>${releases.map(r => {
-      const [tone, text] = r.rejected ? ["bad", L("رفضها فريق الأمن", "Rejected by security")]
-        : r.approved ? ["good", L("اعتمدها فريق الأمن", "Approved by security")]
+      const [tone, text] = r.rejected ? ["bad", L("رفضها فريق الأمن السيبراني", "Rejected by security")]
+        : r.approved ? ["good", L("اعتمدها فريق الأمن السيبراني", "Approved by security")]
         : r.tools_not_run.length ? ["wait", L("الفحص لم يكتمل", "Scan incomplete")]
         : r.decision === "fail" ? ["bad", L("موقوف بسبب ثغرات", "Stopped by vulnerabilities")]
-        : ["wait", L("بانتظار قرار الأمن", "Waiting for security")];
+        : ["wait", L("بانتظار قرار الأمن السيبراني", "Waiting for security")];
       return item(label(r.release_id), "", tone, text);
     }).join("")}</ul>`;
   }

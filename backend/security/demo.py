@@ -93,11 +93,11 @@ def build() -> list[SecurityRecord]:
     clean = _record("PR-123", "95ace0393ebfd82a3b4c5d6e7f80123456abcdef0", [hdr, dbg, cve4], ok, title="تحسين عرض التنبيهات")
     tijari = _record("PR-126", "c12e7fe93ebfd82a3b4c5d6e7f80123456abcdef0", [dbg], ok, title="تحسين التنقل بين الصفحات")
     closed_ok = _record("PR-121", "d49e15093ebfd82a3b4c5d6e7f80123456abcdef0", [hdr], ok, title="معالجة حالة القائمة الفارغة", approved_commit="d49e15093ebfd82a3b4c5d6e7f80123456abcdef0")
-    closed_ok.log("approval", by="مراجع الأمن")
+    closed_ok.log("approval", by="مراجع الأمن السيبراني")
     closed_no = _record("PR-127", "b97d2ad93ebfd82a3b4c5d6e7f80123456abcdef0", [sql, cve1], blocked(["D-sql01", "D-cve01"]), title="تحديث البحث في المكتبة",
                         rejected_commit="b97d2ad93ebfd82a3b4c5d6e7f80123456abcdef0", reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
-    closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
-    maktabati.exception_requests["D-cve03"] = ExceptionAsk(  # طلب من المطوّر ينتظر قرار الأمن
+    closed_no.log("rejection", by="مراجع الأمن السيبراني", detail=closed_no.reject_reason)
+    maktabati.exception_requests["D-cve03"] = ExceptionAsk(  # طلب من المطوّر ينتظر قرار الأمن السيبراني
         fingerprint="D-cve03", requested_by="المطوّر", requested_at=(datetime.now(timezone.utc) - timedelta(hours=3)).isoformat())
     maktabati.log("exception_requested", by="المطوّر", detail="D-cve03")
     _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 4)])

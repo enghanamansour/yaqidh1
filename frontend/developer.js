@@ -2,15 +2,15 @@
 
 const $ = id => document.getElementById(id);
 const labels = {
-  qa_not_connected:["فاحص الجودة غير موصول","Quality checker disconnected"],
-  waitingChecker:["بانتظار ربط فاحص الجودة. لم تُفحص النسخة بعد.","Waiting for the quality integration. This revision has not been checked."],
+  qa_not_connected:["فاحص ضمان الجودة غير موصول","Quality checker disconnected"],
+  waitingChecker:["بانتظار ربط فاحص ضمان الجودة. لم تُفحص النسخة بعد.","Waiting for the quality integration. This revision has not been checked."],
   fix_decision:["قرار المطوّر","Developer decision"],github_error:["تعذّر تحديث GitHub","GitHub update failed"],
   manualUpload:["طبّق التعديل وارفع نسخة جديدة","Apply manually and push a new revision"],
   title:["لوحة المطوّر","Developer dashboard"], subtitle:["تابع طلبات الدمج، وراجع نتائج الفحص والإصلاحات المجرّبة.","Track pull requests, review findings, and inspect verified fixes."],
   demo:["بيانات تجريبية","Demo data"], repos:["كل المستودعات","All repositories"], repoLabel:["المستودع","Repository"],
   language:["English","العربية"], theme:["تبديل المظهر","Toggle theme"], pulls:["طلبات الدمج","Pull requests"],
   search:["ابحث بالعنوان أو رقم الطلب","Search by title or pull request number"], all:["كل الحالات","All statuses"],
-  status:["حالة الفحص","Scan status"], ready_for_qa_review:["جاهز لمراجعة الجودة","Ready for human quality review"],
+  status:["حالة الفحص","Scan status"], ready_for_qa_review:["جاهز لمراجعة ضمان الجودة","Ready for human quality review"],
   needs_fix:["يحتاج إصلاحًا","Needs a fix"], fix_ready_for_developer:["اقتراح جاهز لمراجعتك","Verified fix to review"],
   check_error:["تعذّر إكمال الفحص","Scan could not finish"], running:["جاري الفحص","Scan in progress"],
   summary:["التقرير","Report"], versions:["سجل النسخ","Revision history"], back:["العودة للطلبات","Back to requests"],
@@ -19,13 +19,13 @@ const labels = {
   attempts:["تجارب الإصلاح المعزولة","Isolated fix trials"], proven:["إصلاح مقترح","Proposed fix"],
   copy:["نسخ التعديل","Copy patch"], copied:["تم نسخ التعديل","Patch copied"], copyError:["تعذّر النسخ. يمكنك تحديد التعديل ونسخه.","Copy failed. You can select and copy the patch."],
   noFix:["لم يتوفر اقتراح اجتاز الفحص المعزول.","No proposal passed isolated verification."],
-  clean:["اجتازت نسخة طلب الدمج الفحص الآلي. القرار التالي لدى فريق الجودة.","The pull request revision passed automated checks. Human quality review is next."],
+  clean:["اجتازت نسخة طلب الدمج الفحص الآلي. القرار التالي لدى فريق ضمان الجودة.","The pull request revision passed automated checks. Human quality review is next."],
   pending:["هذه الجولة قيد الفحص.","This revision is being checked."],
-  qa_rejected:["رفض فريق الجودة","Quality rejected"], security_rejected:["رفض فريق الأمن","Security rejected"], released:["تم الإصدار","Released"],
+  qa_rejected:["رفض فريق ضمان الجودة","Quality rejected"], security_rejected:["رفض فريق الأمن السيبراني","Security rejected"], released:["تم الإصدار","Released"],
   timeline:["سجل الأحداث","Activity"], opened:["بدأت جولة للنسخة","Revision review started"], checked:["سُجلت نتيجة الفحص","Scan result recorded"],
-  qa_ready:["جاهز لمراجعة الجودة البشرية","Ready for human quality review"], qa_approved:["وافق فريق الجودة","Approved by the quality team"],
+  qa_ready:["جاهز لمراجعة ضمان الجودة البشرية","Ready for human quality review"], qa_approved:["وافق فريق ضمان الجودة","Approved by the quality team"],
   staging:["الدمج إلى بيئة التجربة مسموح","Merge to staging allowed"], security_running:["بدأ الفحص الأمني","Security scan started"],
-  security_approved:["وافق فريق الأمن","Human security approved"], qa_rescan:["إعادة فحص الجودة","Quality rescan"], security_rescan:["إعادة الفحص الأمني","Security rescan"],
+  security_approved:["وافق فريق الأمن السيبراني","Human security approved"], qa_rescan:["إعادة فحص ضمان الجودة","Quality rescan"], security_rescan:["إعادة الفحص الأمني","Security rescan"],
   analytics:["تحليلات الفحص","Scan analytics"], trend:["نتائج الفحص حسب اليوم","Daily scan outcomes"], types:["أكثر المشاكل تكرارًا","Top finding types"],
   period:["فترة التحليلات","Analytics period"], week:["آخر ٧ أيام","Last 7 days"], fortnight:["آخر ١٤ يومًا","Last 14 days"],
   passed:["اجتازت","Passed"], failed:["كشفت مشاكل","Findings"], error:["تعذّرت","Errors"],
@@ -39,19 +39,19 @@ const labels = {
   follow:["تابع حالة النسخة","Track this revision"],
   openReport:["افتح التقرير","Open report"],
   path:["مسار النسخة","Revision path"], source:["نسخة طلب الدمج","pull request revision"],
-  automated:["فحص الجودة","Quality scan"], isolated:["تجربة الإصلاح","Fix trial"],
+  automated:["فحص ضمان الجودة","Quality scan"], isolated:["تجربة الإصلاح","Fix trial"],
   human:["مراجعة بشرية","Human quality"], waiting:["بانتظار هذه المرحلة","Waiting for this stage"],
   currentStep:["المرحلة الحالية","Current stage"], completed:["تمت المرحلة","Stage completed"],
   noTrial:["التجربة غير مطلوبة","Trial not required"], patchFile:["التغيير المقترح","Proposed change"],
   reportOverview:["خلاصة الفحص","Scan summary"],
   isolatedPassed:["اجتاز التجربة المعزولة","Passed isolated verification"],
   findingIndex:["انتقل إلى مشكلة","Jump to a finding"],
-  waitForQa:["انتظر مراجعة الجودة البشرية","Wait for human quality review"],
+  waitForQa:["انتظر مراجعة ضمان الجودة البشرية","Wait for human quality review"],
   fixManually:["راجع الأدلة وعدّل الكود","Review the evidence and update the code"],
   inspectError:["راجع سبب تعذّر الفحص","Inspect the scan error"],
   reviewPatchHelp:["راجع فرق الكود. إذا اخترت تطبيقه، ارفع التعديل إلى طلب الدمج.","Review the patch. If you choose to apply it, push the update to the pull request."],
   fixManuallyHelp:["لم يتوفر إصلاح مجرّب. استخدم الأدلة أدناه لتحديد التعديل المناسب.","No verified fix is available. Use the evidence below to decide what to change."],
-  inspectErrorHelp:["راجع تفاصيل التشغيل أدناه إن توفرت، ونسّق إعادة الفحص مع فريق الجودة.","Review any run details below and coordinate a rerun with the quality team."],
+  inspectErrorHelp:["راجع تفاصيل التشغيل أدناه إن توفرت، ونسّق إعادة الفحص مع فريق ضمان الجودة.","Review any run details below and coordinate a rerun with the quality team."],
   pastHelp:["هذا التقرير يخص نسخة سابقة. ارجع لأحدث نسخة لمعرفة الإجراء الحالي.","This report belongs to an earlier revision. Return to the latest revision for the current action."],
   openCurrent:["عرض النسخة الحالية","Show current revision"],
   noLocation:["لم يحدد الفاحص موقعًا","The checker did not report a location"],
@@ -237,11 +237,11 @@ function railSteps(row) {
   const qa=row.original_check?.status;
   const steps=[
     [D("المطوّر","Developer"),"done","opened"],
-    [D("وكيل الجودة","Quality agent"),row.status==="qa_not_connected"?"wait":qa==="passed"?"done":qa==="failed"?"attention":qa==="error"?"error":"active","checked"],
-    [D("فريق الجودة","Quality team"),has("qa_rejected")?"error":has("qa_approved")?"done":qa==="passed"?"active":"wait","qa_approved"],
+    [D("وكيل ضمان الجودة","Quality agent"),row.status==="qa_not_connected"?"wait":qa==="passed"?"done":qa==="failed"?"attention":qa==="error"?"error":"active","checked"],
+    [D("فريق ضمان الجودة","Quality team"),has("qa_rejected")?"error":has("qa_approved")?"done":qa==="passed"?"active":"wait","qa_approved"],
     ["Staging",has("staging")?"done":has("qa_approved")?"active":"wait","staging"],
-    [D("وكيل الأمن","Security agent"),has("security_failed")?"attention":has("security_approved")||has("security_passed")?"done":has("security_running")?"active":"wait","security_running"],
-    [D("فريق الأمن","Security team"),has("security_rejected")?"error":has("security_approved")?"done":has("security_passed")?"active":"wait","security_approved"],
+    [D("وكيل الأمن السيبراني","Security agent"),has("security_failed")?"attention":has("security_approved")||has("security_passed")?"done":has("security_running")?"active":"wait","security_running"],
+    [D("فريق الأمن السيبراني","Security team"),has("security_rejected")?"error":has("security_approved")?"done":has("security_passed")?"active":"wait","security_approved"],
     [D("الإصدار","Release"),has("released")?"done":has("security_approved")?"active":"wait","released"]
   ];
   return steps;
@@ -254,7 +254,7 @@ function journeyMap(row) {
   const all=row?railSteps(row).map(step=>step[1]):Array(7).fill("wait");
   // Staging sits between QA approval and the security check, so it is shown on the latter.
   const phases=[all[0],all[1],all[2],all[4],all[5],all[6]];
-  const names=[["فتح","الطلب","Request","opened"],["فحص","الجودة","Quality","check"],["موافقة","الجودة","Quality","approval"],["الفحص","الأمني","Security","check"],["موافقة","الأمن","Security","approval"],["جاهز","للإطلاق","Ready to","release"]];
+  const names=[["فتح","الطلب","Request","opened"],["فحص","ضمان الجودة","Quality","check"],["موافقة","ضمان","Quality","approval"],["الفحص","الأمني","Security","check"],["موافقة","الأمن","Security","approval"],["جاهز","للإطلاق","Ready to","release"]];
   // An approved release (or a released one) has nothing left ahead of it.
   const ready=all[6]!=="wait";
   const cur=ready?5:Math.max(phases.findIndex(phase=>phase!=="done"),0);
@@ -262,10 +262,10 @@ function journeyMap(row) {
   const tone=ready?"good":bad?"bad":"wait";
   const note=ready?D("اعتمد المراجعان الطلب","Both reviewers approved")
     :phases[cur]==="attention"?D("يحتاج تعديلك","Needs your change")
-    :phases[cur]==="error"?(cur===2?D("أرجعه مراجع الجودة","Returned by the quality reviewer"):cur===4?D("أرجعه مراجع الأمن","Returned by security"):D("تعذّر الفحص","The check failed to run"))
+    :phases[cur]==="error"?(cur===2?D("أرجعه مراجع ضمان الجودة","Returned by the quality reviewer"):cur===4?D("أرجعه مراجع الأمن السيبراني","Returned by security"):D("تعذّر الفحص","The check failed to run"))
     :cur===0?D("ارفع طلبك","Push your request")
-    :cur===2?D("بانتظار مراجع الجودة","Waiting for the quality reviewer")
-    :cur===4?D("بانتظار مراجع الأمن","Waiting for the security reviewer")
+    :cur===2?D("بانتظار مراجع ضمان الجودة","Waiting for the quality reviewer")
+    :cur===4?D("بانتظار مراجع الأمن السيبراني","Waiting for the security reviewer")
     :cur===3&&all[3]==="active"?D("يجهّز بيئة التجربة","Preparing staging")
     :D("جاري الفحص","Checking");
   const rtl=document.documentElement.dir!=="ltr";
@@ -281,6 +281,8 @@ function journeyMap(row) {
     // Each line is its own text: iPhone Safari breaks Arabic letters apart when a tspan starts a new line.
     // كل سطر نص لحاله: سفاري الآيفون يقطّع الحروف العربية إذا انكسر السطر بـ tspan.
     svg+=`<text class="jm-name ${kind}" x="${x}" y="99">${D(ar1,en1)}</text><text class="jm-name ${kind}" x="${x}" y="114">${D(ar2,en2)}</text>`;
+    const third={2:"الجودة",4:"السيبراني"}[i];
+    if(third && document.documentElement.lang!=="en") svg+=`<text class="jm-name ${kind}" x="${x}" y="129">${third}</text>`;
   });
   const px=X(cur), pin=Math.min(Math.max(px,36),324);
   svg+=`<rect class="jm-pin ${tone}" x="${pin-34}" y="4" width="68" height="22" rx="11"/><path class="jm-pin ${tone}" d="M${px-6} 25 L${px} 34 L${px+6} 25 Z"/><text class="jm-pin-text" x="${pin}" y="19">${ready?D("جاهز","Ready"):D("أنت هنا","You are here")}</text>`;
@@ -366,7 +368,7 @@ function showDesk() {
   const [first,...quality]=Object.entries(nav);
   $("nav-inbox").parentElement.hidden=true;
   $("desk-nav").innerHTML=`<button id="fold" aria-label="${D("طي القائمة","Toggle sidebar")}" aria-expanded="${!desk.compact}"><b class="fold-icon" aria-hidden="true">☰</b> <span>${D("مساحة المطوّر","Developer")}</span></button>`+
-    item(first)+`<div class="nav-group">${D("الجودة","Quality")}</div>`+quality.map(item).join("")+`<div class="nav-group">${D("الأمن","Security")}</div>`+Object.entries(sec).map(item).join("");
+    item(first)+`<div class="nav-group">${D("ضمان الجودة","Quality")}</div>`+quality.map(item).join("")+`<div class="nav-group">${D("الأمن السيبراني","Security")}</div>`+Object.entries(sec).map(item).join("");
   $("dashboard").classList.toggle("compact",desk.compact);
   $("desk-name").classList.toggle("with-avatar",overview && !!state.data.demo);
   $("desk-name").hidden=false;
@@ -757,7 +759,7 @@ function render() {
   $("refresh-reports").textContent=D("تحديث","Refresh");
   const connection=state.data?.connection;
   $("connection").textContent=connection?[
-    connection.qa?D("فاحص الجودة موصول","Quality connected"):t("qa_not_connected"),
+    connection.qa?D("فاحص ضمان الجودة موصول","Quality connected"):t("qa_not_connected"),
     connection.github?D("إعدادات GitHub موجودة","GitHub configured"):D("GitHub غير مُعدّ","GitHub not configured")
   ].join(" · "):"";
   if(state.data && !state.data.rows.length){
@@ -996,8 +998,8 @@ document.addEventListener("click", async event => {
 // هذه مسارات عرض تجريبية فقط. عند الربط يتحقق الخادم من هوية المستخدم وصلاحياته.
 const roles = {
   developer:["المطوّر","Developer","راجع نتائج الفحص وفرق الكود.","Inspect findings and compare patches.","</>"],
-  qa:["فريق الجودة","Quality assurance","اختبر النسخة التي اجتازت الفحص الآلي.","Test revisions that passed automated quality checks.","✓"],
-  security:["فريق الأمن","Security","راجع أدلة فحص النسخة المرحلية.","Review staging scan evidence.","◇"],
+  qa:["فريق ضمان الجودة","Quality assurance","اختبر النسخة التي اجتازت الفحص الآلي.","Test revisions that passed automated quality checks.","✓"],
+  security:["فريق الأمن السيبراني","Security","راجع أدلة فحص النسخة المرحلية.","Review staging scan evidence.","◇"],
 };
 const route = new URLSearchParams(location.search).get("role");
 // A fixed return path prevents arbitrary login redirects.
@@ -1076,7 +1078,7 @@ function homeContent(L) {
       <div class="story-text">
         <small dir="ltr">01  /  YAQIDH</small>
         <h2 id="story-title">${L("عن يَقِــــظ","About Yaqidh")}</h2>
-    <p class="about-copy" id="story-copy" aria-live="polite" aria-atomic="true">${formatAbout(L("يَقِــــظ (YAQIDH) هو وكيل ذكي يعمل بدورين متكاملين: الأول لاختبار جودة البرمجيات (Quality Assurance Testing)، والثاني لاختبار الأمن السيبراني (Security Testing). يقوم بفحص الكود واكتشاف الأخطاء والثغرات الأمنية وتحليلها، ثم يقترح على المطور إصلاحات برمجية بعد اختبارها في بيئة معزولة، لتسريع معالجة المشكلات. يتكامل مع GitHub لإعادة الفحص والتحقق من الإصلاحات، ويوثق النتائج في سجل أدلة ولوحة تحكم، مما يساعد على تسريع تطوير المشاريع وإطلاق الميزات الجديدة مع الحفاظ على الجودة والأمان.","Yaqidh (YAQIDH) is an intelligent agent with two complementary roles: software quality testing (Quality Assurance Testing) and cybersecurity testing (Security Testing). It scans the code, finds and analyses bugs and security vulnerabilities, then suggests fixes to the developer after testing them in an isolated environment, to speed up resolution. It integrates with GitHub to re-scan and verify fixes, and records the results in an evidence log and a dashboard, helping teams ship projects and new features faster while keeping quality and security."))}</p>
+    <p class="about-copy" id="story-copy" aria-live="polite" aria-atomic="true">${formatAbout(L("يَقِــــظ (YAQIDH) هو وكيل ذكي يعمل بدورين متكاملين: الأول لاختبار جودة البرمجيات (Quality Assurance Testing)، والثاني لاختبار الأمن السيبراني (Security Testing). يقوم بفحص الكود واكتشاف الأخطاء والثغرات الأمنية وتحليلها، ثم يقترح على المطور إصلاحات برمجية بعد اختبارها في بيئة معزولة، لتسريع معالجة المشكلات. يتكامل مع GitHub لإعادة الفحص والتحقق من الإصلاحات، ويوثق النتائج في سجل أدلة ولوحة تحكم، مما يساعد على تسريع تطوير المشاريع وإطلاق الميزات الجديدة مع الحفاظ على ضمان الجودة والأمان.","Yaqidh (YAQIDH) is an intelligent agent with two complementary roles: software quality testing (Quality Assurance Testing) and cybersecurity testing (Security Testing). It scans the code, finds and analyses bugs and security vulnerabilities, then suggests fixes to the developer after testing them in an isolated environment, to speed up resolution. It integrates with GitHub to re-scan and verify fixes, and records the results in an evidence log and a dashboard, helping teams ship projects and new features faster while keeping quality and security."))}</p>
         <div class="story-tools">
           <button id="story-back" aria-label="${L("السابق","Previous")}"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
           ${[0,1,2].map(i=>`<button data-chapter="${i}" aria-label="${L("المشهد","Scene")} ${i+1}">0${i+1}</button>`).join("")}
@@ -1120,7 +1122,7 @@ function aboutArt(L){
     </defs>
     <ellipse cx="300" cy="220" rx="300" ry="216" fill="url(#yaBloom)"/>
     <g data-illustration="0">
-      <!-- خطوط تربط المطوّرة بالأمن والجودة، ونقاطها تمشي للطرفين -->
+      <!-- خطوط تربط المطوّرة بالأمن السيبراني وضمان الجودة، ونقاطها تمشي للطرفين -->
       <g fill="none" stroke-width="7"><path class="art-link" d="M172 215H122" stroke="#5be8dd"/><path class="art-link" d="M428 215H478" stroke="#a97bff"/></g>
       <circle cx="174" cy="215" r="9" fill="#5be8dd"/><circle cx="426" cy="215" r="9" fill="#a97bff"/>
       <circle cx="300" cy="215" r="128" fill="url(#yaGlass)" stroke="url(#yaIce)" stroke-width="5"/>
@@ -1220,10 +1222,10 @@ function drawLanding(L) {
   const agentIcon = "M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17.5 4.5h5";
   const nodes = [
     [300,93,"المطوّر","Developer","M8 6 2 12l6 6M16 6l6 6-6 6M14 3l-4 18"],
-    [105,270,"وكيل الجودة","Quality agent",agentIcon],
-    [300,447,"فريق الجودة","Quality team","M21 12a9 9 0 1 1-9-9h2M8 11l4 4 9-11"],
-    [700,447,"وكيل الأمن","Security agent",agentIcon],
-    [895,270,"فريق الأمن","Security team","M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"],
+    [105,270,"وكيل ضمان الجودة","Quality agent",agentIcon],
+    [300,447,"فريق ضمان الجودة","Quality team","M21 12a9 9 0 1 1-9-9h2M8 11l4 4 9-11"],
+    [700,447,"وكيل الأمن السيبراني","Security agent",agentIcon],
+    [895,270,"فريق الأمن السيبراني","Security team","M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6"],
     [700,93,"الإصدار","Release","M12 22V8m-5 5 5-5 5 5M4 3h16"]
   ];
   // One timeline controls the code marker, and the active reviewer.
@@ -1247,17 +1249,17 @@ function drawLanding(L) {
   // سطر قصير يشرح كل خطوة، بنفس ترتيب القصة.
   const notes = [
     ["المطوّر يرفع تعديله","The developer pushes a change"],
-    ["وكيل الجودة يفحص التعديل","The quality agent checks it"],
+    ["وكيل ضمان الجودة يفحص التعديل","The quality agent checks it"],
     ["وجد مشكلة، ويقترح إصلاحها","It finds a problem and suggests a fix"],
     ["يعود للمطوّر ليوافق على الإصلاح","Back to the developer to approve the fix"],
-    ["يُعاد فحص الجودة وينجح","The quality check runs again and passes"],
-    ["فريق الجودة يراجع ويوافق","The quality team reviews and approves"],
-    ["وكيل الأمن يفحص التعديل","The security agent scans it"],
+    ["يُعاد فحص ضمان الجودة وينجح","The quality check runs again and passes"],
+    ["فريق ضمان الجودة يراجع ويوافق","The quality team reviews and approves"],
+    ["وكيل الأمن السيبراني يفحص التعديل","The security agent scans it"],
     ["وجد ثغرة، ويقترح إصلاحها","It finds a vulnerability and suggests a fix"],
     ["يعود للمطوّر ليوافق على الإصلاح","Back to the developer to approve the fix"],
-    ["الكود تغيّر، فيُعاد فحص الجودة","The code changed, so quality checks it again"],
-    ["ثم يُعاد فحص الأمن وينجح","Then the security scan passes"],
-    ["فريق الأمن يراجع ويوافق","The security team reviews and approves"],
+    ["الكود تغيّر، فيُعاد فحص ضمان الجودة","The code changed, so quality checks it again"],
+    ["ثم يُعاد فحص الأمن السيبراني وينجح","Then the security scan passes"],
+    ["فريق الأمن السيبراني يراجع ويوافق","The security team reviews and approves"],
     ["المنتج جاهز للإصدار","Ready for release"]
   ];
   const arc = "M300 93 A395 205 0 0 0 105 270 A395 205 0 0 0 300 447 Q500 530 700 447 A395 205 0 0 0 895 270 A395 205 0 0 0 700 93";
@@ -1390,7 +1392,7 @@ function signIn(L) {
       <select id="workspace-type" required>
         <option value="">${L("اختر نوع المستخدم","Choose a user type")}</option>
         <option value="developer">${L("المطوّر","Developer")}</option>
-        <option value="qa">${L("الجودة","Quality assurance")}</option>
+        <option value="qa">${L("ضمان الجودة","Quality assurance")}</option>
         <option value="security">${L("الأمن السيبراني","Cybersecurity")}</option>
       </select>`:""}
       <label for="identity">${L("اسم المستخدم","Username")}</label>
@@ -1594,7 +1596,7 @@ function drawAdmin(){
   if(adminError){body.textContent=L("تعذّر تحميل البيانات. اضغط تحديث لإعادة المحاولة.","Could not load data. Refresh to retry.");return;}
   if(!adminData)return;
   const {users,sessions,records,setup,events,changes}=adminData;
-  const names={developer:L("المطوّر","Developer"),qa:L("الجودة","Quality"),security:L("الأمن السيبراني","Security")};
+  const names={developer:L("المطوّر","Developer"),qa:L("ضمان الجودة","Quality"),security:L("الأمن السيبراني","Security")};
   const keys=Object.keys(names);
   const colors=["#9965fa","#24baa5","#5798fa","#efaa48"];
   const dot=k=>`<i style="background:${colors[keys.indexOf(k)]}"></i>${names[k]}`;
@@ -1604,7 +1606,7 @@ function drawAdmin(){
   // كل قطاع يحسب الحسابات دون تكرار الجلسات أو احتساب صلاحيات الاعتماد.
   if(adminTab===0){
     const prs=records.filter(r=>r.stage==="developer").length;
-    const metrics=[[1,users.length,L("إجمالي الحسابات","Total accounts")],[2,sessions,L("الجلسات السارية","Active sessions")],[6,prs,L("طلبات الدمج","Pull requests")],[5,records.length-prs,L("سجلات الأمن","Security records")]];
+    const metrics=[[1,users.length,L("إجمالي الحسابات","Total accounts")],[2,sessions,L("الجلسات السارية","Active sessions")],[6,prs,L("طلبات الدمج","Pull requests")],[5,records.length-prs,L("سجلات الأمن السيبراني","Security records")]];
     let end=0;
     const legend=keys.map((k,i)=>{
       const n=users.filter(u=>u.role===k).length,start=end;
@@ -1616,7 +1618,7 @@ function drawAdmin(){
     <div class="am-chart"><div class="am-ring" style="background:conic-gradient(${users.length?legend.map(l=>l.arc).join(","):"var(--line),var(--line)"})"><div><strong>${users.length}</strong><small>${L("حسابات","Accounts")}</small></div></div>
     <div>${legend.map(l=>l.line).join("")}</div></div></article>
     <article><h2>${L("إعدادات الربط","Integration settings")}</h2>
-    ${[L("فاحص الجودة","Quality checker"),L("نموذج اقتراح الإصلاح","Fix suggestion model"),L("استقبال طلبات الدمج","Pull request intake")].map((t,i)=>`<div class="am-row am-service"><span>${icon([2,6,5][i])}${t}</span><small class="am-pill" style="color:var(--${setup[i]?"ok":"warn"})">${setup[i]?L("مهيّأ","Configured"):L("غير مهيّأ","Not configured")}</small></div>`).join("")}
+    ${[L("فاحص ضمان الجودة","Quality checker"),L("نموذج اقتراح الإصلاح","Fix suggestion model"),L("استقبال طلبات الدمج","Pull request intake")].map((t,i)=>`<div class="am-row am-service"><span>${icon([2,6,5][i])}${t}</span><small class="am-pill" style="color:var(--${setup[i]?"ok":"warn"})">${setup[i]?L("مهيّأ","Configured"):L("غير مهيّأ","Not configured")}</small></div>`).join("")}
     <small>${L("حالة الإعداد المحلي فقط، دون اختبار الاتصال.","Local configuration only. No connection tests.")}</small></article></div>`;
   }
 
@@ -1709,8 +1711,8 @@ function drawAdmin(){
   // Administrators monitor checks without changing PR ownership.
   // يراقب المشرف الفحوصات دون تغيير ملكية طلبات الدمج.
   if(adminTab===2){
-    const labels={running:L("قيد الفحص","Running"),qa_not_connected:L("الفاحص غير مربوط","Quality offline"),needs_fix:L("يحتاج إصلاحًا","Needs fix"),fix_ready_for_developer:L("اقتراح للمطوّر","Proposal ready"),ready_for_qa_review:L("بانتظار الجودة","Awaiting quality review"),approved:L("اعتماد أمني","Security approved"),rejected:L("رفض أمني","Security rejected"),scanned:L("اكتمل الفحص","Scanned"),incomplete:L("غير مكتمل","Incomplete"),error:L("خطأ تشغيل","Error"),check_error:L("تعذّر الفحص","Check failed")};
-    body.innerHTML=["developer","security"].map(k=>`<article><h2>${k==="developer"?L("طلبات الدمج · فحص الجودة","Pull requests · Quality"):L("الإصدارات · فحص الأمن","Releases · Security")}</h2>
+    const labels={running:L("قيد الفحص","Running"),qa_not_connected:L("الفاحص غير مربوط","Quality offline"),needs_fix:L("يحتاج إصلاحًا","Needs fix"),fix_ready_for_developer:L("اقتراح للمطوّر","Proposal ready"),ready_for_qa_review:L("بانتظار ضمان الجودة","Awaiting quality review"),approved:L("اعتماد أمني","Security approved"),rejected:L("رفض أمني","Security rejected"),scanned:L("اكتمل الفحص","Scanned"),incomplete:L("غير مكتمل","Incomplete"),error:L("خطأ تشغيل","Error"),check_error:L("تعذّر الفحص","Check failed")};
+    body.innerHTML=["developer","security"].map(k=>`<article><h2>${k==="developer"?L("طلبات الدمج · فحص ضمان الجودة","Pull requests · Quality"):L("الإصدارات · فحص الأمن السيبراني","Releases · Security")}</h2>
       ${records.filter(r=>r.stage===k).map(r=>`<div class="am-row am-service"><bdi>${esc(r.label)}</bdi><code dir="ltr">${esc(r.revision.slice(0,10)||"—")}</code><small>${L("نتائج","Findings")} ${r.count} ${r.attempts===null?"":L(" · تجارب الإصلاح "," · Fix attempts ")+r.attempts}</small><b>${labels[r.status]||esc(r.status)}</b>${r.owner_id?`<bdi>ID #${esc(r.owner_id)}</bdi>`:""}</div>`).join("")||empty(L("لا توجد فحوصات مسجّلة لهذه المرحلة.","No checks recorded for this stage."))}</article>`).join("");
   }
   if(adminTab===3){
@@ -1774,7 +1776,7 @@ async function startPortal() {
       await new Promise((resolve,reject)=>{
         const script=document.createElement("script");
         script.onload=resolve; script.onerror=reject;
-        script.src="developer-data.js?v=40&role="+role;
+        script.src="developer-data.js?v=41&role="+role;
         document.head.append(script);
       });
       await load();
@@ -1851,7 +1853,7 @@ function showPortal() {
     $("desks").textContent = state.error ? t("loadError") : t("loading");
     return true;
   }
-  const stages = {qa_ready:L("بانتظار اختبار الجودة","Awaiting quality review"), security_running:L("الفحص الأمني جارٍ","Security scan in progress"), security_approved:L("اعتمد فريق الأمن النسخة","Security approved"), checked:L("تم الفحص","Checked"), proven:t("reviewPatch"), opened:L("قيد الفحص","Scanning")};
+  const stages = {qa_ready:L("بانتظار اختبار ضمان الجودة","Awaiting quality review"), security_running:L("الفحص الأمني جارٍ","Security scan in progress"), security_approved:L("اعتمد فريق الأمن السيبراني النسخة","Security approved"), checked:L("تم الفحص","Checked"), proven:t("reviewPatch"), opened:L("قيد الفحص","Scanning")};
   const items = currentRows().filter(r => {
     const last = r.events?.at(-1)?.kind;
     return page === "qa" ? last === "qa_ready" : last?.startsWith("security_");

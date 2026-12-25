@@ -15,7 +15,7 @@ ACTOR = {"push": {0: "developer", 1: "developer", 3: "developer"}, "qa_approve":
 
 
 def current(state: dict, store) -> int:
-    """الخطوة الحالية. بعد إصلاح الثغرات نقرأ قرارات المطوّر والأمن من السجل."""
+    """الخطوة الحالية. بعد إصلاح الثغرات نقرأ قرارات المطوّر والأمن السيبراني من السجل."""
     if state["step"] < 4:
         return state["step"]
     rec = store.get(RELEASE)
@@ -78,5 +78,5 @@ def act(state: dict, store, policy, action: str, role: str) -> bool:
         store.save(_rescanned(policy))
         state["step"] = 4
     else:
-        state["step"] = step + 1  # أول رفع يكشف مشكلة الجودة، والثاني يصلحها
+        state["step"] = step + 1  # أول رفع يكشف مشكلة ضمان الجودة، والثاني يصلحها
     return True
