@@ -1182,7 +1182,7 @@ function problemSection(L) {
     <div class="seq-pair"><input type="radio" name="ps" id="ps-without" checked><input type="radio" name="ps" id="ps-with">
     <div class="ps-switch"><label for="ps-without">${L("بدون يَقِــــظ","Without Yaqidh")}</label><label for="ps-with">${L("مع يَقِــــظ","With Yaqidh")}</label></div>
     <article class="ps-bad">
-      ${seq("seq-without",[[shield,"فرق المراجعة","Review teams"],dev],[
+      ${seq("seq-without",[[shield,"الجودة / الأمن","Quality / Security"],dev],[
         ["to-start","يُرسل المنتج للمراجعة","The product is sent for review"],
         ["to-end","تُكتشف مشكلات، فيعود للمطوّر","Problems are found, so it goes back"],
         ["to-start","يُصلح المطوّر ويُرسله من جديد","The developer fixes and resends"],
