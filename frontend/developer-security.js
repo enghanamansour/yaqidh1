@@ -3,12 +3,12 @@
 (() => {
   const host = document.getElementById("sec-exceptions");
   if (!host) return;
-  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const esc = v => String(window.yqText?.(v) ?? v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const get = async path => { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
   let rows = [], fixes = [], rejected = [], releases = [], open = [], saved = [], titles = {}, note = "";
   // "PR-128" reads as "#128 · title", the same way the developer's own list names it.
-  const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + titles[id] : "");
+  const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + (window.yqText?.(titles[id]) ?? titles[id]) : "");
 
   // All sample requests show in the demo; #128 joins them once it reaches security.
   // كل الطلبات التجريبية تظهر، وطلب 128 ينضم لها بعد ما يوصل للأمن.
@@ -95,7 +95,8 @@
   }
 
   function findingList() {
-    const severity = { high: ["bad", L("عالية", "High")], medium: ["wait", L("متوسطة", "Medium")], low: ["good", L("منخفضة", "Low")] };
+    const severity = { high: ["bad", L("عالية", "High")], medium: ["wait", L("متوسطة", "Medium")], low: ["good", L("منخفضة", "Low")],
+      error: ["bad", L("عالية", "High")], warning: ["good", L("منخفضة", "Low")] };
     const list = open.flatMap(rec => rec.findings.map(f => ({ rec, f })));
     if (!list.length) return nothing("ما فيه ثغرات مفتوحة.", "No open vulnerabilities.");
     return `<ul>${list.map(({ rec, f }) => {

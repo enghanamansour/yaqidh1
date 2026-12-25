@@ -13,7 +13,7 @@ function applyLang() {
 }
 applyLang();
 
-const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const safe = v => String(window.yqText?.(v) ?? v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // الأسماء اللي يسجّلها السيرفر بالعربي، نعرضها بلغة الصفحة.
 const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن", "Security reviewer"], "مراجع الأمن": ["مراجع الأمن", "Security reviewer"], qa: ["مراجع الجودة", "QA reviewer"], system: ["النظام", "System"] };
 const who = v => NAMES[v] ? NAMES[v][lang === "en" ? 1 : 0] : v;

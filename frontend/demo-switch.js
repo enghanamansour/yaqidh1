@@ -1,3 +1,35 @@
+// English for the sample text the demo server sends in Arabic.
+// ترجمة نصوص العرض اللي تجي من الخادم بالعربي.
+(() => {
+  const EN = {
+    "التحقق من عنوان الكتاب": "Validate book title",
+    "تحسين نموذج التسجيل": "Improve registration form",
+    "تحديث إعدادات الجلسة": "Update session settings",
+    "تحسين عرض التنبيهات": "Improve notification display",
+    "تحسين التنقل بين الصفحات": "Improve page navigation",
+    "معالجة حالة القائمة الفارغة": "Handle the empty list",
+    "تحديث البحث في المكتبة": "Update library search",
+    "حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.": "SQL injection on the search page. Send it back after the fix.",
+    "بناء استعلام SQL من مدخل المستخدم مباشرة.": "A SQL query is built straight from user input.",
+    "عرض مدخل المستخدم في الصفحة بدون ترميز.": "User input is shown on the page without encoding.",
+    "تنفيذ أمر نظام مبني من مدخل المستخدم.": "A system command is built from user input.",
+    "مفتاح توقيع JWT مكتوب داخل الكود.": "The JWT signing key is written in the code.",
+    "ترويسات الأمان (CSP, HSTS) غير مفعّلة.": "Security headers (CSP, HSTS) are off.",
+    "وضع التصحيح مفعّل، ولا يجب أن يبقى في الإنتاج.": "Debug mode is on and must not reach production.",
+    "ثغرة في lodash تسمح بحقن أوامر عبر دالة القوالب.": "A lodash flaw allows command injection through templates.",
+    "مكتبة jsonwebtoken تقبل أنواع مفاتيح ضعيفة في التوقيع.": "jsonwebtoken accepts weak key types when signing.",
+    "ثغرة متوسطة في axios تسرّب رمز الحماية من CSRF.": "A medium axios flaw leaks the CSRF token.",
+    "إعادة توجيه مفتوحة في express.": "Open redirect in express.",
+    "استعلام بمعاملات بدل دمج النص.": "Use a parameterized query instead of joining text.",
+    "ترقية lodash للنسخة المصححة.": "Upgrade lodash to the fixed version.",
+    "قراءة المفتاح من متغير بيئة بدل كتابته بالكود.": "Read the key from an environment variable.",
+    "فحص تجريبي": "Sample scan",
+    "ظهرت ثغرة جديدة بعد الإصلاح": "A new finding appeared after the fix",
+    "مراجع الأمن": "Security reviewer",
+    "المطوّر": "Developer"
+};
+  window.yqText = value => document.documentElement.lang === "en" && Object.hasOwn(EN, value) ? EN[value] : value;
+})();
 // Role switcher for visitors who came in through the demo button.
 // زر التبديل بين الأدوار للي دخل من زر العرض فقط.
 (() => {

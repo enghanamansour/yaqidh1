@@ -1070,7 +1070,7 @@ function homeContent(L) {
     <p>${L("وكيل ذكي يفحص جودة الكود وأمانه، ويختبر الإصلاح قبل اقتراحه عليك. يرافقك من أول طلب دمج حتى الإصدار، مع إبقاء القرار بيد فريقك.","Yaqidh checks quality and security and tests fixes before suggesting them. It stays with you from pull request to release, and your team keeps the decision.")}</p>
     <div class="cta"><a href="#people" data-demo="developer">${L("العب دور الفريق","Play the team")}</a><a href="#workflow">${L("كيف يعمل","How it works")}</a></div></div>
     <div class="reactor" dir="ltr" aria-hidden="true"><div class="stack-art"><i></i><i></i><i></i><div class="chip"></div></div>
-    <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("الجودة","QA")}</b><b>◇  ${L("الأمن","Security")}</b></div></section>
+    <b>&lt;/&gt;  ${L("المطوّر","Developer")}</b><b>✓  ${L("ضمان الجودة","Quality assurance")}</b><b>◇  ${L("الأمن السيبراني","Cybersecurity")}</b></div></section>
     <section id="about" aria-labelledby="story-title">
       <div class="story-visual">${aboutArt(L)}</div>
       <div class="story-text">
@@ -1130,7 +1130,7 @@ function aboutArt(L){
       <path d="M291 265 278 277 291 289M317 265 330 277 317 289M309 261 299 293" fill="none" stroke="#fff" stroke-width="5.5"/>
       <g transform="translate(76 196)"><g class="art-float"><path d="M0-56 48-39V3Q45 43 0 61Q-45 43-48 3V-39Z" fill="#0f7f72" stroke="#a7fff2" stroke-width="3"/><rect x="-19" y="-7" width="38" height="31" rx="6" fill="#fff"/><path d="M-11-7v-10a11 11 0 0 1 22 0v10" stroke="#fff" stroke-width="6"/></g></g>
       <g transform="translate(524 196)"><g class="art-float late"><rect x="-41" y="-52" width="82" height="106" rx="13" fill="#6d35e8" stroke="#e4d8ff" stroke-width="3"/><rect x="-19" y="-63" width="38" height="21" rx="8" fill="#fff"/>${[-19,9,37].map(y=>`<path d="M-26 ${y}l7 7 13-13M6 ${y}h20" stroke="#fff" stroke-width="6"/>`).join("")}</g></g>
-      <text class="art-sec" x="76" y="312" text-anchor="middle">${L("الأمن","Security")}</text><text class="art-qa" x="524" y="312" text-anchor="middle">${L("الجودة","QA")}</text>
+      <text class="art-sec" x="84" y="312" text-anchor="middle">${L("الأمن السيبراني","Cybersecurity")}</text><text class="art-qa" x="516" y="312" text-anchor="middle">${L("ضمان الجودة","Quality assurance")}</text>
     </g>
     <g data-illustration="1">${layers}
       <g class="story-scan"><path d="M73 159H527" stroke="#76ffe1" stroke-width="3"/><circle cx="300" cy="159" r="6" fill="white"/></g>
