@@ -304,11 +304,11 @@ function journeyMap(row) {
   if(bad&&cur>0){
     const bx=X(cur-1);
     svg+=`<path class="jm-back" d="M${px} 124 C${px} 148 ${bx} 148 ${bx} 130"/><path class="jm-back-head" d="M${bx-5} 137 L${bx} 128 L${bx+5} 137"/><text class="jm-note ${tone}" x="${noteX((px+bx)/2)}" y="166">${note}</text>`;
-  } else svg+=`<text class="jm-note ${tone}" x="${noteX(px)}" y="136">${note}</text>`;
+  } else svg+=`<text class="jm-note ${tone}" x="${noteX(px)}" y="${document.documentElement.lang==="en"?136:150}">${note}</text>`;
   const title=D("أين وصل طلبك","Where your request is");
   const legend=[["done","✓",D("نجحت","Passed")],["bad","✕",D("فشلت","Failed")],["flag","⚑",D("جاهز للإطلاق","Ready to release")]]
     .map(([cls,mark,text])=>`<li><i class="${cls}">${mark}</i>${text}</li>`).join("");
-  return `<section class="journey"><h3>${title}</h3><svg viewBox="0 0 360 ${bad&&cur>0?176:146}" role="img" aria-label="${title}: ${names[cur][rtl?0:2]} ${names[cur][rtl?1:3]}، ${note}">${svg}</svg><ul>${legend}</ul></section>`;
+  return `<section class="journey"><h3>${title}</h3><svg viewBox="0 0 360 ${bad&&cur>0?176:158}" role="img" aria-label="${title}: ${names[cur][rtl?0:2]} ${names[cur][rtl?1:3]}، ${note}">${svg}</svg><ul>${legend}</ul></section>`;
 }
 function pipeline(row) {
   const events=row.events||[], steps=railSteps(row);

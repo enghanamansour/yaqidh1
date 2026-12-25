@@ -432,3 +432,32 @@ body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo
 
 /* The back arrow shows in English too, like the developer page. / سهم الرجوع يظهر بالإنجليزي مثل صفحة المطوّر. */
 html[dir=ltr] body.sx-page .top-back-end{display:grid}
+
+/* Home cards drawn like the developer's: one card for the three lists, small buttons, toned number cards, no shadows.
+   بطاقات الرئيسية مثل المطوّر: بطاقة وحدة للقوائم الثلاث، وأزرار صغيرة، ومربعات بلون الحالة، بدون ظلال. */
+body.sx-page .dv-card,body.sx-page .sx-insights,body.sx-page .dv-kpi{box-shadow:none}
+body.sx-page .sx-group{display:grid;gap:18px}
+body.sx-page .sx-group .dv-card{padding:0;margin:0;border:0;border-radius:0;background:none}
+body.sx-page .sx-group .sx-all{justify-self:end;width:auto}
+body.sx-page .dv-kpis .dv-kpi{--tone:var(--brand,#6d3fd8)}
+body.sx-page .dv-kpis .dv-kpi.good{--tone:var(--good)}
+body.sx-page .dv-kpis .dv-kpi.bad{--tone:var(--bad)}
+body.sx-page .dv-kpis .dv-kpi.wait{--tone:#c08a2b}
+body.sx-page .dv-kpis .dv-kpi{border-color:color-mix(in srgb,var(--tone) 40%,var(--line))!important;background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 8%,var(--card,#fff)),var(--card,#fff))!important}
+body.sx-page .sx-insights{background:var(--card,#fff)}
+
+/* The developer page's colours, so both dashboards read the same. / ألوان صفحة المطوّر، عشان اللوحتين تصير نفس الشي. */
+:root body.sx-page{--text:#f4f2ff;--muted:#b1b3cc;--brand:#a78bfa;--good:#71dec2;--wait:#f6bb74;--bad:#ff9ca9;color:var(--text)}
+:root[data-theme="light"] body.sx-page{--text:#211931;--muted:#585369;--brand:#6d28d9;--good:#08654f;--wait:#894608;--bad:#a22645}
+body.sx-page .dv-kpis .dv-kpi.wait{--tone:var(--wait)}
+body.sx-page .dv-kpi.wait i{color:var(--wait)}
+body.sx-page small.wait{color:var(--wait)}
+
+/* Computer: the security menu is framed like the developer's, without the close button.
+   الكمبيوتر: قائمة الأمن بإطار مثل قائمة المطوّر، بدون زر الإغلاق. */
+@media(min-width:1000px){
+  body.sx-page .sx-side{top:100px;bottom:auto;inset-inline-start:13px;width:205px;padding:10px;gap:4px;border:1px solid var(--line);border-radius:18px;background:var(--card,#fff)}
+  body.sx-page .sx-side button{font-size:13px;padding:8px;min-height:36px;border-radius:10px;gap:8px}
+  body.sx-page .sx-side svg{width:18px;height:18px}
+  body.sx-page .sx-side button.sx-close{display:none}
+}

@@ -432,8 +432,9 @@ function mediumRows() {
 // صفحة المطوّر تعرض المرفوض ثم الإصلاحات المقترحة، وهنا نفس القوائم من جهة الأمن.
 function lower() {
   const rejected = st.list.filter(r => r.rejected).map(r => `<div class="sx-row"><b>${reqHead(r)}</b><small>${L("السبب: ", "Reason: ")}${safe(st.recs[r.release_id]?.reject_reason || L("لم يُذكر", "Not given"))}</small>${reqOpen(r)}</div>`);
-  return panel(L("رفضتها", "Rejected by you"), "", rejected) + panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة.", "Passed in an isolated copy."), fixRows(false))
+  const parts = panel(L("رفضتها", "Rejected by you"), "", rejected) + panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة.", "Passed in an isolated copy."), fixRows(false))
     + panel(L("ثغرات أمنية متوسطة", "Medium security findings"), L("المطوّر يطلب الاستثناء، والقرار لك.", "The developer asks for an exception, you decide."), mediumRows());
+  return parts ? `<section class="qa-card dv-card sx-group">${parts}</section>` : "";
 }
 // Requests and tool reports as plain lists, like the developer's pages.
 // الطلبات وتقارير الأدوات قوائم مثل صفحات المطوّر.
@@ -485,7 +486,7 @@ function overview() {
 function draw() {
   if (st.view === "overview") {
     const title = st.page === "home" ? L("لوحة متابعة الأمن السيبراني", "Security dashboard") : L(...PAGES.find(p => p[0] === st.page)[1]);
-    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><h1 class="greet-title">${st.page === "home" ? L("مرحبًا بك", "Welcome") : title}</h1></header>${overview()}</div></main></div>`;
+    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><h1 class="greet-title">${st.page === "home" ? (sessionStorage.getItem("yaqidhDemo") ? L("مرحبًا سما", "Welcome, Sama") : L("مرحبًا بك", "Welcome")) : title}</h1></header>${overview()}</div></main></div>`;
     wire();
     return;
   }
