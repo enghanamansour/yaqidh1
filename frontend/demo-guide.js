@@ -164,7 +164,8 @@
     }
     // A decision on the dashboard passed the turn on, so take the visitor there.
     // القرار من اللوحة نقل الدور، فنودّي الزائر لواجهة صاحبه.
-    const who = steps[step][0];
+    // At the end of the story the visitor goes back to the developer. / نهاية القصة ترجّع الزائر للمطوّر.
+    const who = step === steps.length - 1 ? "developer" : steps[step][0];
     if (before !== null && before !== step && who && who !== current && !sessionStorage.getItem(CLOSED)) setTimeout(() => go(who), 1800);
   }
   new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
