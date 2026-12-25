@@ -377,3 +377,12 @@ body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo
 .sx-all{font-family:inherit;font-weight:600;border-radius:10px;background:none;border:1px solid var(--line);padding:8px 12px;cursor:pointer}
 .sx-task b{font-family:"IBM Plex Mono",monospace}
 @media(max-width:700px){.sx-page main{padding-inline:8px}}
+
+/* Five boxes, three then two, as on the developer page. / خمس بطاقات: ثلاث ثم ثنتين مثل المطوّر. */
+.sx-page .dv-kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.sx-page .dv-kpis .dv-kpi{grid-column:span 2;align-content:start}
+.sx-page .dv-kpis .dv-kpi:nth-child(n+4){grid-column:span 3}
+.sx-task small.wait,.sx-row small.wait{color:#c08a2b}
+.sx-row{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+.sx-row small{color:var(--muted)}
+.sx-row .sx-all{margin-top:6px}
