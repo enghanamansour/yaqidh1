@@ -16,7 +16,7 @@ applyLang();
 // نص البيانات التجريبية يجي [عربي, إنجليزي]، ونص السيرفر يجي كما هو.
 const safe = v => String((Array.isArray(v) ? L(...v) : v) ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { role: "", demo: savedDemo(), forced: false, view: "overview", filter: "awaiting", list: [], heals: {}, key: "", rec: null, tab: "", form: "", error: "", note: "", timer: null };
+const st = { role: "", demo: savedDemo(), forced: false, view: "overview", page: "home", drawer: false, recs: {}, reportKey: "", filter: "awaiting", list: [], heals: {}, key: "", rec: null, tab: "", form: "", error: "", note: "", timer: null };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -62,12 +62,27 @@ function stage(r) {
 const healedHere = rec => Object.values(st.heals).some(h => h.repository === rec.repository && h.pull_request === rec.pull_request && h.commit === rec.revision);
 const kindCount = (r, k) => r.qa.passed ? 0 : r.kinds?.[k] || 0;
 
+// أقسام القائمة الجانبية، بنفس شكل قائمة لوحة الأمن.
+const PAGES = [
+  ["home", ["النظرة العامة", "Overview"], "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"],
+  ["requests", ["الطلبات ونتائجها", "Requests and results"], "M6 8v8 M18 16V9a3 3 0 0 0-3-3h-4 M13 3l-3 3 3 3 M6 3a2.5 2.5 0 1 0 .01 0 M6 16a2.5 2.5 0 1 0 .01 0 M18 16a2.5 2.5 0 1 0 .01 0"],
+  ["analysis", ["تحليلات الجودة", "QA insights"], "M4 20V10 M10 20V4 M16 20v-7 M3 20h18"],
+  ["fixes", ["إصلاحات الاختبارات", "Test fixes"], "M12 3q0 9-9 9q9 0 9 9q0-9 9-9q-9 0-9-9"],
+  ["problems", ["المشاكل وتصنيفها", "Problems and causes"], "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"],
+  ["reports", ["تقارير الفحص", "Check reports"], "M12 3v10 M7 9l5 5 5-5 M5 20h14"],
+  ["activity", ["سجل الأحداث", "Event log"], "M12 7v5l3 2 M12 3a9 9 0 1 0 .01 0"]
+];
+function sidebar() {
+  const current = st.view === "detail" ? "requests" : st.page, open = st.drawer ? " open" : "";
+  const items = PAGES.map(([id, name, d]) => `<button type="button" data-act="page" data-id="${id}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${L(...name)}</span></button>`).join("");
+  return `<button type="button" class="sx-shade${open}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${open}" id="sx-side" aria-label="${L("أقسام لوحة الجودة", "QA sections")}"><button type="button" class="sx-close" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}">✕</button>${items}</nav>`;
+}
+
 function header() {
   const light = theme() === "light", mode = light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode");
-  // سهم الرجوع على يمين الشاشة بالعربي وعلى يسارها بالإنجليزي، والستايل يخفي اللي ما يناسب اللغة.
-  const back = side => `<button type="button" class="top-back top-back-${side}" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  return `<header class="top"><div class="top-navigation"><div class="top-start">${back("start")}<a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
-    <div class="toolbar"><div class="top-control" role="group" aria-label="${L("اللغة والمظهر", "Language and theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${mode}" title="${mode}">${light ? "☾︎" : "☀︎"}</button></div>${back("end")}</div></header>`;
+  const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+  return `<header class="top"><div class="top-navigation"><div class="top-start"><button type="button" class="sx-menu" data-act="drawer" aria-expanded="${st.drawer}" aria-controls="sx-side" aria-label="${L("القائمة", "Menu")}">☰</button><a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
+    <div class="toolbar"><div class="top-control" role="group" aria-label="${L("اللغة والمظهر", "Language and theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${mode}" title="${mode}">${light ? "☾︎" : "☀︎"}</button></div>${back}</div></header>`;
 }
 
 // مسار يقظ: نفس اللوحة تنقلك للمطوّر والأمن بدون ما تطلع منها.
@@ -75,17 +90,18 @@ function header() {
 function flow() {
   try { if (sessionStorage.getItem("yaqidhDemo")) return ""; } catch { /* اختياري */ }
   const arrow = `<span aria-hidden="true">${L("←", "→")}</span>`;
-  return `<nav class="qa-flow" aria-label="${L("مسار يَقِــــظ", "Yaqidh flow")}"><a href="/?role=developer">${L("المطوّر", "Developer")}</a>${arrow}<b aria-current="page">${L("الجودة", "QA")}</b>${arrow}<a href="/?role=security">${L("الأمن", "Security")}</a></nav>`;
+  return `<nav class="qa-flow" aria-label="${L("مسار يَقِــــظ", "Yaqidh flow")}"><a href="/?role=developer">${L("المطوّر", "Developer")}</a>${arrow}<b aria-current="page">${L("ضمان الجودة", "Quality")}</b>${arrow}<a href="/?role=security">${L("الأمن السيبراني", "Security")}</a></nav>`;
 }
 
 function demoBar() {
-  if (!st.demo) return `<div class="qa-demo"><button type="button" data-act="demo">${L("عرض بيانات تجريبية", "Show demo data")}</button><small class="muted">${L("طلبات وهمية توضّح كل حالة يمر فيها فحص الجودة", "Sample requests that show every case a QA check can be in")}</small></div>`;
-  return `<div class="qa-demo on" role="status"><span class="pill wait">${L("بيانات تجريبية", "Demo data")}</span><small class="muted">${L("كل الإجراءات هنا تصير في المتصفح بس وما تتحفظ", "Actions here run in your browser only and are not saved")}</small>
+  if (!st.demo) return `<div class="qa-demo"><button type="button" data-act="demo">${L("عرض بيانات تجريبية", "Show demo data")}</button><small class="muted">${L("نفس الطلبات الوهمية عند المطوّر والأمن", "The same sample requests as the developer and security pages")}</small></div>`;
+  return `<div class="qa-demo on" role="status"><span class="pill wait">${L("بيانات تجريبية", "Demo data")}</span><small class="muted">${L("نفس طلبات المطوّر والأمن، وقراراتك هنا للتجربة وما تتحفظ", "The same requests as the developer and security pages. Your decisions here are for trying out and are not saved")}</small>
     <button type="button" data-act="demoreset">${L("ابدأ من جديد", "Start over")}</button>${st.forced ? "" : `<button type="button" data-act="demo">${L("رجوع للبيانات الحقيقية", "Back to real data")}</button>`}</div>`;
 }
 
 function greet() {
   const hi = canDecide() ? L("أهلًا بك", "Welcome") : L("أهلًا بك · معاينة المشرف للقراءة فقط", "Welcome · admin read-only preview");
+  if (st.view === "overview" && st.page !== "home") return `<header class="greet"><h1 class="greet-title">${L(...PAGES.find(([id]) => id === st.page)[1])}</h1>${st.demo ? demoBar() : ""}</header>`;
   return `<header class="greet"><p class="greet-hi">${hi}</p><h1 class="greet-title">${L("لوحة متابعة الجودة", "QA dashboard")}</h1>${flow()}${demoBar()}</header>`;
 }
 
@@ -108,33 +124,87 @@ function reqCards(rows) {
   }).join("")}</div>`;
 }
 
+const changeHtml = h => Object.entries(h.selectors).map(([a, b]) => `<b dir="ltr">${safe(a)} → ${safe(b)}</b>`).join("<br>");
+
 function approvedHeals() {
   const items = Object.values(st.heals);
   const body = items.map(h => `<article class="sx-fix"><div class="sx-fix-top"><b dir="ltr">${safe(h.old)} → ${safe(h.new)}</b><span class="pill good">${L("معتمد", "Approved")}</span></div>
     <small class="muted">${safe(h.by)} · ${safe(h.repository)} #${safe(h.pull_request)} · commit ${short(h.commit)}</small>${h.diff ? `<pre class="sx-diff">${diffHtml(h.diff)}</pre>` : ""}
     ${canDecide() ? `<div class="actions"><button type="button" data-act="revoke" data-id="${safe(h.old)}">${L("إلغاء الاعتماد", "Revoke")}</button></div>` : ""}</article>`).join("");
-  return section(L("إصلاحات الاختبارات المعتمدة", "Approved test fixes"), items.length, false, `<div class="sx-body">${body || `<p class="muted">${L("لا توجد إصلاحات معتمدة. الفحوصات تستخدم المحدِّدات اللي في الكود.", "No approved fixes. The checks use the selectors in the code.")}</p>`}</div>`);
+  return section(L("إصلاحات الاختبارات المعتمدة", "Approved test fixes"), items.length, true, `<div class="sx-body">${body || `<p class="muted">${L("لا توجد إصلاحات معتمدة. الفحوصات تستخدم المحدِّدات اللي في الكود.", "No approved fixes. The checks use the selectors in the code.")}</p>`}</div>`);
 }
 
-function dashboard() {
-  const rows = st.list, count = g => rows.filter(r => group(r) === g).length;
-  const awaiting = count("awaiting"), heals = rows.reduce((n, r) => n + (r.decision ? 0 : r.heals), 0);
-  const devWait = rows.filter(r => !r.decision && !r.qa.passed && !r.heals).length, approved = rows.filter(r => r.qa.approved_commit).length;
-  const kinds = Object.keys(KINDS).map(k => ({ n: rows.reduce((n, r) => n + kindCount(r, k), 0), tone: KINDS[k][0], label: kindLabel(k) }));
-  const decisions = [{ n: approved, tone: "good", label: L("وافقت", "Approved") }, { n: rows.filter(r => r.decision === "rejected").length, tone: "bad", label: L("رفضت", "Rejected") }, { n: rows.filter(r => !r.decision).length, tone: "grey", label: L("بدون قرار", "No decision") }];
-  const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
+const kpi = (label, n, tone, icon) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><i aria-hidden="true">${icon}</i><strong>${n}</strong><span>${label}</span></div>`;
+const card = (title, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${body}</section>`;
+const heals = () => st.list.reduce((n, r) => n + (r.decision ? 0 : r.heals), 0);
+const recOf = r => st.recs[keyOf(r)];
+const openButton = r => `<button type="button" data-act="open" data-id="${safe(keyOf(r))}">${L("فتح الطلب", "Open request")}</button>`;
+
+function homePage() {
+  const rows = st.list, needsYou = rows.filter(r => !r.decision && (r.qa.passed || r.heals));
+  const devWait = rows.filter(r => !r.decision && !r.qa.passed && !r.heals).length;
+  return `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis qa-kpis">${kpi(L("جاهزة لقرارك", "Ready for you"), rows.filter(r => group(r) === "awaiting").length, "good", "✓")}${kpi(L("إصلاحات اختبار بانتظارك", "Test fixes awaiting you"), heals(), "wait", "✦")}${kpi(L("بانتظار إصلاح المطوّر", "Waiting for the developer"), devWait, "bad", "!")}${kpi(L("وصلت فريق الأمن", "Sent to security"), rows.filter(r => r.qa.approved_commit).length, "good", "➜")}</div>
+  <div class="dv-grid-wrap">${card(L("تحتاج منك إجراء", "Needs your action"), reqCards(needsYou), "dv-wide dv-main")}</div>`;
+}
+
+function requestsPage() {
+  const count = g => st.list.filter(r => group(r) === g).length;
   const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="filter">${GROUPS.map(([g, ar, en]) => `<option value="${g}"${st.filter === g ? " selected" : ""}>${L(ar, en)} (${count(g)})</option>`).join("")}</select></label>`;
-  return `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة لقرارك", "Ready for you"), awaiting, "good")}${kpi(L("إصلاحات اختبار بانتظارك", "Test fixes awaiting you"), heals, "wait")}${kpi(L("بانتظار إصلاح المطوّر", "Waiting for the developer"), devWait, "bad")}${kpi(L("وصلت فريق الأمن", "Sent to security"), approved, "good")}</div>
-  <div class="dv-grid-wrap">
-    <section class="qa-card dv-card dv-wide dv-main"><h3 class="card-title">${L("طلبات الدمج ونتيجة فحصها", "Pull requests and their checks")}</h3>${pick}${reqCards(rows.filter(r => group(r) === st.filter))}</section>
-    <section class="qa-card dv-card dv-pair dv-wide"><small class="muted">${L("كل الطلبات", "All requests")}</small><div class="dv-pair-grid">
+  return `<div class="dv-grid-wrap">${card(L("طلبات الدمج ونتيجة فحصها", "Pull requests and their checks"), pick + reqCards(st.list.filter(r => group(r) === st.filter)), "dv-wide dv-main")}</div>`;
+}
+
+function analysisPage() {
+  const rows = st.list;
+  const kinds = Object.keys(KINDS).map(k => ({ n: rows.reduce((n, r) => n + kindCount(r, k), 0), tone: KINDS[k][0], label: kindLabel(k) }));
+  const decisions = [{ n: rows.filter(r => r.qa.approved_commit).length, tone: "good", label: L("وافقت", "Approved") }, { n: rows.filter(r => r.decision === "rejected").length, tone: "bad", label: L("رفضت", "Rejected") }, { n: rows.filter(r => !r.decision).length, tone: "grey", label: L("بدون قرار", "No decision") }];
+  return `<div class="dv-grid-wrap"><section class="qa-card dv-card dv-pair dv-wide"><small class="muted">${L("كل الطلبات", "All requests")}</small><div class="dv-pair-grid">
       <div><h3 class="card-title">${L("سبب فشل الفحوصات", "Why checks failed")}</h3>${kinds.some(p => p.n) ? `<div class="dv-donut-row">${donut(kinds)}${legend(kinds)}</div>` : `<p class="muted">${L("لا توجد فحوصات فاشلة.", "No failing checks.")}</p>`}</div>
       <div><h3 class="card-title">${L("قرارات الجودة", "QA decisions")}</h3><div class="dv-donut-row">${donut(decisions)}${legend(decisions)}</div></div>
     </div>
-    <div class="dv-pair-fate"><h3 class="card-title">${L("إصلاحات الاختبارات", "Test fixes")}</h3><div class="dv-pills"><div class="wait"><b>${heals}</b><span>${L("بانتظار اعتمادك", "Awaiting approval")}</span></div><div class="good"><b>${Object.keys(st.heals).length}</b><span>${L("معتمدة", "Approved")}</span></div></div></div>
-    </section>
-  </div>${approvedHeals()}`;
+    <div class="dv-pair-fate"><h3 class="card-title">${L("إصلاحات الاختبارات", "Test fixes")}</h3><div class="dv-pills"><div class="wait"><b>${heals()}</b><span>${L("بانتظار اعتمادك", "Awaiting approval")}</span></div><div class="good"><b>${Object.keys(st.heals).length}</b><span>${L("معتمدة", "Approved")}</span></div></div></div>
+    </section></div>`;
 }
+
+// الاعتماد نفسه يصير داخل الطلب، جنب الـdiff ونتيجة الفحص.
+function fixesPage() {
+  const waiting = st.list.filter(r => !r.decision).flatMap(r => (recOf(r)?.heals || []).map(h => `<article class="sx-fix"><div class="sx-fix-top"><span>${changeHtml(h)}</span><span class="pill wait">${L("بانتظار اعتمادك", "Awaiting approval")}</span></div>
+    <small class="muted">#${safe(r.pull_request)} · ${safe(r.branch || r.repository)} · commit ${short(r.revision)}</small><div class="actions">${openButton(r)}</div></article>`));
+  return section(L("إصلاحات بانتظار اعتمادك", "Fixes awaiting your approval"), waiting.length, true, `<div class="sx-body">${waiting.join("") || `<p class="muted">${L("لا توجد إصلاحات بانتظارك.", "No fixes are waiting for you.")}</p>`}</div>`) + approvedHeals();
+}
+
+function problemsPage() {
+  const rows = st.list.filter(r => !r.decision && !r.qa.passed && recOf(r)?.findings.length);
+  return rows.map(r => section(`#${safe(r.pull_request)} · ${safe(r.branch || r.repository)}`, recOf(r).findings.length, true, `<div class="sx-body">${findingRows(recOf(r))}<div class="actions">${openButton(r)}</div></div>`)).join("")
+    || `<p class="muted">${L("لا توجد مشاكل مفتوحة.", "No open problems.")}</p>`;
+}
+
+function reportsPage() {
+  const rows = st.list;
+  if (!rows.length) return `<p class="muted">${L("لا توجد طلبات بعد", "No requests yet")}</p>`;
+  if (!rows.some(r => keyOf(r) === st.reportKey)) st.reportKey = keyOf(rows[0]);
+  const row = rows.find(r => keyOf(r) === st.reportKey), rec = recOf(row);
+  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="reportpick">${rows.map(r => `<option value="${safe(keyOf(r))}"${r === row ? " selected" : ""}>#${safe(r.pull_request)} · ${safe(r.branch || r.repository)}</option>`).join("")}</select></label>`;
+  if (!rec) return pick + `<p class="muted">${L("تعذّر تحميل تقرير هذا الطلب.", "This request's report could not be loaded.")}</p>`;
+  const [tone, text] = stage(row);
+  return pick + `<section class="qa-card dv-card"><div class="sx-fix-top"><h3 class="card-title">#${safe(row.pull_request)} · commit ${short(row.revision)}</h3><span class="pill ${tone}">${text}</span></div>
+    <small class="muted">${L("فحص المطوّر", "Developer check")}: ${safe(DEV[rec.developer_status] || rec.developer_status)}</small>${detailList(rec)}
+    <div class="actions qa-actions"><button type="button" data-act="report">${L("تنزيل التقرير", "Download report")} (JSON)</button>${openButton(row)}</div></section>`;
+}
+
+function activityPage() {
+  const tag = r => `<bdi>#${safe(r.pull_request)}</bdi>`, by = v => v ? " · " + safe(v) : "", events = [];
+  st.list.forEach(r => {
+    const rec = recOf(r), d = rec?.decision, c = rec?.recheck;
+    if (r.updated_at) events.push([r.updated_at, L("آخر تحديث من فحص المطوّر", "Latest developer check update"), tag(r)]);
+    Object.values(st.heals).filter(h => h.at && h.repository === r.repository && h.pull_request === r.pull_request).forEach(h => events.push([h.at, L("اعتماد إصلاح اختبار", "Test fix approved"), tag(h) + by(h.by)]));
+    if (d) events.push([d.at, d.decision === "approved" ? L("وافقت الجودة", "QA approved") : L("رفضت الجودة", "QA rejected"), tag(r) + by(d.by) + by(d.reason)]);
+    if (c?.at) events.push([c.at, L("إعادة فحص بالإصلاحات المعتمدة", "Recheck with the approved fixes"), tag(r) + by(c.by)]);
+  });
+  const items = events.reverse().sort((a, b) => Date.parse(b[0]) - Date.parse(a[0])).map(([at, what, more]) => `<li><b>${what}</b> · ${more} · <bdi>${safe(at.slice(0, 16).replace("T", " "))}</bdi></li>`).join("");
+  return card(L("آخر الأحداث", "Latest events"), `<ul class="sx-list muted">${items || `<li>${L("لا توجد أحداث بعد.", "No events yet.")}</li>`}</ul>`);
+}
+
+const overview = () => ({ requests: requestsPage, analysis: analysisPage, fixes: fixesPage, problems: problemsPage, reports: reportsPage, activity: activityPage })[st.page]?.() ?? homePage();
 
 function rail() {
   const rows = st.list.filter(r => group(r) === st.tab);
@@ -168,8 +238,7 @@ function healBlock(rec) {
   if (!rec.heals.length) return "";
   const body = rec.heals.map(h => {
     const by = h.chosen_by === "llm" ? L("اختاره النموذج من البدائل", "Chosen by the model from the candidates") : L("بديل واحد في الصفحة", "The only candidate on the page");
-    const change = Object.entries(h.selectors).map(([a, b]) => `<b dir="ltr">${safe(a)} → ${safe(b)}</b>`).join("<br>");
-    return `<article class="sx-fix"><div class="sx-fix-top"><span>${change}</span><span class="pill good">${L("ثبت بإثبات مزدوج", "Proven twice")}</span></div>
+    return `<article class="sx-fix"><div class="sx-fix-top"><span>${changeHtml(h)}</span><span class="pill good">${L("ثبت بإثبات مزدوج", "Proven twice")}</span></div>
       <small class="muted">${L("ينجح الحين، ويفشل لو انكسر السلوك نفسه", "Passes now, and fails if the behaviour itself breaks")} · ${by}</small>
       <dl class="sx-kv"><dt>${L("الفحوصات", "Checks")}</dt><dd dir="ltr">${h.checks.map(safe).join(", ")}</dd><dt>${L("بعد الإصلاح", "After the fix")}</dt><dd>${safe(h.after)}</dd></dl>
       ${h.diff ? `<pre class="sx-diff">${diffHtml(h.diff)}</pre>` : ""}
@@ -208,18 +277,24 @@ function decisionBlock(rec) {
   return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">${L("قرارك", "Your decision")}</h3><div class="sx-body">${body}</div></section>`;
 }
 
-function findingsBlock(rec) {
-  const body = rec.findings.map(f => {
+function findingRows(rec) {
+  return rec.findings.map(f => {
     const k = KINDS[f.kind] ? f.kind : "unclear", tone = KINDS[k][0];
     return `<details class="sx-find"><summary><span><b>${safe(f.description)}</b><br><small class="muted">${safe(f.file)}${f.line ? ":" + f.line : ""}</small></span><span class="pill ${tone === "grey" ? "wait" : tone}">${kindLabel(k)}</span></summary>
       <div class="sx-body"><dl class="sx-kv">${f.expected ? `<dt>${L("المتوقع", "Expected")}</dt><dd>${safe(f.expected)}</dd>` : ""}${f.actual ? `<dt>${L("الفعلي", "Actual")}</dt><dd>${safe(f.actual)}</dd>` : ""}<dt>${L("الفحص", "Check")}</dt><dd dir="ltr">${safe(f.name)}</dd><dt>${L("البصمة", "Fingerprint")}</dt><dd>${safe(f.fingerprint.slice(0, 16))}</dd></dl></div></details>`;
   }).join("");
+}
+
+function findingsBlock(rec) {
+  const body = findingRows(rec);
   const solved = rec.qa.passed && rec.findings.length ? `<p class="muted">${L("هذي مشاكل فحص المطوّر، وانحلت بإعادة الفحص بالإصلاحات المعتمدة.", "These came from the developer check and were solved by the recheck with the approved fixes.")}</p>` : "";
   return section(L("المشاكل وتصنيفها", "Problems and their cause"), rec.findings.length, !rec.heals.length && !rec.qa.passed, `<div class="sx-body">${solved}${body || `<p class="muted">${L("لا توجد مشاكل.", "No problems.")}</p>`}</div>`);
 }
 
+const detailList = rec => `<ul class="sx-list muted">${rec.details.map(d => `<li>${safe(d)}</li>`).join("") || `<li>${L("لا توجد تفاصيل.", "No details.")}</li>`}</ul>`;
+
 function detailsBlock(rec) {
-  return section(L("تفاصيل الفحص", "Check details"), rec.details.length, false, `<div class="sx-body"><ul class="sx-list muted">${rec.details.map(d => `<li>${safe(d)}</li>`).join("") || `<li>${L("لا توجد تفاصيل.", "No details.")}</li>`}</ul></div>`);
+  return section(L("تفاصيل الفحص", "Check details"), rec.details.length, false, `<div class="sx-body">${detailList(rec)}</div>`);
 }
 
 function section(title, count, open, body) {
@@ -231,10 +306,10 @@ function diffHtml(d) {
 }
 
 function draw() {
-  const page = st.view === "overview" ? greet() + dashboard()
+  const page = st.view === "overview" ? greet() + overview()
     : `<button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button>${greet()}<div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div>
       <div class="qa-below">${st.rec ? healBlock(st.rec) + recheckBlock(st.rec) + decisionBlock(st.rec) + findingsBlock(st.rec) + detailsBlock(st.rec) : ""}</div>`;
-  $("app").innerHTML = header() + `<div class="shell no-side qa-shell"><main><div class="qa-page">${page}</div></main></div>`;
+  $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page">${page}</div></main></div>`;
   wire();
 }
 
@@ -246,7 +321,7 @@ async function openRequest(k) {
     st.tab = group(r);
     st.rec = st.demo ? QA_DEMO.get(r) : await api(path(r));
     history.replaceState(null, "", "#" + encodeURIComponent(k));
-    if (st.rec.recheck?.status === "running") st.timer = setTimeout(() => { st.note = ""; load(k); }, st.demo ? 1500 : 4000);
+    if (st.rec.recheck?.status === "running") st.timer = setTimeout(() => { st.note = ""; load(k); }, 4000);
   }
   draw();
 }
@@ -260,12 +335,14 @@ async function load(keep) {
       try { [st.list, st.heals] = await Promise.all([api("/qa/reports"), api("/qa/heals")]); }
       catch (e) { if (e.status !== 404) throw e; st.demo = st.forced = true; }  // نسخة العرض العامة ما فيها مسارات /qa
     }
-    if (st.demo) [st.list, st.heals] = QA_DEMO.lists();
+    if (st.demo) [st.list, st.heals] = await QA_DEMO.lists();
     const k = keep || decodeURIComponent(location.hash.slice(1));
     if (k && st.list.some(r => keyOf(r) === k)) { await openRequest(k); return; }
     st.view = "overview"; st.key = ""; st.rec = null; st.form = "";
     if (!st.list.some(r => group(r) === st.filter)) st.filter = GROUPS.map(([g]) => g).find(g => st.list.some(r => group(r) === g)) || "awaiting";
     history.replaceState(null, "", location.pathname + location.search);
+    const recs = await Promise.all(st.list.map(async r => [keyOf(r), st.demo ? QA_DEMO.get(r) : await api(path(r)).catch(() => null)]));
+    st.recs = Object.fromEntries(recs);
     draw();
   } catch (e) {
     $("app").innerHTML = header() + `<main><p class="sx-err" role="alert">${safe(e.message)}</p></main>`;
@@ -287,6 +364,7 @@ function wire() {
   root.querySelectorAll("[data-act]").forEach(el => {
     const a = el.dataset.act, id = el.dataset.id;
     if (a === "filter") el.onchange = () => { st.filter = el.value; draw(); };
+    else if (a === "reportpick") el.onchange = () => { st.reportKey = el.value; draw(); };
     else if (a === "pick") el.onchange = () => el.value && openRequest(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       lang: () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("yaqidh-language", lang); } catch { /* اختياري */ } applyLang(); draw(); },
@@ -296,7 +374,13 @@ function wire() {
       demoreset: () => { QA_DEMO.reset(); restart(); },
       tab: () => { st.tab = id; draw(); },
       open: () => { st.error = ""; st.note = ""; openRequest(id).catch(e => { st.error = e.message; draw(); }); },
-      overview: restart,
+      overview: () => { st.page = "requests"; restart(); },
+      drawer: () => { st.drawer = !st.drawer; root.querySelectorAll(".sx-side,.sx-shade").forEach(n => n.classList.toggle("open", st.drawer)); root.querySelector(".sx-menu").setAttribute("aria-expanded", String(st.drawer)); },
+      page: () => { st.page = id; st.drawer = false; window.scrollTo(0, 0); st.view === "detail" ? restart() : draw(); },
+      report: () => {
+        const rec = st.recs[st.reportKey], url = URL.createObjectURL(new Blob([JSON.stringify(rec, null, 2)], { type: "application/json" })), link = document.createElement("a");
+        link.href = url; link.download = `qa-report-${rec.pull_request}-${rec.revision.slice(0, 8)}.json`; link.click(); URL.revokeObjectURL(url);
+      },
       approveform: () => { st.form = "approve"; st.error = ""; draw(); },
       rejectform: () => { st.form = "reject"; st.error = ""; draw(); },
       cancel: () => { st.form = ""; draw(); },
