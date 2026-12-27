@@ -16,7 +16,7 @@ applyLang();
 // نص البيانات التجريبية يجي [عربي, إنجليزي]، ونص السيرفر يجي كما هو.
 const safe = v => String((Array.isArray(v) ? L(...v) : v) ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const short = c => safe((c || "").slice(0, 8));
-const st = { role: "", demo: savedDemo(), forced: false, view: "overview", page: "home", drawer: false, recs: {}, reportKey: "", filter: "awaiting", list: [], heals: {}, key: "", rec: null, tab: "", form: "", error: "", note: "", timer: null };
+const st = { role: "", demo: false, view: "overview", page: "home", drawer: false, recs: {}, reportKey: "", filter: "awaiting", list: [], heals: {}, key: "", rec: null, tab: "", form: "", error: "", note: "", timer: null };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -32,8 +32,7 @@ const GROUPS = [["awaiting", "بانتظار قرارك", "Awaiting you"], ["ope
 
 function savedTheme() { try { return localStorage.getItem("yaqidh-theme") || "dark"; } catch { return "dark"; } }
 document.documentElement.dataset.theme = savedTheme() === "light" ? "light" : "dark";
-function savedDemo() { try { return sessionStorage.getItem("yaqidh-qa-demo") === "1"; } catch { return false; } }
-function saveDemo() { try { st.demo ? sessionStorage.setItem("yaqidh-qa-demo", "1") : sessionStorage.removeItem("yaqidh-qa-demo"); } catch { /* اختياري */ } }
+const inTour = () => { try { return !!sessionStorage.getItem("yaqidhDemo"); } catch { return false; } };
 
 async function api(url, body) {
   const res = await fetch(url, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -88,21 +87,15 @@ function header() {
 // مسار يقظ: نفس اللوحة تنقلك للمطوّر والأمن بدون ما تطلع منها.
 // بجولة العرض شريط تبديل الأدوار يسوي نفس الشغل، فما نكرره.
 function flow() {
-  try { if (sessionStorage.getItem("yaqidhDemo")) return ""; } catch { /* اختياري */ }
+  if (inTour()) return "";
   const arrow = `<span aria-hidden="true">${L("←", "→")}</span>`;
   return `<nav class="qa-flow" aria-label="${L("مسار يَقِــــظ", "Yaqidh flow")}"><a href="/?role=developer">${L("المطوّر", "Developer")}</a>${arrow}<b aria-current="page">${L("ضمان الجودة", "Quality")}</b>${arrow}<a href="/?role=security">${L("الأمن السيبراني", "Security")}</a></nav>`;
 }
 
-function demoBar() {
-  if (!st.demo) return `<div class="qa-demo"><button type="button" data-act="demo">${L("عرض بيانات تجريبية", "Show demo data")}</button><small class="muted">${L("نفس الطلبات الوهمية عند المطوّر والأمن", "The same sample requests as the developer and security pages")}</small></div>`;
-  return `<div class="qa-demo on" role="status"><span class="pill wait">${L("بيانات تجريبية", "Demo data")}</span><small class="muted">${L("نفس طلبات المطوّر والأمن، وقراراتك هنا للتجربة وما تتحفظ", "The same requests as the developer and security pages. Your decisions here are for trying out and are not saved")}</small>
-    <button type="button" data-act="demoreset">${L("ابدأ من جديد", "Start over")}</button>${st.forced ? "" : `<button type="button" data-act="demo">${L("رجوع للبيانات الحقيقية", "Back to real data")}</button>`}</div>`;
-}
-
 function greet() {
   const hi = canDecide() ? L("أهلًا بك", "Welcome") : L("أهلًا بك · معاينة المشرف للقراءة فقط", "Welcome · admin read-only preview");
-  if (st.view === "overview" && st.page !== "home") return `<header class="greet"><h1 class="greet-title">${L(...PAGES.find(([id]) => id === st.page)[1])}</h1>${st.demo ? demoBar() : ""}</header>`;
-  return `<header class="greet"><p class="greet-hi">${hi}</p><h1 class="greet-title">${L("لوحة متابعة الجودة", "QA dashboard")}</h1>${flow()}${demoBar()}</header>`;
+  if (st.view === "overview" && st.page !== "home") return `<header class="greet"><h1 class="greet-title">${L(...PAGES.find(([id]) => id === st.page)[1])}</h1></header>`;
+  return `<header class="greet"><p class="greet-hi">${hi}</p><h1 class="greet-title">${L("لوحة متابعة الجودة", "QA dashboard")}</h1>${flow()}</header>`;
 }
 
 function donut(parts, center) {
@@ -331,9 +324,10 @@ async function load(keep) {
     const session = await fetch("/api/session", { cache: "no-store" }).then(r => r.json());
     if (!((session.role === "qa" && !session.preview) || session.role === "admin")) { location.replace("/?role=qa"); return; }
     st.role = session.role;
+    st.demo = st.demo || inTour();
     if (!st.demo) {
       try { [st.list, st.heals] = await Promise.all([api("/qa/reports"), api("/qa/heals")]); }
-      catch (e) { if (e.status !== 404) throw e; st.demo = st.forced = true; }  // نسخة العرض العامة ما فيها مسارات /qa
+      catch (e) { if (e.status !== 404) throw e; st.demo = true; }  // نسخة العرض العامة ما فيها مسارات /qa
     }
     if (st.demo) [st.list, st.heals] = await QA_DEMO.lists();
     const k = keep || decodeURIComponent(location.hash.slice(1));
@@ -370,8 +364,6 @@ function wire() {
       lang: () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("yaqidh-language", lang); } catch { /* اختياري */ } applyLang(); draw(); },
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
       back: () => { history.length > 1 ? history.back() : location.assign("/"); },
-      demo: () => { st.demo = !st.demo; saveDemo(); restart(); },
-      demoreset: () => { QA_DEMO.reset(); restart(); },
       tab: () => { st.tab = id; draw(); },
       open: () => { st.error = ""; st.note = ""; openRequest(id).catch(e => { st.error = e.message; draw(); }); },
       overview: () => { st.page = "requests"; restart(); },
@@ -389,7 +381,7 @@ function wire() {
       heal: () => act(() => post("/heals/decision", { fingerprint: id, decision: "approved" }), L("انعتمد الإصلاح.", "Fix approved.")),
       healno: () => act(() => post("/heals/decision", { fingerprint: id, decision: "rejected" }), L("تم رفض الإصلاح.", "Fix rejected.")),
       recheck: () => act(() => post("/recheck", {}), L("بدأت إعادة الفحص…", "Recheck started…")),
-      revoke: () => act(() => st.demo ? QA_DEMO.revoke(id) : api("/qa/heals/revoke", { selector: id }), L("انلغى اعتماد الإصلاح.", "Fix approval revoked.")),
+      revoke: () => act(() => api("/qa/heals/revoke", { selector: id }), L("انلغى اعتماد الإصلاح.", "Fix approval revoked.")),
     })[a]?.();
   });
 }

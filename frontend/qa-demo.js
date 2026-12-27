@@ -3,14 +3,8 @@
 // كل نص [عربي, إنجليزي]، وsafe() في qa.js يعرضه بلغة الصفحة. القرارات تبقى في المتصفح، إلا طلب القصة فيمشّيها.
 const QA_DEMO = (() => {
   const ME = ["مراجع الجودة", "QA reviewer"], STORY = 128;
-  const inTour = () => { try { return !!sessionStorage.getItem("yaqidhDemo"); } catch { return false; } };
-  let recs = [], heals, decided;
-
-  // تحسين التنقل (#126) غيّر اسم زر الرجوع، فانعتمد إصلاح لاختباره قبل ما توافق الجودة.
-  const healOf126 = at => ({ "[data-testid=back-link]": { old: "[data-testid=back-link]", new: "[data-testid=back-button]", by: ME, at, repository: "demo/maktabati", pull_request: 126,
-    commit: "c12e7fe93ebfd82a3b4c5d6e7f80123456abcdef0", diff: '-    page.click("[data-testid=back-link]")\n+    page.click("[data-testid=back-button]")' } });
-  function reset() { heals = null; decided = {}; }
-  reset();
+  let recs = [];
+  const decided = {};
 
   function source() {
     if (window.loadDeveloperReports) return Promise.resolve();
@@ -40,8 +34,7 @@ const QA_DEMO = (() => {
     const { rows } = await window.loadDeveloperReports(true), seen = new Set();
     // آخر نسخة من كل طلب بس، واللي فحصه لسا شغال ما وصل الجودة.
     recs = rows.filter(r => !seen.has(r.submission.pull_request) && seen.add(r.submission.pull_request)).filter(r => r.original_check).map(record);
-    heals ??= healOf126(recs.find(r => r.pull_request === 126)?.updated_at);
-    return [recs.map(r => ({ ...r, decision: r.decision?.decision || "", heals: 0, kinds: r.findings.length ? { app: r.findings.length } : {} })), { ...heals }];
+    return [recs.map(r => ({ ...r, decision: r.decision?.decision || "", heals: 0, kinds: r.findings.length ? { app: r.findings.length } : {} })), {}];
   }
   const get = r => recs.find(x => x.pull_request === r.pull_request);
 
@@ -54,6 +47,5 @@ const QA_DEMO = (() => {
     }
     decided[rec.pull_request] = { decision: body.decision, reason: body.reason, by: ME, at: new Date().toISOString() };
   }
-  const revoke = selector => { delete heals[selector]; };
-  return { reset, lists, get, post, revoke };
+  return { lists, get, post };
 })();
