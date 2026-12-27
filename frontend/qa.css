@@ -12,8 +12,10 @@
 .qa-note{margin:4px 0 0;color:var(--good);font-size:14px;font-weight:600}
 .sx-fix .actions,.sx-decide .actions{display:flex;gap:10px;flex-wrap:wrap}
 .sx-fix-top b[dir=ltr]{font:600 14px/1.6 "IBM Plex Mono",monospace;overflow-wrap:anywhere}
-/* القائمة الجانبية على الشاشات الكبيرة: بطاقة جنب المحتوى. على الجوال تفتح من زر القائمة. */
-@media(min-width:1000px){.sx-side.qa-side{top:100px;bottom:auto;inset-inline-start:13px;width:205px;padding:10px;gap:4px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}.qa-side button{font-size:13px;padding:8px;min-height:36px;border-radius:10px;gap:8px}.qa-side svg{width:18px;height:18px}}
+/* أربع بطاقات أرقام بصف واحد، وثنتين ثنتين على الجوال. */
+body.sx-page .dv-kpis.qa-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.sx-page .dv-kpis.qa-kpis .dv-kpi:nth-child(n){grid-column:auto}
+@media(max-width:700px){body.sx-page .dv-kpis.qa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .qa-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .qa-demo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 .qa-demo button{min-height:36px;padding:0 16px;border-radius:999px;border:1px dashed var(--brand);background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:600;cursor:pointer}

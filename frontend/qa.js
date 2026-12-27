@@ -75,15 +75,14 @@ const PAGES = [
 function sidebar() {
   const current = st.view === "detail" ? "requests" : st.page, open = st.drawer ? " open" : "";
   const items = PAGES.map(([id, name, d]) => `<button type="button" data-act="page" data-id="${id}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${L(...name)}</span></button>`).join("");
-  return `<button type="button" class="sx-shade${open}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side qa-side${open}" id="sx-side" aria-label="${L("أقسام لوحة الجودة", "QA sections")}">${items}</nav>`;
+  return `<button type="button" class="sx-shade${open}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${open}" id="sx-side" aria-label="${L("أقسام لوحة الجودة", "QA sections")}"><button type="button" class="sx-close" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}">✕</button>${items}</nav>`;
 }
 
 function header() {
   const light = theme() === "light", mode = light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode");
-  // سهم الرجوع على يمين الشاشة بالعربي وعلى يسارها بالإنجليزي، والستايل يخفي اللي ما يناسب اللغة.
-  const back = side => `<button type="button" class="top-back top-back-${side}" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  return `<header class="top"><div class="top-navigation"><div class="top-start"><button type="button" class="sx-menu" data-act="drawer" aria-expanded="${st.drawer}" aria-controls="sx-side" aria-label="${L("القائمة", "Menu")}">☰</button>${back("start")}<a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
-    <div class="toolbar"><div class="top-control" role="group" aria-label="${L("اللغة والمظهر", "Language and theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${mode}" title="${mode}">${light ? "☾︎" : "☀︎"}</button></div>${back("end")}</div></header>`;
+  const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+  return `<header class="top"><div class="top-navigation"><div class="top-start"><button type="button" class="sx-menu" data-act="drawer" aria-expanded="${st.drawer}" aria-controls="sx-side" aria-label="${L("القائمة", "Menu")}">☰</button><a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
+    <div class="toolbar"><div class="top-control" role="group" aria-label="${L("اللغة والمظهر", "Language and theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${mode}" title="${mode}">${light ? "☾︎" : "☀︎"}</button></div>${back}</div></header>`;
 }
 
 // مسار يقظ: نفس اللوحة تنقلك للمطوّر والأمن بدون ما تطلع منها.
@@ -91,7 +90,7 @@ function header() {
 function flow() {
   try { if (sessionStorage.getItem("yaqidhDemo")) return ""; } catch { /* اختياري */ }
   const arrow = `<span aria-hidden="true">${L("←", "→")}</span>`;
-  return `<nav class="qa-flow" aria-label="${L("مسار يَقِــــظ", "Yaqidh flow")}"><a href="/?role=developer">${L("المطوّر", "Developer")}</a>${arrow}<b aria-current="page">${L("الجودة", "QA")}</b>${arrow}<a href="/?role=security">${L("الأمن", "Security")}</a></nav>`;
+  return `<nav class="qa-flow" aria-label="${L("مسار يَقِــــظ", "Yaqidh flow")}"><a href="/?role=developer">${L("المطوّر", "Developer")}</a>${arrow}<b aria-current="page">${L("ضمان الجودة", "Quality")}</b>${arrow}<a href="/?role=security">${L("الأمن السيبراني", "Security")}</a></nav>`;
 }
 
 function demoBar() {
@@ -135,7 +134,7 @@ function approvedHeals() {
   return section(L("إصلاحات الاختبارات المعتمدة", "Approved test fixes"), items.length, true, `<div class="sx-body">${body || `<p class="muted">${L("لا توجد إصلاحات معتمدة. الفحوصات تستخدم المحدِّدات اللي في الكود.", "No approved fixes. The checks use the selectors in the code.")}</p>`}</div>`);
 }
 
-const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
+const kpi = (label, n, tone, icon) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><i aria-hidden="true">${icon}</i><strong>${n}</strong><span>${label}</span></div>`;
 const card = (title, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${body}</section>`;
 const heals = () => st.list.reduce((n, r) => n + (r.decision ? 0 : r.heals), 0);
 const recOf = r => st.recs[keyOf(r)];
@@ -144,7 +143,7 @@ const openButton = r => `<button type="button" data-act="open" data-id="${safe(k
 function homePage() {
   const rows = st.list, needsYou = rows.filter(r => !r.decision && (r.qa.passed || r.heals));
   const devWait = rows.filter(r => !r.decision && !r.qa.passed && !r.heals).length;
-  return `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة لقرارك", "Ready for you"), rows.filter(r => group(r) === "awaiting").length, "good")}${kpi(L("إصلاحات اختبار بانتظارك", "Test fixes awaiting you"), heals(), "wait")}${kpi(L("بانتظار إصلاح المطوّر", "Waiting for the developer"), devWait, "bad")}${kpi(L("وصلت فريق الأمن", "Sent to security"), rows.filter(r => r.qa.approved_commit).length, "good")}</div>
+  return `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis qa-kpis">${kpi(L("جاهزة لقرارك", "Ready for you"), rows.filter(r => group(r) === "awaiting").length, "good", "✓")}${kpi(L("إصلاحات اختبار بانتظارك", "Test fixes awaiting you"), heals(), "wait", "✦")}${kpi(L("بانتظار إصلاح المطوّر", "Waiting for the developer"), devWait, "bad", "!")}${kpi(L("وصلت فريق الأمن", "Sent to security"), rows.filter(r => r.qa.approved_commit).length, "good", "➜")}</div>
   <div class="dv-grid-wrap">${card(L("تحتاج منك إجراء", "Needs your action"), reqCards(needsYou), "dv-wide dv-main")}</div>`;
 }
 

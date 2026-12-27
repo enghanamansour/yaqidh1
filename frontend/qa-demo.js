@@ -18,7 +18,7 @@ const QA_DEMO = (() => {
       const script = document.createElement("script");
       script.onload = resolve;
       script.onerror = () => reject(new Error(L("تعذّر تحميل البيانات التجريبية.", "The demo data could not be loaded.")));
-      script.src = "developer-data.js?v=40&role=qa";
+      script.src = "developer-data.js?v=41&role=qa";
       document.head.append(script);
     });
   }

@@ -53,15 +53,15 @@ def _fix(fps, commit, file, old, new, why, attempts=1):
 
 def build() -> list[SecurityRecord]:
     sql = _finding("semgrep", "sql-injection", "app/books.js", 42, "high", "error",
-                   "بناء استعلام SQL من مدخل المستخدم مباشرة.", "D-sql01", cwe="CWE-89")
+                   "بناء استعلام قاعدة البيانات (SQL) من مدخل المستخدم مباشرة.", "D-sql01", cwe="CWE-89")
     xss = _finding("semgrep", "reflected-xss", "app/templates/search.js", 17, "high", "error",
                    "عرض مدخل المستخدم في الصفحة بدون ترميز.", "D-xss01", cwe="CWE-79")
     cmd = _finding("semgrep", "os-command-injection", "app/export.js", 63, "high", "error",
                    "تنفيذ أمر نظام مبني من مدخل المستخدم.", "D-cmd01", cwe="CWE-78")
     jwt = _finding("semgrep", "hardcoded-jwt-secret", "app/auth.js", 11, "high", "error",
-                   "مفتاح توقيع JWT مكتوب داخل الكود.", "D-jwt01", cwe="CWE-798")
+                   "مفتاح توقيع رموز الدخول (JWT) مكتوب داخل الكود.", "D-jwt01", cwe="CWE-798")
     hdr = _finding("semgrep", "missing-security-headers", "app/server.js", 8, "low", "warning",
-                   "ترويسات الأمان (CSP, HSTS) غير مفعّلة.", "D-hdr01")
+                   "إعدادات حماية المتصفح، سياسة المحتوى (CSP) وفرض الاتصال المشفّر (HSTS)، غير مفعّلة.", "D-hdr01")
     dbg = _finding("semgrep", "express-debug-enabled", "app/server.js", 31, "low", "warning",
                    "وضع التصحيح مفعّل، ولا يجب أن يبقى في الإنتاج.", "D-dbg01", cwe="CWE-489")
     cve1 = _finding("trivy", "CVE-2021-23337", "package.json", None, "high", "high",
@@ -71,7 +71,7 @@ def build() -> list[SecurityRecord]:
                     "مكتبة jsonwebtoken تقبل أنواع مفاتيح ضعيفة في التوقيع.", "D-cve02",
                     package="jsonwebtoken", installed_version="8.5.1", fixed_version="9.0.0")
     cve3 = _finding("trivy", "CVE-2023-45857", "package.json", None, "high", "medium",
-                    "ثغرة متوسطة في axios تسرّب رمز الحماية من CSRF.", "D-cve03",
+                    "ثغرة متوسطة في axios تسرّب رمز الحماية من تزوير الطلبات (CSRF).", "D-cve03",
                     package="axios", installed_version="1.5.1", fixed_version="1.6.0")
     cve4 = _finding("trivy", "CVE-2024-29041", "package.json", None, "low", "medium",
                     "إعادة توجيه مفتوحة في express.", "D-cve04",
@@ -93,11 +93,11 @@ def build() -> list[SecurityRecord]:
     clean = _record("PR-123", "95ace0393ebfd82a3b4c5d6e7f80123456abcdef0", [hdr, dbg, cve4], ok, title="تحسين عرض التنبيهات")
     tijari = _record("PR-126", "c12e7fe93ebfd82a3b4c5d6e7f80123456abcdef0", [dbg], ok, title="تحسين التنقل بين الصفحات")
     closed_ok = _record("PR-121", "d49e15093ebfd82a3b4c5d6e7f80123456abcdef0", [hdr], ok, title="معالجة حالة القائمة الفارغة", approved_commit="d49e15093ebfd82a3b4c5d6e7f80123456abcdef0")
-    closed_ok.log("approval", by="مراجع الأمن")
+    closed_ok.log("approval", by="مراجع الأمن السيبراني")
     closed_no = _record("PR-127", "b97d2ad93ebfd82a3b4c5d6e7f80123456abcdef0", [sql, cve1], blocked(["D-sql01", "D-cve01"]), title="تحديث البحث في المكتبة",
                         rejected_commit="b97d2ad93ebfd82a3b4c5d6e7f80123456abcdef0", reject_reason="حقن SQL في صفحة البحث، ارجعوا لنا بعد الإصلاح.")
-    closed_no.log("rejection", by="مراجع الأمن", detail=closed_no.reject_reason)
-    maktabati.exception_requests["D-cve03"] = ExceptionAsk(  # طلب من المطوّر ينتظر قرار الأمن
+    closed_no.log("rejection", by="مراجع الأمن السيبراني", detail=closed_no.reject_reason)
+    maktabati.exception_requests["D-cve03"] = ExceptionAsk(  # طلب من المطوّر ينتظر قرار الأمن السيبراني
         fingerprint="D-cve03", requested_by="المطوّر", requested_at=(datetime.now(timezone.utc) - timedelta(hours=3)).isoformat())
     maktabati.log("exception_requested", by="المطوّر", detail="D-cve03")
     _history(maktabati, [(10, 3, 1), (6, 6, 4), (3, 6, 4), (0, 5, 4)])

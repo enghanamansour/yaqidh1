@@ -303,18 +303,6 @@ html[dir=ltr] .sx-side{transform:translateX(-100%)}
   .shell.no-side{margin-inline-start:220px}
 }
 /* Security track of one request. / مسار الأمن للطلب. */
-.sx-pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:14px 0 0;padding:0;list-style:none;text-align:center}
-.sx-pipe li{position:relative;display:grid;justify-items:center;gap:6px;font-size:12px;line-height:1.5;--c:var(--muted)}
-.sx-pipe li:not(:last-child)::after{content:"";position:absolute;top:15px;inset-inline-start:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:var(--line)}
-.sx-pipe li.done::after{background:#3fae7c}
-.sx-pipe i{width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-style:normal;font-weight:700}
-.sx-pipe li.done{--c:#3fae7c}
-.sx-pipe li.now{--c:#c08a2b;font-weight:700}
-.sx-pipe li.fail{--c:#d9537a;font-weight:700}
-.sx-pipe li.done i,.sx-pipe li.now i,.sx-pipe li.fail i{background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
-.sx-pipe-note{margin:14px 0 0;text-align:center;font-size:13px;font-weight:700;color:#c08a2b}
-.sx-pipe-note.done{color:#3fae7c}
-.sx-pipe-note.fail{color:#d9537a}
 /* Narrow phones: keep the header on one line. / الهيدر سطر واحد حتى بالشاشات الضيقة. */
 .top .toolbar,.top .top-control{display:flex;flex-wrap:nowrap;align-items:center}
 @media(max-width:360px){.top .brand{width:96px}.top .toolbar{gap:4px}}
@@ -327,3 +315,152 @@ html[dir=ltr] .sx-side{transform:translateX(-100%)}
 .top .top-control button[data-act=theme]{font-size:19px}
 /* Square framed buttons, like the other pages. / أزرار مربعة بإطار مثل بقية الصفحات. */
 .top .top-control button,.top .top-control button[aria-pressed=true]{width:38px;height:38px;border:1px solid var(--line);border-radius:10px}
+
+/* The security page takes the developer's colours, backdrop and card shapes. Scoped, so the QA page stays as it is.
+   صفحة الأمن بألوان وخلفية وبطاقات صفحة المطوّر. محصورة فيها، ولوحة الجودة ما تتغيّر. */
+body.sx-page{--bg:#100d1c;--surface:#191329;--card:#191329;--line:#35294e;--logo-purple:#7a38fb;min-height:100vh;background:radial-gradient(ellipse 100% 720px at 18% 0%,color-mix(in srgb,var(--logo-purple) 41%,var(--bg)),transparent 82%),radial-gradient(ellipse 85% 660px at 96% 52%,color-mix(in srgb,var(--logo-purple) 23%,var(--bg)),transparent 85%),var(--bg)}
+[data-theme=light] body.sx-page{--bg:#f7f2ff;--surface:#fffcff;--card:#fffcff;--line:#ddd0ef;--logo-purple:#602af9;background:radial-gradient(ellipse 105% 720px at 18% 0%,color-mix(in srgb,var(--logo-purple) 19%,var(--bg)),transparent 82%),radial-gradient(ellipse 85% 660px at 96% 52%,color-mix(in srgb,var(--logo-purple) 10%,var(--bg)),transparent 85%),var(--bg)}
+.sx-page .dv-card{border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.sx-page .dv-kpis .dv-kpi{justify-items:center;text-align:center;gap:4px;padding:12px 10px;border-radius:14px;border:1px solid var(--line)!important}
+.sx-page .dv-kpi::before{display:none}
+.sx-page .dv-kpi i{display:grid;place-items:center;width:31px;height:31px;border-radius:8px;background:color-mix(in srgb,currentColor 9%,transparent);font-style:normal;color:var(--brand)}
+.sx-page .dv-kpi.good i{color:var(--good)}.sx-page .dv-kpi.bad i{color:var(--bad)}.sx-page .dv-kpi.wait i{color:#c08a2b}
+.sx-page .dv-kpis .dv-kpi strong{font-size:30px;line-height:1.2;color:var(--text);letter-spacing:0}
+.sx-page .dv-kpi span{font-size:12.5px;font-weight:400;color:var(--muted)}
+.sx-page .sx-sec{margin:18px 0 10px;font-size:17px}
+.sx-count-pill{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--brand) 18%,transparent);font-size:13px;margin-inline-start:6px}
+.sx-task{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:start;padding:12px;border:1px solid transparent;border-top-color:var(--line);border-radius:0;background:none;cursor:pointer;font-family:inherit}
+.sx-task:first-of-type{border-color:var(--brand);border-radius:12px;background:color-mix(in srgb,var(--brand) 9%,transparent)}
+.sx-task b{color:var(--brand);font-weight:600}.sx-task span{display:grid;gap:2px;font-weight:600}.sx-task small{color:var(--muted);font-weight:400}
+
+/* Same journey card as the developer page (copied from developer.css). / نفس بطاقة الرحلة في صفحة المطوّر. */
+[data-theme=light] .journey { --jm-card:#f4ebfb; --jm-line:#dbcae8; --jm-text:#30203e; --jm-muted:#5d4c70; --jm-good:#21633f; --jm-bad:#a32555; --jm-wait:#83511b; }
+.journey { --jm-card:#262033; --jm-line:#463857; --jm-text:#f5edfc; --jm-muted:#c1adcf; --jm-good:#89dfb0; --jm-bad:#ffa3c1; --jm-wait:#f1c487; margin:12px 0; padding:14px 10px 12px; border:1px solid var(--jm-line); border-radius:18px; background:var(--jm-card); color:var(--jm-text); }
+.journey h3 { margin:0 6px 8px; font-size:.95rem; color:var(--jm-muted); }
+.journey svg { display:block; width:100%; max-width:640px; height:auto; margin-inline:auto; overflow:visible; }
+.journey svg text { text-anchor:middle; font-family:inherit; }
+.journey .jm-track { stroke:var(--jm-line); stroke-width:4; stroke-linecap:round; stroke-dasharray:1 9; }
+.journey .jm-ok { stroke:var(--jm-good); stroke-width:5; stroke-linecap:round; }
+.journey .jm-next { stroke-width:5; stroke-linecap:round; }
+.journey .jm-next.bad { stroke:var(--jm-bad); } .journey .jm-next.wait { stroke:var(--jm-wait); }
+.journey .jm-st { stroke-width:1.5; }
+.journey .jm-st.done { fill:var(--jm-good); stroke:var(--jm-good); }
+.journey .jm-st.todo { fill:var(--jm-card); stroke:var(--jm-line); }
+.journey .jm-st.now.bad { fill:var(--jm-bad); stroke:var(--jm-bad); }
+.journey .jm-st.now.wait { fill:var(--jm-wait); stroke:var(--jm-wait); }
+.journey .jm-halo { fill:none; stroke-width:1.5; opacity:.45; }
+.journey .jm-halo.bad { stroke:var(--jm-bad); } .journey .jm-halo.wait { stroke:var(--jm-wait); }
+.journey .jm-mark { font-size:13px; font-weight:700; fill:var(--jm-muted); }
+.journey .jm-mark.done, .journey .jm-mark.now { fill:#0b0b0b; }
+.journey .jm-name { font-size:11.5px; fill:var(--jm-text); }
+.journey .jm-name.todo { fill:var(--jm-muted); }
+.journey .jm-name.now { font-weight:700; }
+.journey .jm-name.now.bad, .journey .jm-note.bad { fill:var(--jm-bad); }
+.journey .jm-name.now.wait, .journey .jm-note.wait { fill:var(--jm-wait); }
+.journey .jm-note { font-size:12.5px; font-weight:700; }
+.journey .jm-note.good { fill:var(--jm-good); }
+.journey .jm-pin.bad { fill:var(--jm-bad); } .journey .jm-pin.wait { fill:var(--jm-wait); } .journey .jm-pin.good { fill:var(--jm-good); }
+.journey .jm-pin-text { font-size:11.5px; font-weight:700; fill:#0b0b0b; }
+.journey .jm-back { fill:none; stroke:var(--jm-bad); stroke-width:1.5; stroke-dasharray:4 4; }
+.journey .jm-back-head { fill:none; stroke:var(--jm-bad); stroke-width:1.5; }
+.journey ul { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 18px; list-style:none; margin:10px 0 0; padding:10px 0 0; border-top:1px solid var(--jm-line); }
+.journey li { display:flex; align-items:center; gap:7px; font-size:.78rem; color:var(--jm-muted); }
+.journey li i { display:grid; place-items:center; width:20px; height:20px; border-radius:50%; border:1px solid var(--jm-line); font-style:normal; font-weight:700; font-size:.68rem; }
+.journey li i.done { background:var(--jm-good); border-color:var(--jm-good); color:#0b0b0b; }
+.journey li i.bad { background:var(--jm-bad); border-color:var(--jm-bad); color:#0b0b0b; }
+.journey li i.flag { color:var(--jm-good); border-color:var(--jm-good); }
+.sx-page .journey .jm-pin.wait{fill:var(--jm-wait)}
+.sx-page .journey .jm-next.wait{stroke:var(--jm-wait)}
+.sx-page .journey .jm-halo.wait{stroke:var(--jm-wait)}
+.sx-page .journey .jm-pin.bad{fill:var(--jm-bad)}
+.sx-mine>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sx-all{font-family:inherit;font-weight:600;border-radius:10px;background:none;border:1px solid var(--line);padding:8px 12px;cursor:pointer}
+.sx-task b{font-family:"IBM Plex Mono",monospace}
+@media(max-width:700px){.sx-page main{padding-inline:8px}}
+
+/* Five boxes, three then two, as on the developer page. / خمس بطاقات: ثلاث ثم ثنتين مثل المطوّر. */
+.sx-page .dv-kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.sx-page .dv-kpis .dv-kpi{grid-column:span 2;align-content:start}
+.sx-page .dv-kpis .dv-kpi:nth-child(n+4){grid-column:span 3}
+.sx-task small.wait,.sx-row small.wait{color:#c08a2b}
+.sx-row{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+.sx-row small{color:var(--muted)}
+.sx-row .sx-all{margin-top:6px}
+.sx-row small.good{color:var(--good)}.sx-row small.bad{color:var(--bad)}
+.dv-req-title{display:block;text-align:start;font-weight:600;margin:2px 0 6px}
+.sx-page .greet-title{overflow-wrap:anywhere}
+
+/* Marks the places where a person has to decide. / يبيّن إن القرار هنا لإنسان. */
+.human-note{flex-basis:100%;grid-column:1/-1;width:100%;margin:8px 0;font-size:.85rem;font-weight:700;color:#b79bff;text-align:start}
+[data-theme="light"] .human-note{color:#5b21d6}
+
+/* Phones: header, heading and drawer measure the same as the developer page. / الجوال: الهيدر والعنوان والقائمة بمقاسات صفحة المطوّر. */
+.sx-close{display:none}
+.sx-row.sx-link{display:grid;gap:6px;width:100%;font:inherit;color:inherit;text-align:start;background:none;border-inline:0;border-bottom:0;border-radius:0;cursor:pointer}
+.sx-row.sx-file{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sx-row.sx-file span{display:grid;gap:4px}
+@media(max-width:700px){
+  body.sx-page #app > header{padding-inline:6px}
+  body.sx-page .sx-menu{width:40px;height:40px;font-size:20.8px}
+  body.sx-page #app > header .toolbar{gap:4px}
+  body.sx-page #app > header [data-act="lang"],body.sx-page #app > header [data-act="theme"]{width:38px;height:40px}
+  body.sx-page #app > header [data-act="lang"]{font-size:13.6px}
+  body.sx-page #app > header [data-act="theme"]{font-size:18px}
+  body.sx-page #app > header [data-act="back"]{width:36px;height:40px}
+  body.sx-page .greet-title{font-size:23.2px;font-weight:700;margin-block:0}
+  body.sx-page .greet{margin-block:-7px 12px;padding-block:0}
+  body.sx-page .sx-side{width:270px;gap:4px}
+  body.sx-page .sx-side button{font:400 13.12px inherit;font-family:inherit;padding:8px;min-height:36px;border-radius:10px;gap:6px}
+  body.sx-page .sx-side svg{width:18px;height:18px}
+  body.sx-page .sx-side button.sx-close{display:block;text-align:start;font-size:18px;min-height:43px}
+}
+
+/* Phones: header gap, number cards, cards and the insights box measure like the developer page.
+   الجوال: مسافة الهيدر ومربعات الأرقام والبطاقات وصندوق التحليلات بمقاسات صفحة المطوّر. */
+@media(max-width:700px){
+  body.sx-page .top-start{gap:4px}
+  body.sx-page .top-start .top-logo{margin:0}
+  .sx-page .dv-kpis .dv-kpi{padding:10px 6px;border-radius:15px;gap:4px;min-height:0}
+  .sx-page .dv-kpi i{width:24px;height:24px}
+  .sx-page .dv-kpis .dv-kpi strong{font-size:20.8px;font-weight:700;line-height:1.3}
+  .sx-page .dv-kpi span{font-size:11.5px;line-height:1.4}
+  body.sx-page .dv-card{padding:12px;border-radius:16px}
+  body.sx-page .dv-card .card-title{font-size:17.3px}
+  body.sx-page .sx-insights{margin-top:22px;padding:14px;border-radius:15px;border:1px solid var(--line);background:color-mix(in srgb,var(--brand,#6d3fd8) 8%,transparent)}
+  body.sx-page .sx-insights .sx-sec{margin:0 0 12px;font-size:19.5px}
+}
+
+/* The back arrow shows in English too, like the developer page. / سهم الرجوع يظهر بالإنجليزي مثل صفحة المطوّر. */
+html[dir=ltr] body.sx-page .top-back-end{display:grid}
+
+/* Home cards drawn like the developer's: one card for the three lists, small buttons, toned number cards, no shadows.
+   بطاقات الرئيسية مثل المطوّر: بطاقة وحدة للقوائم الثلاث، وأزرار صغيرة، ومربعات بلون الحالة، بدون ظلال. */
+body.sx-page .dv-card,body.sx-page .sx-insights,body.sx-page .dv-kpi{box-shadow:none}
+body.sx-page .sx-group{display:grid;gap:18px}
+body.sx-page .sx-group .dv-card{padding:0;margin:0;border:0;border-radius:0;background:none}
+body.sx-page .sx-group .sx-all{justify-self:end;width:auto}
+body.sx-page .dv-kpis .dv-kpi{--tone:var(--brand,#6d3fd8)}
+body.sx-page .dv-kpis .dv-kpi.good{--tone:var(--good)}
+body.sx-page .dv-kpis .dv-kpi.bad{--tone:var(--bad)}
+body.sx-page .dv-kpis .dv-kpi.wait{--tone:#c08a2b}
+body.sx-page .dv-kpis .dv-kpi{border-color:color-mix(in srgb,var(--tone) 40%,var(--line))!important;background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 8%,var(--card,#fff)),var(--card,#fff))!important}
+body.sx-page .sx-insights{background:var(--card,#fff)}
+
+/* The developer page's colours, so both dashboards read the same. / ألوان صفحة المطوّر، عشان اللوحتين تصير نفس الشي. */
+:root body.sx-page{--text:#f4f2ff;--muted:#b1b3cc;--brand:#a78bfa;--good:#71dec2;--wait:#f6bb74;--bad:#ff9ca9;color:var(--text)}
+:root[data-theme="light"] body.sx-page{--text:#211931;--muted:#585369;--brand:#6d28d9;--good:#08654f;--wait:#894608;--bad:#a22645}
+body.sx-page .dv-kpis .dv-kpi.wait{--tone:var(--wait)}
+body.sx-page .dv-kpi.wait i{color:var(--wait)}
+body.sx-page small.wait{color:var(--wait)}
+
+/* Computer: the security menu is framed like the developer's, without the close button.
+   الكمبيوتر: قائمة الأمن بإطار مثل قائمة المطوّر، بدون زر الإغلاق. */
+@media(min-width:1000px){
+  body.sx-page .sx-side{top:100px;bottom:auto;inset-inline-start:13px;width:205px;padding:10px;gap:4px;border:1px solid var(--line);border-radius:18px;background:var(--card,#fff)}
+  body.sx-page .sx-side button{font-size:13px;padding:8px;min-height:36px;border-radius:10px;gap:8px}
+  body.sx-page .sx-side svg{width:18px;height:18px}
+  body.sx-page .sx-side button.sx-close{display:none}
+}
+
+/* The period slider reads left to right in English. / شريط الفترة من اليسار لليمين بالإنجليزي. */
+html[dir=ltr] .dv-range,html[dir=ltr] .dv-range input,html[dir=ltr] .dv-range-l{direction:ltr}

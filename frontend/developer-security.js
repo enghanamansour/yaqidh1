@@ -3,12 +3,12 @@
 (() => {
   const host = document.getElementById("sec-exceptions");
   if (!host) return;
-  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const esc = v => String(window.yqText?.(v) ?? v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const get = async path => { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
   let rows = [], fixes = [], rejected = [], releases = [], open = [], saved = [], titles = {}, note = "";
   // "PR-128" reads as "#128 · title", the same way the developer's own list names it.
-  const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + titles[id] : "");
+  const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + (window.yqText?.(titles[id]) ?? titles[id]) : "");
 
   // All sample requests show in the demo; #128 joins them once it reaches security.
   // كل الطلبات التجريبية تظهر، وطلب 128 ينضم لها بعد ما يوصل للأمن.
@@ -43,8 +43,8 @@
   }
 
   function state(row) {
-    if (row.granted) return `<span class="sec-state good">${L("وافق فريق الأمن", "Approved by security")}</span>`;
-    if (row.ask?.status === "pending") return `<span class="sec-state wait">${L("بانتظار قرار الأمن", "Waiting for security")}</span>`;
+    if (row.granted) return `<span class="sec-state good">${L("وافق فريق الأمن السيبراني", "Approved by security")}</span>`;
+    if (row.ask?.status === "pending") return `<span class="sec-state wait">${L("بانتظار قرار الأمن السيبراني", "Waiting for security")}</span>`;
     const again = row.ask?.status === "rejected" ? `<span class="sec-state bad">${L("رُفض الطلب", "Rejected")}</span>` : "";
     return again + `<button type="button" class="control" data-release="${esc(row.release)}" data-finding="${esc(row.f.fingerprint)}">${L("طلب استثناء", "Request exception")}</button>`;
   }
@@ -62,7 +62,7 @@
     const change = shown ? `<pre dir="ltr">${diff(row.fx.diff)}</pre>` : "";
     if (row.decision) return `<span class="sec-pair one">${review}</span>${change}<p class="sec-done ${row.decision === "approved" ? "yes" : "no"}">${
       row.decision === "approved" ? L("✓ قبلت الإصلاح", "✓ Fix accepted") : L("رفضت الإصلاح", "You declined this fix")}</p>`;
-    return `<span class="sec-pair">${review}<button type="button" class="control primary" ${data} data-decision="approved">${L("موافقة على الإصلاح", "Approve fix")}</button></span>${change}${
+    return `<p class="human-note">${L("👤 القرار هنا للإنسان البشري", "👤 A human decides here")}</p><span class="sec-pair">${review}<button type="button" class="control primary" ${data} data-decision="approved">${L("موافقة على الإصلاح", "Approve fix")}</button></span>${change}${
       shown ? `<span class="sec-pair one"><button type="button" class="control" ${data} data-decision="rejected">${L("رفض الإصلاح", "Decline fix")}</button></span>` : ""}`;
   }
 
@@ -72,10 +72,10 @@
       ${fixActions(row)}</li>`).join("")}</ul>`;
 
   const exceptionBlock = () => !rows.length ? "" : `<h3>${L("ثغرات أمنية متوسطة", "Medium security findings")}</h3>
-    <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن.", "You can request an exception; the security team decides.")}</p>
+    <p class="meta">${L("تقدر تطلب استثناء، والقرار لفريق الأمن السيبراني.", "You can request an exception; the security team decides.")}</p>
     <ul>${rows.map(row => `<li><span><strong><bdi>${esc(row.f.name)}</bdi></strong><span class="meta"><bdi>${esc(label(row.release))}</bdi><br><bdi>${esc(row.f.file)}${row.f.line ? ":" + esc(row.f.line) : ""}</bdi></span></span><span class="sec-actions">${state(row)}</span></li>`).join("")}</ul>`;
 
-  const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن", "Rejected by security")}</h3>
+  const rejectedBlock = () => !rejected.length ? "" : `<h3>${L("رفضها فريق الأمن السيبراني", "Rejected by security")}</h3>
     <ul>${rejected.map(rec => `<li><span><strong><bdi>${esc(label(rec.release_id))}</bdi></strong><span class="meta">${L("السبب: ", "Reason: ")}${esc(rec.reject_reason)}</span></span></li>`).join("")}</ul>`;
 
   const nothing = (ar, en) => `<p class="meta">${L(ar, en)}</p>`;
@@ -83,19 +83,20 @@
 
   // Where each request stands with the security team. / وضع كل طلب عند فريق الأمن.
   function requestList() {
-    if (!releases.length) return nothing("ما فيه طلبات في فحص الأمن.", "No requests in the security check.");
+    if (!releases.length) return nothing("ما فيه طلبات في فحص الأمن السيبراني.", "No requests in the security check.");
     return `<ul>${releases.map(r => {
-      const [tone, text] = r.rejected ? ["bad", L("رفضها فريق الأمن", "Rejected by security")]
-        : r.approved ? ["good", L("اعتمدها فريق الأمن", "Approved by security")]
+      const [tone, text] = r.rejected ? ["bad", L("رفضها فريق الأمن السيبراني", "Rejected by security")]
+        : r.approved ? ["good", L("اعتمدها فريق الأمن السيبراني", "Approved by security")]
         : r.tools_not_run.length ? ["wait", L("الفحص لم يكتمل", "Scan incomplete")]
         : r.decision === "fail" ? ["bad", L("موقوف بسبب ثغرات", "Stopped by vulnerabilities")]
-        : ["wait", L("بانتظار قرار الأمن", "Waiting for security")];
+        : ["wait", L("بانتظار قرار الأمن السيبراني", "Waiting for security")];
       return item(label(r.release_id), "", tone, text);
     }).join("")}</ul>`;
   }
 
   function findingList() {
-    const severity = { high: ["bad", L("عالية", "High")], medium: ["wait", L("متوسطة", "Medium")], low: ["good", L("منخفضة", "Low")] };
+    const severity = { high: ["bad", L("عالية", "High")], medium: ["wait", L("متوسطة", "Medium")], low: ["good", L("منخفضة", "Low")],
+      error: ["bad", L("عالية", "High")], warning: ["good", L("منخفضة", "Low")] };
     const list = open.flatMap(rec => rec.findings.map(f => ({ rec, f })));
     if (!list.length) return nothing("ما فيه ثغرات مفتوحة.", "No open vulnerabilities.");
     return `<ul>${list.map(({ rec, f }) => {
@@ -110,13 +111,13 @@
   const TOOLS = { semgrep: "Semgrep", trivy: "Trivy" };
   const EVENTS = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"],
     exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"],
-    approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["commit جديد", "New commit"] };
+    approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["تعديل جديد على الكود", "New code change"] };
 
   function reportList() {
     const list = saved.flatMap(rec => Object.keys(rec.reports || {}).map(id => ({ rec, id })));
     if (!list.length) return nothing("ما فيه تقارير بعد.", "No reports yet.");
     return `<ul>${list.map(({ rec, id }) => `<li><span><strong><bdi>${esc(TOOLS[id] || id)}</bdi></strong><span class="meta"><bdi>${esc(label(rec.release_id))}</bdi></span></span>
-      <button type="button" class="control" data-report="${esc(id)}" data-of="${esc(rec.release_id)}">${L("تنزيل التقرير", "Download report")}</button></li>`).join("")}</ul>`;
+      <button type="button" class="control sec-dl" data-report="${esc(id)}" data-of="${esc(rec.release_id)}" aria-label="${L("تنزيل التقرير", "Download report")}" title="${L("تنزيل التقرير", "Download report")}"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10 M6 9l4 4 4-4 M4 17h12"/></svg></button></li>`).join("")}</ul>`;
   }
 
   function eventList() {

@@ -13,9 +13,9 @@ function applyLang() {
 }
 applyLang();
 
-const safe = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const safe = v => String(window.yqText?.(v) ?? v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // الأسماء اللي يسجّلها السيرفر بالعربي، نعرضها بلغة الصفحة.
-const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن", "Security reviewer"], "مراجع الأمن": ["مراجع الأمن", "Security reviewer"], qa: ["مراجع الجودة", "QA reviewer"], system: ["النظام", "System"] };
+const NAMES = { developer: ["سما", "Sama"], "المطوّر": ["المطوّر", "Developer"], security: ["مراجع الأمن السيبراني", "Security reviewer"], "مراجع الأمن السيبراني": ["مراجع الأمن السيبراني", "Security reviewer"], qa: ["مراجع ضمان الجودة", "Quality reviewer"], system: ["النظام", "System"] };
 const who = v => NAMES[v] ? NAMES[v][lang === "en" ? 1 : 0] : v;
 // مستوى الخطورة يجي من أداة الفحص بالإنجليزي، ونعرضه بلغة الصفحة.
 const LEVELS = { critical: ["حرجة", "Critical"], high: ["عالية", "High"], medium: ["متوسطة", "Medium"], low: ["منخفضة", "Low"] };
@@ -26,7 +26,7 @@ const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
 
-const EVENT = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"], exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"], approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["commit جديد", "New commit"] };
+const EVENT = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"], exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"], approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["تعديل جديد على الكود", "New code change"] };
 const TOOLS = [["semgrep", "Semgrep", ["فحص الكود", "Code scan"], "⌗"], ["trivy", "Trivy", ["المكتبات والأسرار", "Libraries and secrets"], "◫"]];
 
 function savedTheme() { try { return localStorage.getItem("yaqidh-theme") || "dark"; } catch { return "dark"; } }
@@ -60,12 +60,41 @@ const PAGES = [
   ["home", ["النظرة العامة", "Overview"], "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"],
   ["requests", ["الطلبات وثغراتها", "Requests and findings"], "M6 8v8 M18 16V9a3 3 0 0 0-3-3h-4 M13 3l-3 3 3 3 M6 3a2.5 2.5 0 1 0 .01 0 M6 16a2.5 2.5 0 1 0 .01 0 M18 16a2.5 2.5 0 1 0 .01 0"],
   ["analysis", ["تحليلات الثغرات", "Vulnerability insights"], "M4 20V10 M10 20V4 M16 20v-7 M3 20h18"],
-  ["reports", ["تقارير الأدوات", "Tool reports"], "M12 3v10 M7 9l5 5 5-5 M5 20h14"]
+  ["fixes", ["الإصلاحات المقترحة", "Proposed fixes"], "M12 3q0 9-9 9q9 0 9 9q0-9 9-9q-9 0-9-9"],
+  ["exceptions", ["الاستثناءات", "Exceptions"], "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"],
+  ["reports", ["تقارير الأدوات", "Tool reports"], "M12 3v10 M7 9l5 5 5-5 M5 20h14"],
+  ["activity", ["سجل الأحداث", "Event log"], "M12 7v5l3 2 M12 3a9 9 0 1 0 .01 0"]
 ];
 function sidebar() {
   const current = st.view === "detail" ? "requests" : st.page;
   const items = PAGES.map(([id, name, path]) => `<button type="button" data-act="page" data-id="${id}"${id === current ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${L(...name)}</span></button>`).join("");
-  return `<button type="button" class="sx-shade${st.drawer ? " open" : ""}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${st.drawer ? " open" : ""}" id="sx-side" aria-label="${L("أقسام لوحة الأمن", "Security sections")}">${items}</nav>`;
+  return `<button type="button" class="sx-shade${st.drawer ? " open" : ""}" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}" tabindex="-1"></button><nav class="sx-side${st.drawer ? " open" : ""}" id="sx-side" aria-label="${L("أقسام لوحة الأمن السيبراني", "Security sections")}"><button type="button" class="sx-close" data-act="drawer" aria-label="${L("إغلاق القائمة", "Close menu")}">✕</button>${items}</nav>`;
+}
+// Drawn like the developer's "where your request is" map, with the security stages.
+// بنفس رسمة «أين وصل طلبك» عند المطوّر، بمراحل الأمن.
+function journey(steps, at, id) {
+  const rtl = lang !== "en", ready = at < 0, cur = ready ? steps.length - 1 : at, bad = !ready && !!steps[cur][3];
+  const tone = ready ? "good" : bad ? "bad" : "wait", note = ready ? L("جاهز للإطلاق", "Ready to release") : steps[cur][2];
+  const X = i => rtl ? 320 - i * 70 : 40 + i * 70;
+  const line = (cls, from, to) => `<line class="${cls}" x1="${X(from)}" y1="62" x2="${X(to)}" y2="62"/>`;
+  let svg = line("jm-track", 0, 4);
+  if (cur > 0) svg += line("jm-ok", 0, ready ? 4 : cur - 1);
+  if (cur > 0 && !ready) svg += line("jm-next " + tone, cur - 1, cur);
+  steps.forEach(([name], i) => {
+    const done = ready || i < cur, here = !ready && i === cur, x = X(i), kind = done ? "done" : here ? "now " + tone : "todo";
+    if (here) svg += `<circle class="jm-halo ${tone}" cx="${x}" cy="62" r="21"/>`;
+    svg += `<circle class="jm-st ${kind}" cx="${x}" cy="62" r="${here ? 15 : 12}"/><text class="jm-mark ${kind}" x="${x}" y="67">${done ? "✓" : here ? (bad ? "✕" : "…") : i === 4 ? "⚑" : i + 1}</text>`;
+    // كل كلمة نص لحاله: سفاري الآيفون يقطّع الحروف العربية إذا انكسر السطر بـ tspan.
+    const words = name.split(" "), rows = words.length > 1 ? [words[0], words.slice(1).join(" ")] : words;
+    svg += rows.map((w, k) => `<text class="jm-name ${kind}" x="${x}" y="${99 + k * 15}">${w}</text>`).join("");
+  });
+  const px = X(cur), pin = Math.min(Math.max(px, 36), 324);
+  svg += `<rect class="jm-pin ${tone}" x="${pin - 34}" y="4" width="68" height="22" rx="11"/><path class="jm-pin ${tone}" d="M${px - 6} 25 L${px} 34 L${px + 6} 25 Z"/><text class="jm-pin-text" x="${pin}" y="19">${ready ? L("جاهز", "Ready") : L("أنت هنا", "You are here")}</text>`;
+  svg += `<text class="jm-note ${tone}" x="${Math.min(Math.max(px, 90), 270)}" y="136">${note}</text>`;
+  const title = L("أين وصل الطلب", "Where the request is");
+  const legend = [["done", "✓", L("نجحت", "Passed")], ["bad", "✕", L("فشلت", "Failed")], ["flag", "⚑", L("جاهز للإطلاق", "Ready to release")]]
+    .map(([cls, mark, text]) => `<li><i class="${cls}">${mark}</i>${text}</li>`).join("");
+  return `<section class="journey"><h3>${title}${id ? ` · <bdi dir="ltr">${safe(num(id))}</bdi>` : ""}</h3><svg viewBox="0 0 360 146" role="img" aria-label="${title}: ${steps[cur][0]}، ${note}">${svg}</svg><ul>${legend}</ul></section>`;
 }
 function pipeline(rec) {
   const stop = rec.findings.filter(f => (rec.decision?.blocking || []).includes(f.fingerprint));
@@ -82,24 +111,20 @@ function pipeline(rec) {
     [L("جاهز للإطلاق", "Ready"), approved, ""]
   ];
   const at = steps.findIndex(x => !x[1]);
-  const items = steps.map(([name, , , failed], i) => {
-    const state = at < 0 || i < at ? "done" : i === at ? (failed ? "fail" : "now") : "todo";
-    return `<li class="${state}"${i === at ? ' aria-current="step"' : ""}><i aria-hidden="true">${state === "done" ? "✓" : state === "fail" ? "✕" : i + 1}</i><span>${name}</span></li>`;
-  }).join("");
-  return `<section class="qa-card dv-card sx-track"><h3 class="card-title">${L("مسار الأمن", "Security track")}</h3><ol class="sx-pipe">${items}</ol><p class="sx-pipe-note ${at < 0 ? "done" : steps[at][3] ? "fail" : ""}">${at < 0 ? L("جاهز للإطلاق", "Ready to release") : steps[at][2]}</p></section>`;
+  return journey(steps, at, st.view === "overview" ? rec.release_id : "");
 }
 function header() {
   const light = theme() === "light";
   const back = `<button type="button" class="top-back top-back-end" data-act="back" aria-label="${L("رجوع", "Back")}" title="${L("رجوع", "Back")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
   return `<header class="top"><div class="top-navigation"><div class="top-start"><button type="button" class="sx-menu" data-act="drawer" aria-expanded="${st.drawer}" aria-controls="sx-side" aria-label="${L("القائمة", "Menu")}">☰</button><a class="top-logo" href="/" aria-label="${L("يَقِــــظ · الرئيسية", "Yaqidh · Home")}"><img class="brand" alt="${L("يَقِــــظ", "Yaqidh")}" src="${logo()}"></a></div><nav></nav></div>
     <div class="toolbar"><div class="top-control" role="group" aria-label="${L("المظهر", "Theme")}"><button type="button" data-act="lang" aria-label="${L("English", "العربية")}" title="${L("English", "العربية")}">${L("EN", "ع")}</button><button type="button" data-act="theme" aria-pressed="false" aria-label="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}" title="${light ? L("الوضع الغامق", "Dark mode") : L("الوضع الفاتح", "Light mode")}">${light ? "☾︎" : "☀︎"}</button></div>
-    <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">${L("م", "S")}</span><span class="acct-text"><b>${L("مراجع الأمن", "Security reviewer")}</b><small>${L("مراجع الأمن السيبراني", "Cybersecurity reviewer")}</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">${L("تسجيل الخروج", "Sign out")}</button></div></div>${back}</div></header>`;
+    <div class="hdr-account"><button type="button" class="acct" data-act="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">${L("م", "S")}</span><span class="acct-text"><b>${L("مراجع الأمن السيبراني", "Security reviewer")}</b><small>${L("مراجع الأمن السيبراني", "Cybersecurity reviewer")}</small></span><span class="chev" aria-hidden="true">⋯</span></button><div class="acct-menu" hidden><button type="button" data-act="out">${L("تسجيل الخروج", "Sign out")}</button></div></div>${back}</div></header>`;
 }
 
 function rail() {
   const groups = [["awaiting", L("تنتظر موافقتك", "Awaiting you")], ["open", L("مفتوحة", "Open")], ["closed", L("مغلقة", "Closed")]];
   const rows = st.list.filter(r => group(r) === st.tab);
-  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="pick">${rows.some(r => r.release_id === st.id) ? "" : '<option value="">${L("اختر من القائمة…", "Choose from the list…")}</option>'}${rows.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(num(r.release_id))}</option>`).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="pick">${rows.some(r => r.release_id === st.id) ? "" : '<option value="">${L("اختر من القائمة…", "Choose from the list…")}</option>'}${rows.map(r => `<option value="${safe(r.release_id)}" ${r.release_id === st.id ? "selected" : ""}>${safe(num(r.release_id))} · ${safe(st.recs[r.release_id]?.title || "")}</option>`).join("")}</select></label>`;
   return `<aside class="qa-rail"><div class="rail-tabs" role="tablist">${groups.map(([g, l]) => `<button type="button" role="tab" aria-selected="${g === st.tab}" class="${g === st.tab ? "on" : ""}" data-act="tab" data-id="${g}">${l}<b>${st.list.filter(r => group(r) === g).length}</b></button>`).join("")}</div>${pick}</aside>`;
 }
 
@@ -146,7 +171,7 @@ function findings(rec) {
     const link = /^https:\/\//.test(f.link || "") ? `<a href="${safe(f.link)}" target="_blank" rel="noopener noreferrer">${safe(f.link)}</a>` : "";
     const ask = (rec.exception_requests || {})[f.fingerprint], canExc = !!ask && ask.status === "pending"; // الاستثناء يطلبه المطوّر، وصاحب الأمن يقرر
     const excForm = s && !exc && canExc
-      ? `<p class="muted">${L("طلب استثناء من ", "Exception requested by ")}${safe(who(ask.requested_by))}.</p><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">${L("الموافقة على الاستثناء", "Approve exception")}</button><button type="button" data-act="excrej" data-id="${safe(f.fingerprint)}">${L("رفض الطلب", "Decline request")}</button></div>`
+      ? `<p class="muted">${L("طلب استثناء من ", "Exception requested by ")}${safe(who(ask.requested_by))}.</p><p class="human-note">${L("👤 القرار هنا للإنسان البشري", "👤 A human decides here")}</p><div class="actions"><button type="button" class="primary" data-act="exc" data-id="${safe(f.fingerprint)}">${L("الموافقة على الاستثناء", "Approve exception")}</button><button type="button" data-act="excrej" data-id="${safe(f.fingerprint)}">${L("رفض الطلب", "Decline request")}</button></div>`
       : s && !exc && ask?.status === "rejected" ? `<p class="muted">${L("رُفض طلب الاستثناء.", "Exception request declined.")}</p>`
       : s && !exc && f.original_severity !== "medium" ? `<p class="muted">${L("هذه الثغرة لا تقبل استثناء حسب السياسة.", "Policy does not allow an exception for this one.")}</p>`
       : s && !exc ? `<p class="muted">${L("لم يُرسل المطوّر طلب استثناء لهذه الثغرة.", "The developer has not requested an exception.")}</p>` : "";
@@ -185,7 +210,7 @@ function historyBlock(rec) {
 
 function blockedDecision(rec) {
   const why = rec.tools_not_run.length ? L("الفحص غير مكتمل: ", "Scan incomplete: ") + rec.tools_not_run.map(safe).join("، ") + L(" لم تعمل.", " did not run.") : L("توجد ثغرات موقِفة. تُعالج، أو يطلب المطوّر استثناء للمتوسطة منها ويُوافَق عليه.", "There are blocking vulnerabilities. Fix them, or approve a developer exception for the medium ones.");
-  return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">${L("قرارك", "Your decision")}</h3><div class="sx-body"><p class="muted">${why}</p><div class="actions"><button type="button" class="primary" disabled>${L("الموافقة على الإطلاق", "Approve release")}</button></div></div></section>`;
+  return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">${L("قرارك", "Your decision")}</h3><div class="sx-body"><p class="muted">${why}</p><p class="human-note">${L("👤 القرار هنا للإنسان البشري", "👤 A human decides here")}</p><div class="actions"><button type="button" class="primary" disabled>${L("الموافقة على الإطلاق", "Approve release")}</button></div></div></section>`;
 }
 
 function decisionBlock(rec) {
@@ -196,13 +221,13 @@ function decisionBlock(rec) {
   if (done) {
     body = `<p><span class="pill ${rec.approved_commit === rec.commit ? "good" : "bad"}">${rec.approved_commit === rec.commit ? L("تمت الموافقة", "Approved") : L("تم الرفض: ", "Rejected: ") + safe(rec.reject_reason)}</span></p>`;
   } else if (st.form === "approve") {
-    body = `<div class="sx-card"><p>${L("الموافقة على", "Approve")} <b>commit ${short(rec.commit)}</b> ${L("في", "in")} <b>${safe(num(rec.release_id))}</b>؟</p>
-      <ul class="sx-list"><li>${L("الثغرات", "Vulnerabilities")}: ${total}${blocking ? ` (<b>${blocking}</b> ${L(L("موقِفة", "Blocking"), "blocking")})` : ""}</li><li>${L("القرار يُسجَّل باسمك وبهذا الـcommit، وأي commit جديد يلغيه.", "The decision is recorded under your name for this commit; a new commit cancels it.")}</li></ul>
+    body = `<div class="sx-card"><p class="human-note">${L("👤 القرار هنا للإنسان البشري", "👤 A human decides here")}</p><p>${L("الموافقة على", "Approve")} <b>${L("النسخة", "version")} ${short(rec.commit)}</b> ${L("في", "in")} <b>${safe(num(rec.release_id))}</b>؟</p>
+      <ul class="sx-list"><li>${L("الثغرات", "Vulnerabilities")}: ${total}${blocking ? ` (<b>${blocking}</b> ${L(L("موقِفة", "Blocking"), "blocking")})` : ""}</li><li>${L("القرار يُسجَّل باسمك وعلى هذي النسخة، وأي تعديل جديد يلغيه.", "The decision is recorded under your name for this version; a new code change cancels it.")}</li></ul>
       <div class="actions"><button type="button" class="primary" data-act="approve">${L("تأكيد الموافقة", "Confirm approval")}</button><button type="button" data-act="cancel">${L("إلغاء", "Cancel")}</button></div></div>`;
   } else if (st.form === "reject") {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" data-share-edit="reject-reason" placeholder="${L("سبب الرفض (إلزامي)", "Rejection reason (required)")}"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">${L("تأكيد الرفض", "Confirm rejection")}</button><button type="button" data-act="cancel">${L("إلغاء", "Cancel")}</button></div></div>`;
   } else {
-    body = `<div class="actions"><button type="button" class="primary" data-act="approveform">${L("الموافقة على الإطلاق", "Approve release")}</button><button type="button" data-act="rejectform">${L("رفض", "Reject")}</button></div>`;
+    body = `<p class="human-note">${L("👤 القرار هنا للإنسان البشري", "👤 A human decides here")}</p><div class="actions"><button type="button" class="primary" data-act="approveform">${L("الموافقة على الإطلاق", "Approve release")}</button><button type="button" data-act="rejectform">${L("رفض", "Reject")}</button></div>`;
   }
   return `<section id="decision" class="qa-card dv-card sx-decide${done ? "" : " sx-bar"}" aria-label="${L("قرارك", "Your decision")}">${done ? `<h3 class="card-title">${L("قرارك", "Your decision")}</h3>` : ""}<div class="sx-body">${body}${err}</div></section>`;
 }
@@ -305,7 +330,7 @@ function reqCards(active) {
     const [tone, text] = r.approved ? ["good", L("معتمد", "Approved")] : r.rejected ? ["bad", L("مرفوض", "Rejected")] : r.tools_not_run.length ? ["wait", L("فحص غير مكتمل", "Incomplete")] : r.blocking ? ["bad", L("موقوف", "Blocked")] : ["good", L("جاهز للاعتماد", "Ready")];
     const pass = r.findings - r.blocking;
     const bar = r.findings ? `<i class="bad" style="flex:${r.blocking}"></i><i class="good" style="flex:${pass}"></i>` : `<i class="none" style="flex:1"></i>`;
-    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} ${L(L("موقِفة", "Blocking"), "blocking")}</span> · <span class="${pass ? "t-good" : ""}">${pass} ${L(L("تمر", "Passing"), "passing")}</span></small></button>`;
+    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-title">${safe(st.recs[r.release_id]?.title || "")}</span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} ${L(L("موقِفة", "Blocking"), "blocking")}</span> · <span class="${pass ? "t-good" : ""}">${pass} ${L(L("تمر", "Passing"), "passing")}</span></small></button>`;
   }).join("")}</div>`;
 }
 
@@ -313,7 +338,7 @@ function reportsPage() {
   if (!st.list.length) return `<p class="muted">${L("لا توجد طلبات بعد", "No requests yet")}</p>`;
   if (!st.list.some(r => r.release_id === st.reportId)) st.reportId = st.list[0].release_id;
   st.rec = st.recs[st.reportId] || null;
-  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="reportpick">${st.list.map(r => `<option value="${safe(r.release_id)}"${r.release_id === st.reportId ? " selected" : ""}>${safe(num(r.release_id))}</option>`).join("")}</select></label>`;
+  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="reportpick">${st.list.map(r => `<option value="${safe(r.release_id)}"${r.release_id === st.reportId ? " selected" : ""}>${safe(num(r.release_id))} · ${safe(st.recs[r.release_id]?.title || "")}</option>`).join("")}</select></label>`;
   return pick + tools();
 }
 
@@ -339,12 +364,12 @@ function dashboard() {
   all.forEach(r => Object.entries(r.fixes).filter(([, f]) => f.proven && f.commit === r.commit).forEach(([k]) => {
     const d = r.fix_decisions[k]; d === "approved" ? fok++ : d === "rejected" ? fno++ : fwait++;
   }));
-  const kpi = (label, n, tone) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><strong>${n}</strong><span>${label}</span></div>`;
+  const kpi = (label, n, tone, icon) => `<div class="dv-kpi ${n ? tone : ""}" role="group" aria-label="${label}: ${n}"><i aria-hidden="true">${icon}</i><strong>${n}</strong><span>${label}</span></div>`;
   const card = (title, sub, body, cls = "") => `<section class="qa-card dv-card ${cls}"><h3 class="card-title">${title}</h3>${sub ? `<small class="muted">${sub}</small>` : ""}${body}</section>`;
   return {
-    home: `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "awaiting")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "open")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "open")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "open")}</div><!--split-->`,
+    home: `${focusTrack()}<div class="dv-kpis" aria-label="${L("حالة الطلبات الآن", "Requests right now")}">${kpi(L("جاهزة للاعتماد", "Ready to approve"), awaiting, "good", "✓")}${kpi(L("موقوفة", "Blocked"), stopped, "bad", "!")}${kpi(L("إصلاحات بانتظار المطوّر", "Fixes awaiting developer"), fixWait, "wait", "✦")}${kpi(L("فحوصات لم تكتمل", "Incomplete scans"), incomplete, "wait", "◷")}${kpi(L("استثناءات بانتظارك", "Exceptions awaiting you"), st.list.filter(r => group(r) !== "closed").reduce((n, r) => n + asks(r), 0), "wait", "⌘")}</div>${mine()}${lower()}`,
     requests: `<div class="dv-grid-wrap">
-    ${card(L("الطلبات وثغراتها", "Requests and findings"), "", (st.pickHtml || "") + reqCards(st.list.filter(r => group(r) === st.ovFilter)), "dv-wide dv-main")}
+    ${panel("", "", requestRows(), L("لا توجد طلبات بعد.", "No requests yet."))}
   </div>`,
     analysis: `<div class="dv-grid-wrap">
     <section class="qa-card dv-card dv-pair"><small class="muted">${L("كل الطلبات المفتوحة", "All open requests")}</small><div class="dv-pair-grid">
@@ -355,8 +380,81 @@ function dashboard() {
     </section>
     ${card(L("الثغرات الموقِفة عبر الأيام", "Blocking vulnerabilities over time"), trendSub(active, recs, delta), scopePick(active) + lineChart(trendSeries(scoped(active), st.trendDays)) + rangePick())}
   </div>`,
-    reports: reportsPage()
+    reports: panel("", "", reportRows(), L("لا توجد تقارير بعد.", "No reports yet.")),
+    fixes: panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة. الموافقة عليها للمطوّر.", "Passed in an isolated copy. The developer approves them."), fixRows(true), L("لا توجد إصلاحات مقترحة.", "No proposed fixes.")),
+    exceptions: panel(L("ثغرات أمنية متوسطة", "Medium security findings"), L("للثغرات المتوسطة فقط: يطلبها المطوّر، والقرار لك.", "Medium findings only: the developer asks, you decide."), mediumRows(), L("لا توجد ثغرات متوسطة.", "No medium findings.")),
+    activity: panel("", "", activityRows(), L("لا توجد أحداث بعد.", "No events yet."))
   };
+}
+
+// Home reads like the developer's page: the track of one request on top, then what waits for a decision.
+// الرئيسية بترتيب صفحة المطوّر: مسار طلب واحد فوق، وتحت البطاقات اللي ينتظر قرارك.
+function focusTrack() {
+  const open = st.list.filter(r => group(r) !== "closed");
+  const row = open.find(r => r.release_id === "PR-128") || open.find(r => group(r) === "awaiting") || open[0];
+  const rec = row && st.recs[row.release_id];
+  return rec ? pipeline(rec) : "";
+}
+const asks = r => Object.values(st.recs[r.release_id]?.exception_requests || {}).filter(x => x.status === "pending").length;
+function mine() {
+  const rows = st.list.filter(r => group(r) !== "closed" && (group(r) === "awaiting" || asks(r)));
+  const items = rows.map(r => `<button type="button" class="sx-task" data-act="open" data-id="${safe(r.release_id)}"><b dir="ltr">${safe(num(r.release_id))}</b><span>${safe(st.recs[r.release_id]?.title || "")}${asks(r) ? `<small class="wait">! ${L("طلب استثناء ينتظر قرارك", "Exception request awaits you")}</small>` : `<small>✓ ${L("جاهز لقرارك", "Ready for your decision")}</small>`}</span></button>`).join("");
+  return `<section class="qa-card dv-card sx-mine"><header><h3 class="card-title">${L("مهامي", "My actions")} <span class="sx-count-pill">${rows.length}</span></h3><button type="button" class="sx-all" data-act="page" data-id="requests">${L("عرض الكل", "View all")}</button></header>${items || `<p class="muted">${L("لا يوجد طلب بانتظار قرارك.", "Nothing awaits your decision.")}</p>`}</section>`;
+}
+// The developer page lists what security rejected, then the proposed fixes; the same two lists from this side.
+// صفحة المطوّر تعرض المرفوض ثم الإصلاحات المقترحة، وهنا نفس القائمتين من جهة الأمن.
+const reqHead = r => `<bdi dir="ltr">${safe(num(r.release_id))}</bdi> · ${safe(st.recs[r.release_id]?.title || "")}`;
+const reqOpen = r => `<button type="button" class="sx-all" data-act="open" data-id="${safe(r.release_id)}">${L("فتح الطلب", "Open request")}</button>`;
+const panel = (title, sub, rows, empty) => rows.length || empty ? `<section class="qa-card dv-card">${title ? `<h3 class="card-title">${title}</h3>` : ""}${sub ? `<small class="muted">${sub}</small>` : ""}${rows.join("") || `<p class="muted">${empty}</p>`}</section>` : "";
+// Proposed fixes of the requests still open; decided ones only when asked for.
+// الإصلاحات المقترحة للطلبات المفتوحة، واللي انبتّ فيها تنعرض في صفحتها بس.
+function fixRows(decided) {
+  return st.list.filter(r => group(r) !== "closed").flatMap(r => {
+    const rec = st.recs[r.release_id];
+    return Object.entries(rec?.fixes || {}).filter(([k, f]) => f.proven && f.commit === rec.commit && (decided || !rec.fix_decisions[k])).map(([k, f]) => {
+      const d = rec.fix_decisions[k];
+      const [tone, text] = d === "approved" ? ["good", L("وافق المطوّر", "Approved by the developer")] : d === "rejected" ? ["bad", L("رفضه المطوّر", "Declined by the developer")] : ["wait", L("بانتظار موافقة المطوّر", "Awaiting the developer")];
+      return `<div class="sx-row"><b>${reqHead(r)}</b><small>${f.fingerprints.map(x => safe(rec.findings.find(y => y.fingerprint === x)?.name || x)).join("، ")}</small><small class="${tone}">${text}</small>${reqOpen(r)}</div>`;
+    });
+  });
+}
+function mediumRows() {
+  return st.list.filter(r => group(r) !== "closed").flatMap(r => {
+    const rec = st.recs[r.release_id];
+    return (rec?.findings || []).filter(f => f.original_severity === "medium").map(f => {
+      const ok = rec.exceptions[f.fingerprint], pending = rec.exception_requests?.[f.fingerprint]?.status === "pending";
+      const [tone, text] = ok ? ["good", L("وافقت على الاستثناء", "You approved the exception")] : pending ? ["wait", L("طلب استثناء ينتظر قرارك", "Exception request awaits you")] : ["muted", L("ما طلب المطوّر استثناء", "No exception requested")];
+      return `<div class="sx-row"><b dir="ltr">${safe(f.name)}</b><small>${reqHead(r)}</small><small class="${tone}">${text}</small>${reqOpen(r)}</div>`;
+    });
+  });
+}
+// The developer page lists what security rejected, then the proposed fixes; the same lists from this side.
+// صفحة المطوّر تعرض المرفوض ثم الإصلاحات المقترحة، وهنا نفس القوائم من جهة الأمن.
+function lower() {
+  const rejected = st.list.filter(r => r.rejected).map(r => `<div class="sx-row"><b>${reqHead(r)}</b><small>${L("السبب: ", "Reason: ")}${safe(st.recs[r.release_id]?.reject_reason || L("لم يُذكر", "Not given"))}</small>${reqOpen(r)}</div>`);
+  const parts = panel(L("رفضتها", "Rejected by you"), "", rejected) + panel(L("الإصلاحات المقترحة", "Proposed fixes"), L("نجحت في نسخة معزولة.", "Passed in an isolated copy."), fixRows(false))
+    + panel(L("ثغرات أمنية متوسطة", "Medium security findings"), L("المطوّر يطلب الاستثناء، والقرار لك.", "The developer asks for an exception, you decide."), mediumRows());
+  return parts ? `<section class="qa-card dv-card sx-group">${parts}</section>` : "";
+}
+// Requests and tool reports as plain lists, like the developer's pages.
+// الطلبات وتقارير الأدوات قوائم مثل صفحات المطوّر.
+function requestRows() {
+  return st.list.map(r => {
+    const [tone, text] = r.approved ? ["good", L("معتمد", "Approved")] : r.rejected ? ["bad", L("مرفوض", "Rejected")] : r.tools_not_run.length ? ["wait", L("الفحص لم يكتمل", "Scan incomplete")] : r.blocking ? ["bad", L("موقوف بسبب ثغرات", "Stopped by vulnerabilities")] : ["wait", L("بانتظار قرارك", "Awaiting your decision")];
+    return `<button type="button" class="sx-row sx-link" data-act="open" data-id="${safe(r.release_id)}"><b>${reqHead(r)}</b><small class="${tone}">${text}</small><small>${L(`${r.blocking} موقِفة · ${r.findings - r.blocking} تمر`, `${r.blocking} blocking · ${r.findings - r.blocking} passing`)}</small></button>`;
+  });
+}
+function reportRows() {
+  return st.list.flatMap(r => Object.keys(st.recs[r.release_id]?.reports || {}).map(id => {
+    const name = TOOLS.find(tool => tool[0] === id)?.[1] || id;
+    return `<div class="sx-row sx-file"><span><b><bdi>${safe(name)}</bdi></b><small>${reqHead(r)}</small></span><button type="button" class="sx-dl" data-act="report" data-of="${safe(r.release_id)}" data-id="${safe(id)}" aria-label="${L("تنزيل تقرير", "Download report:")} ${safe(name)}" title="${L("تنزيل التقرير", "Download report")}"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10 M6 9l4 4 4-4 M4 17h12"/></svg></button></div>`;
+  }));
+}
+// Every recorded event of every request, newest first. / كل أحداث الطلبات، الأحدث أول.
+function activityRows() {
+  return st.list.flatMap(r => (st.recs[r.release_id]?.history || []).map(e => ({ r, e })))
+    .sort((a, b) => b.e.at.localeCompare(a.e.at)).slice(0, 60)
+    .map(({ r, e }) => `<div class="sx-row"><b>${safe(EVENT[e.kind] ? L(...EVENT[e.kind]) : e.kind)}</b><small>${reqHead(r)}</small><small>${safe(who(e.by))} · <bdi dir="ltr">${safe(e.at.slice(0, 16).replace("T", " "))}</bdi>${e.detail ? " · " + safe(e.detail) : ""}</small></div>`);
 }
 
 function overview() {
@@ -381,12 +479,14 @@ function overview() {
   st.pickHtml = pick;
 
   const d = dashboard();
+  // As on the developer page, the charts sit under the lists. / مثل صفحة المطوّر: الرسوم تحت القوائم.
+  if (st.page === "home") return d.home + `<section class="sx-insights"><h3 class="sx-sec">${L("تحليلات الفحص", "Scan insights")}</h3>${d.analysis}</section>`;
   return d[st.page] ?? d.home;
 }
 function draw() {
   if (st.view === "overview") {
     const title = st.page === "home" ? L("لوحة متابعة الأمن السيبراني", "Security dashboard") : L(...PAGES.find(p => p[0] === st.page)[1]);
-    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet">${st.page === "home" ? `<p class="greet-hi">${L("أهلًا بك", "Welcome")}</p>` : ""}<h1 class="greet-title">${title}</h1></header>${overview()}</div></main></div>`;
+    $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><header class="greet"><h1 class="greet-title">${st.page === "home" ? (sessionStorage.getItem("yaqidhDemo") ? L("مرحبًا سعود", "Welcome, Saud") : L("مرحبًا بك", "Welcome")) : title}</h1></header>${overview()}</div></main></div>`;
     wire();
     return;
   }
@@ -395,10 +495,15 @@ function draw() {
   const decide = row && st.tab === g && g === "awaiting" ? decisionBlock(st.rec) : row && st.tab === g && g === "open" ? blockedDecision(st.rec) : "";
   const bar = decide.includes("sx-bar") ? decide : "";
   const below = (bar ? "" : decide) + (st.rec ? findings(st.rec) + fixes(st.rec) : "") + tools() + (st.rec ? historyBlock(st.rec) : "");
-  $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button><header class="greet"><p class="greet-hi">${L("أهلًا بك", "Welcome")}</p><h1 class="greet-title">${L("لوحة متابعة الأمن السيبراني", "Security dashboard")}</h1></header>
+  $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page"><button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button><header class="greet"><h1 class="greet-title">${st.rec ? `<bdi dir="ltr">${safe(num(st.rec.release_id))}</bdi> · ${safe(st.rec.title || "")}` : L("تفاصيل الطلب", "Request details")}</h1></header>
     <div class="qa-app">${rail()}<div class="qa-main">${st.rec ? pipeline(st.rec) : ""}${verdict()}</div></div><div class="qa-below">${below}</div>${bar}</div></main></div>`;
   wire();
 }
+
+// Back goes to the previous screen of this dashboard, like the developer page.
+// الرجوع للشاشة اللي قبلها، مثل صفحة المطوّر.
+const trail = [];
+const mark = () => trail.push({ page: st.page, view: st.view, id: st.id });
 
 async function openRelease(id) {
   st.id = id; st.error = ""; st.form = ""; st.rec = null; st.view = "detail";
@@ -456,20 +561,28 @@ function wire() {
     else el.onclick = () => ({
       lang: () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("yaqidh-language", lang); } catch { /* اختياري */ } applyLang(); draw(); },
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
-      back: () => { history.length > 1 ? history.back() : location.assign("/"); },
+      back: () => {
+        const last = trail.pop();
+        if (!last) return location.assign("/");
+        st.page = last.page; st.drawer = false; window.scrollTo(0, 0);
+        if (last.view === "detail") return openRelease(last.id).catch(e => { st.error = e.message; draw(); });
+        if (st.view !== "detail") return draw();
+        history.replaceState(null, "", location.pathname + location.search); st.id = ""; load();
+      },
       menu: () => { const m = root.querySelector(".acct-menu"); m.hidden = !m.hidden; el.setAttribute("aria-expanded", String(!m.hidden)); },
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
-      open: () => openRelease(id).catch(e => { st.error = e.message; draw(); }),
+      open: () => (mark(), openRelease(id)).catch(e => { st.error = e.message; draw(); }),
       filter: () => { st.ovFilter = el.value; draw(); },
       report: () => {
-        const text = st.rec?.reports?.[id]; if (!text) return;
+        const of = el.dataset.of || st.rec?.release_id, text = (el.dataset.of ? st.recs[of] : st.rec)?.reports?.[id]; if (!text) return;
         const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a");
-        a.href = url; a.download = `${st.rec.release_id}-${id}-report.json`; a.click(); URL.revokeObjectURL(url);
+        a.href = url; a.download = `${of}-${id}-report.json`; a.click(); URL.revokeObjectURL(url);
       },
       overview: () => { history.replaceState(null, "", location.pathname + location.search); st.id = ""; st.page = "requests"; load(); },
       drawer: () => { st.drawer = !st.drawer; root.querySelectorAll(".sx-side,.sx-shade").forEach(n => n.classList.toggle("open", st.drawer)); root.querySelector(".sx-menu").setAttribute("aria-expanded", String(st.drawer)); },
       page: () => {
+        if (id !== st.page || st.view === "detail") mark();
         st.page = id; st.drawer = false; window.scrollTo(0, 0);
         if (st.view !== "detail") return draw();
         history.replaceState(null, "", location.pathname + location.search); st.id = ""; load();
