@@ -3,7 +3,7 @@
 // كل نص [عربي, إنجليزي]، وsafe() في qa.js يعرضه بلغة الصفحة. القرارات تبقى في المتصفح، إلا طلب القصة فيمشّيها.
 const QA_DEMO = (() => {
   const ME = ["مراجع الجودة", "QA reviewer"], story = { repository: "demo/maktabati", pull_request: 128 };
-  let recs = [];
+  let recs = [], labels = {};
   const decided = {};
 
   function source() {
@@ -21,7 +21,7 @@ const QA_DEMO = (() => {
     const { repository, pull_request, revision } = row.submission, passed = row.status === "ready_for_qa_review";
     const approved = row.events.find(e => e.kind === "qa_approved");
     const decision = decided[pull_request] || (approved ? { decision: "approved", reason: "", by: ME, at: approved.at } : null);
-    const findings = row.original_check.findings.map(f => ({ fingerprint: `${f.check_id}-${pull_request}`, name: f.check_id, kind: "app",
+    const findings = row.original_check.findings.map(f => ({ fingerprint: `${f.check_id}-${pull_request}`, name: f.check_id, label: labels[f.check_id], kind: "app",
       description: f.description, file: f.file_path, line: f.line_number, expected: f.expected, actual: f.actual }));
     return { repository, pull_request, revision, branch: row.title, developer_status: row.status, updated_at: row.updated_at,
       qa: { scanned_commit: revision, passed, approved_commit: decision?.decision === "approved" ? revision : "" },
@@ -31,7 +31,8 @@ const QA_DEMO = (() => {
 
   async function lists() {
     await source();
-    const { rows } = await window.loadDeveloperReports(true), seen = new Set();
+    const { rows, categories } = await window.loadDeveloperReports(true), seen = new Set();
+    labels = Object.fromEntries(categories.map(c => [c.id, c.label]));
     // آخر نسخة من كل طلب بس، واللي فحصه لسا شغال ما وصل الجودة.
     recs = rows.filter(r => !seen.has(r.submission.pull_request) && seen.add(r.submission.pull_request)).filter(r => r.original_check).map(record);
     return [recs.map(r => ({ ...r, decision: r.decision?.decision || "", heals: 0, kinds: r.findings.length ? { app: r.findings.length } : {} })), {}];

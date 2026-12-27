@@ -6,15 +6,29 @@
 .qa-flow b{color:#fff;background:var(--brand);border-color:var(--brand)}
 [data-theme=dark] .qa-flow b{color:var(--bg)}
 .dv-seg.wait{stroke:var(--wait)}.dv-seg.grey{stroke:color-mix(in srgb,var(--text) 28%,transparent)}
-.dv-req-bar i.wait{background:var(--wait)}.dv-req-bar i.grey{background:color-mix(in srgb,var(--text) 28%,transparent)}
-.dv-req .t-wait{color:var(--wait);font-weight:600}.dv-req .t-grey{color:var(--muted);font-weight:600}
 .dv-key i.wait{background:var(--wait)}
 .qa-note{margin:4px 0 0;color:var(--good);font-size:14px;font-weight:600}
 .sx-fix .actions,.sx-decide .actions{display:flex;gap:10px;flex-wrap:wrap}
 .sx-fix-top b[dir=ltr]{font:600 14px/1.6 "IBM Plex Mono",monospace;overflow-wrap:anywhere}
-/* أربع بطاقات أرقام بصف واحد، وثنتين ثنتين على الجوال. */
-body.sx-page .dv-kpis.qa-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
-body.sx-page .dv-kpis.qa-kpis .dv-kpi:nth-child(n){grid-column:auto}
-@media(max-width:700px){body.sx-page .dv-kpis.qa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.qa-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+/* «مهامي» ومعاينتها جنب بعض، وتحتها أشرطة التحليلات، بنفس ترتيب لوحة المطوّر. */
+.qa-mine{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:14px;margin-bottom:18px}
+.qa-mine .dv-card{margin:0}
+.qa-mine .sx-task:first-of-type{border-color:var(--line) transparent transparent;border-radius:0;background:none}
+.qa-mine .sx-task[aria-pressed=true]{border-color:var(--brand);border-radius:12px;background:color-mix(in srgb,var(--brand) 9%,transparent)}
+.qa-brief{display:flex;flex-direction:column;gap:12px}
+.qa-brief p{margin:0}
+.qa-brief .primary{margin-top:auto;color:#fff;font-weight:600;border:1px solid #9257f4;background:linear-gradient(120deg,#8536ee,#5d22ca)}
+body.sx-page .sx-insights{padding:14px;border:1px solid var(--line);border-radius:18px}
+.qa-brief-note{padding:10px 12px;border:1px solid;border-radius:11px;font-size:14px;color:var(--good)}
+.qa-brief-note.wait{color:var(--wait)}
+.dv-path.good{stroke:var(--good)}.dv-dot.good{fill:var(--good)}.dv-area.good{fill:color-mix(in srgb,var(--good) 12%,transparent)}
+.qa-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.qa-three .dv-card{margin:0}
+.qa-stat{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin-top:10px;font-size:14px}
+.qa-stat i{grid-column:1/-1;height:6px;border-radius:8px;background:linear-gradient(var(--brand),var(--brand)) right/var(--w) 100% no-repeat var(--line)}
+[dir=ltr] .qa-stat i{background-position:left}
+.qa-heat{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.qa-heat span{padding:8px 0;border-radius:6px;text-align:center;font-size:13px;background:color-mix(in srgb,var(--brand) var(--level),color-mix(in srgb,var(--text) 6%,transparent))}
+@media (max-width:900px){.qa-three{grid-template-columns:1fr}}
+@media (max-width:700px){.qa-mine{grid-template-columns:1fr}.qa-brief{display:none}.qa-mine .sx-task[aria-pressed=true]:not(:first-of-type){border-color:var(--line) transparent transparent;border-radius:0;background:none}}
 @media (max-width:700px){.qa-flow a,.qa-flow b{padding:0 12px}.sx-fix .actions button,.sx-decide .actions button{flex:1 1 100%}}
