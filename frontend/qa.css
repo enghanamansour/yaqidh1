@@ -17,9 +17,4 @@ body.sx-page .dv-kpis.qa-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 body.sx-page .dv-kpis.qa-kpis .dv-kpi:nth-child(n){grid-column:auto}
 @media(max-width:700px){body.sx-page .dv-kpis.qa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .qa-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.qa-demo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
-.qa-demo button{min-height:36px;padding:0 16px;border-radius:999px;border:1px dashed var(--brand);background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.qa-demo button:hover,.qa-demo button:focus-visible{background:color-mix(in srgb,var(--brand) 12%,transparent)}
-.qa-demo.on button{border-style:solid;border-color:var(--line);color:var(--text)}
-.qa-demo small{flex:1 1 220px}
-@media (max-width:700px){.qa-flow a,.qa-flow b{padding:0 12px}.qa-demo button{flex:1 1 auto}.sx-fix .actions button,.sx-decide .actions button{flex:1 1 100%}}
+@media (max-width:700px){.qa-flow a,.qa-flow b{padding:0 12px}.sx-fix .actions button,.sx-decide .actions button{flex:1 1 100%}}
