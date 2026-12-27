@@ -34,7 +34,7 @@
 // زر التبديل بين الأدوار للي دخل من زر العرض فقط.
 (() => {
   const FLAG = "yaqidhDemo";
-  const current = location.pathname.endsWith("security.html") ? "security" : new URLSearchParams(location.search).get("role");
+  const current = location.pathname.endsWith("security.html") ? "security" : location.pathname.endsWith("qa.html") ? "qa" : new URLSearchParams(location.search).get("role");
   const roles = [["developer","المطوّر","Developer"],["qa","ضمان الجودة","Quality"],["security","الأمن السيبراني","Security"]];
   // Back on the landing or login page the demo visit is over.
   // الرجوع للرئيسية أو صفحة الدخول ينهي زيارة العرض.

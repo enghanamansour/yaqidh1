@@ -1,7 +1,7 @@
 // The Yaqidh guide inside the dashboards: says what happened and what to do next.
 // مرشد يَقِـــظ داخل اللوحات: يقول وش صار ووش الخطوة الجاية.
 (() => {
-  const current = location.pathname.endsWith("security.html") ? "security" : new URLSearchParams(location.search).get("role");
+  const current = location.pathname.endsWith("security.html") ? "security" : location.pathname.endsWith("qa.html") ? "qa" : new URLSearchParams(location.search).get("role");
   if (!["developer","qa","security"].includes(current) || !sessionStorage.getItem("yaqidhDemo")) return;
   const L = (ar, en) => document.documentElement.lang === "en" ? en : ar;
   const json = {"Content-Type":"application/json"};
