@@ -136,7 +136,7 @@ const openButton = r => `<button type="button" data-act="open" data-id="${safe(k
 function homePage() {
   const rows = st.list, needsYou = rows.filter(r => !r.decision && (r.qa.passed || r.heals));
   const devWait = rows.filter(r => !r.decision && !r.qa.passed && !r.heals).length;
-  return `<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis qa-kpis">${kpi(L("جاهزة لقرارك", "Ready for you"), rows.filter(r => group(r) === "awaiting").length, "good", "✓")}${kpi(L("إصلاحات اختبار بانتظارك", "Test fixes awaiting you"), heals(), "wait", "✦")}${kpi(L("بانتظار إصلاح المطوّر", "Waiting for the developer"), devWait, "bad", "!")}${kpi(L("وصلت فريق الأمن", "Sent to security"), rows.filter(r => r.qa.approved_commit).length, "good", "➜")}</div>
+  return `${homeJourney()}<h3 class="sx-sec sx-sec-first">${L("حالة الطلبات الآن", "Requests right now")}</h3><div class="dv-kpis qa-kpis">${kpi(L("جاهزة لقرارك", "Ready for you"), rows.filter(r => group(r) === "awaiting").length, "good", "✓")}${kpi(L("إصلاحات اختبار بانتظارك", "Test fixes awaiting you"), heals(), "wait", "✦")}${kpi(L("بانتظار إصلاح المطوّر", "Waiting for the developer"), devWait, "bad", "!")}${kpi(L("وصلت فريق الأمن", "Sent to security"), rows.filter(r => r.qa.approved_commit).length, "good", "➜")}</div>
   <div class="dv-grid-wrap">${card(L("تحتاج منك إجراء", "Needs your action"), reqCards(needsYou), "dv-wide dv-main")}</div>`;
 }
 
@@ -203,6 +203,49 @@ function rail() {
   const rows = st.list.filter(r => group(r) === st.tab);
   const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="pick">${rows.some(r => keyOf(r) === st.key) ? "" : `<option value="">${L("اختر من القائمة…", "Choose from the list…")}</option>`}${rows.map(r => `<option value="${safe(keyOf(r))}" ${keyOf(r) === st.key ? "selected" : ""}>#${safe(r.pull_request)} · ${safe(r.branch || r.repository)}</option>`).join("")}</select></label>`;
   return `<aside class="qa-rail"><div class="rail-tabs" role="tablist">${GROUPS.map(([g, ar, en]) => `<button type="button" role="tab" aria-selected="${g === st.tab}" class="${g === st.tab ? "on" : ""}" data-act="tab" data-id="${g}">${L(ar, en)}<b>${st.list.filter(r => group(r) === g).length}</b></button>`).join("")}</div>${pick}</aside>`;
+}
+
+// وين وصل الطلب: [رقم المرحلة، اللون، الملاحظة]. أحداث الأمن موجودة في بيانات الجولة بس، والسيرفر يعطي الجودة قرارها هي.
+function stageOf(rec) {
+  if (!rec) return [0, "wait", L("بانتظار رفع المطوّر", "Waiting for the developer's push")];
+  const has = k => (rec.events || []).includes(k), app = rec.findings.some(f => f.kind === "app");
+  if (rec.decision?.decision === "approved") {
+    if (has("security_approved")) return [5, "good", L("اعتمد المراجعان الطلب", "Both reviewers approved")];
+    if (has("security_rejected")) return [4, "bad", L("أرجعه مراجع الأمن السيبراني", "Returned by security")];
+    if (has("security_failed")) return [3, "bad", L("يحتاج تعديل المطوّر", "Needs the developer's change")];
+    if (has("security_passed")) return [4, "wait", L("بانتظار مراجع الأمن السيبراني", "Waiting for the security reviewer")];
+    return [3, "wait", L("عند فريق الأمن", "With the security team")];
+  }
+  if (rec.decision) return [2, "bad", L("أرجعه مراجع الجودة", "Returned by the QA reviewer")];
+  if (rec.recheck?.status === "running") return [1, "wait", L("إعادة الفحص شغالة", "Recheck running")];
+  if (rec.qa.passed) return [2, "wait", canDecide() ? L("بانتظار قرارك", "Waiting for your decision") : L("بانتظار مراجع الجودة", "Waiting for the QA reviewer")];
+  if (rec.heals.length) return [1, "wait", L("إصلاح اختبار بانتظار الجودة", "A test fix is waiting for QA")];
+  return app ? [1, "bad", L("بانتظار إصلاح المطوّر", "Waiting for the developer's fix")] : [1, "wait", L("الفحص ما اكتمل", "The check is not complete")];
+}
+
+// نفس رسمة «أين وصل طلبك» عند المطوّر، وستايلها .journey في security.css.
+function journey(rec, id) {
+  const names = [L("فتح|الطلب", "Request|opened"), L("فحص|ضمان الجودة", "Quality|check"), L("موافقة|ضمان|الجودة", "Quality|approval"),
+    L("الفحص|الأمني", "Security|check"), L("موافقة|الأمن|السيبراني", "Security|approval"), L("جاهز|للإطلاق", "Ready to|release")].map(n => n.split("|"));
+  const [cur, tone, note] = stageOf(rec), ready = cur === 5, X = i => lang === "ar" ? 330 - i * 60 : 30 + i * 60, px = X(cur), pin = Math.min(Math.max(px, 36), 324);
+  const line = (cls, a, b) => `<line class="${cls}" x1="${X(a)}" y1="62" x2="${X(b)}" y2="62"/>`;
+  const stops = names.map((words, i) => {
+    const done = ready || i < cur, here = !ready && i === cur, kind = done ? "done" : here ? "now " + tone : "todo";
+    return `${here ? `<circle class="jm-halo ${tone}" cx="${X(i)}" cy="62" r="21"/>` : ""}<circle class="jm-st ${kind}" cx="${X(i)}" cy="62" r="${here ? 15 : 12}"/><text class="jm-mark ${kind}" x="${X(i)}" y="67">${done ? "✓" : here ? (tone === "bad" ? "✕" : "…") : i === 5 ? "⚑" : i + 1}</text>`
+      + words.map((w, k) => `<text class="jm-name ${kind}" x="${X(i)}" y="${99 + k * 15}">${w}</text>`).join("");
+  }).join("");
+  const title = L("أين وصل الطلب", "Where the request is");
+  const legend = [["done", "✓", L("نجحت", "Passed")], ["bad", "✕", L("فشلت", "Failed")], ["flag", "⚑", L("جاهز للإطلاق", "Ready to release")]].map(([cls, mark, text]) => `<li><i class="${cls}">${mark}</i>${text}</li>`).join("");
+  return `<section class="journey"><h3>${title} · <bdi dir="ltr">#${safe(id)}</bdi></h3><svg viewBox="0 0 360 158" role="img" aria-label="${title}: ${names[cur].join(" ")}، ${note}">${line("jm-track", 0, 5)}${cur ? line("jm-ok", 0, ready ? 5 : cur - 1) : ""}${cur && !ready ? line("jm-next " + tone, cur - 1, cur) : ""}${stops}
+    <rect class="jm-pin ${tone}" x="${pin - 34}" y="4" width="68" height="22" rx="11"/><path class="jm-pin ${tone}" d="M${px - 6} 25 L${px} 34 L${px + 6} 25 Z"/><text class="jm-pin-text" x="${pin}" y="19">${ready ? L("جاهز", "Ready") : L("أنت هنا", "You are here")}</text>
+    <text class="jm-note ${tone}" x="${Math.min(Math.max(px, 80), 280)}" y="150">${note}</text></svg><ul>${legend}</ul></section>`;
+}
+
+// الرئيسية تتبع طلب الجولة حتى قبل رفعه، وخارجها أول طلب بانتظار القرار.
+function homeJourney() {
+  if (inTour()) return journey(st.recs[keyOf(QA_DEMO.story)], QA_DEMO.story.pull_request);
+  const r = st.list.find(x => group(x) === "awaiting") || st.list[0], rec = r && st.recs[keyOf(r)];
+  return rec ? journey(rec, rec.pull_request) : "";
 }
 
 function verdict() {
@@ -300,7 +343,7 @@ function diffHtml(d) {
 
 function draw() {
   const page = st.view === "overview" ? greet() + overview()
-    : `<button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button>${greet()}<div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div>
+    : `<button type="button" class="sx-backlink" data-act="overview">${L("→ كل الطلبات", "← All requests")}</button>${greet()}${st.rec ? journey(st.rec, st.rec.pull_request) : ""}<div class="qa-app">${rail()}<div class="qa-main">${verdict()}</div></div>
       <div class="qa-below">${st.rec ? healBlock(st.rec) + recheckBlock(st.rec) + decisionBlock(st.rec) + findingsBlock(st.rec) + detailsBlock(st.rec) : ""}</div>`;
   $("app").innerHTML = header() + sidebar() + `<div class="shell no-side"><main><div class="qa-page">${page}</div></main></div>`;
   wire();

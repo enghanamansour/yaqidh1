@@ -2,7 +2,7 @@
 // بيانات تجريبية للوحة الجودة: نفس طلبات لوحة المطوّر (developer-data.js) بشكل ردود مسارات /qa، عشان ما تختلف اللوحات.
 // كل نص [عربي, إنجليزي]، وsafe() في qa.js يعرضه بلغة الصفحة. القرارات تبقى في المتصفح، إلا طلب القصة فيمشّيها.
 const QA_DEMO = (() => {
-  const ME = ["مراجع الجودة", "QA reviewer"], STORY = 128;
+  const ME = ["مراجع الجودة", "QA reviewer"], story = { repository: "demo/maktabati", pull_request: 128 };
   let recs = [];
   const decided = {};
 
@@ -25,7 +25,7 @@ const QA_DEMO = (() => {
       description: f.description, file: f.file_path, line: f.line_number, expected: f.expected, actual: f.actual }));
     return { repository, pull_request, revision, branch: row.title, developer_status: row.status, updated_at: row.updated_at,
       qa: { scanned_commit: revision, passed, approved_commit: decision?.decision === "approved" ? revision : "" },
-      decision, findings, heals: [], recheck: null,
+      decision, findings, events: row.events.map(e => e.kind), heals: [], recheck: null,
       details: passed ? [["كل الفحوصات نجحت", "All checks passed"]] : [["المشكلة خطأ في التطبيق، والإصلاح عند المطوّر", "This is an app defect, the fix is with the developer"]] };
   }
 
@@ -40,12 +40,12 @@ const QA_DEMO = (() => {
 
   async function post(rec, suffix, body) {
     if (suffix !== "/decision") return;
-    if (inTour() && rec.pull_request === STORY) {
+    if (inTour() && rec.pull_request === story.pull_request) {
       const res = await fetch("/api/demo/story", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: body.decision === "approved" ? "qa_approve" : "qa_return" }) });
       if (!res.ok) throw new Error(L("هذا الطلب ليس عند الجودة الآن.", "This request is not with QA right now."));
       return;
     }
     decided[rec.pull_request] = { decision: body.decision, reason: body.reason, by: ME, at: new Date().toISOString() };
   }
-  return { lists, get, post };
+  return { story, lists, get, post };
 })();
