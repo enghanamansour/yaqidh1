@@ -4,7 +4,13 @@
 const QA_DEMO = (() => {
   const ME = ["مراجع الجودة", "QA reviewer"], story = { repository: "demo/maktabati", pull_request: 128 };
   let recs = [], labels = {};
-  const decided = {};
+  const decided = {}, RETURNED = "yaqidh-qa-returned";
+
+  // رفض طلب القصة يرجّعه للمطوّر، فنحفظ القرار في التبويب لين يرفع نسخة ناجحة.
+  function returned(passed) {
+    if (passed) sessionStorage.removeItem(RETURNED);
+    return JSON.parse(sessionStorage.getItem(RETURNED) || "null");
+  }
 
   function source() {
     if (window.loadDeveloperReports) return Promise.resolve();
@@ -20,7 +26,10 @@ const QA_DEMO = (() => {
   function record(row) {
     const { repository, pull_request, revision } = row.submission, passed = row.status === "ready_for_qa_review";
     const approved = row.events.find(e => e.kind === "qa_approved");
-    const decision = decided[pull_request] || (approved ? { decision: "approved", reason: "", by: ME, at: approved.at } : null);
+    // الطلب اللي يحتاج إصلاح عند المطوّر رفضته الجودة بسبب المشكلة نفسها.
+    const decision = decided[pull_request] || (pull_request === story.pull_request && inTour() && returned(passed))
+      || (approved ? { decision: "approved", reason: "", by: ME, at: approved.at } : null)
+      || (row.status === "needs_fix" ? { decision: "rejected", reason: row.original_check.findings[0].description, by: ME, at: row.updated_at } : null);
     const findings = row.original_check.findings.map(f => ({ fingerprint: `${f.check_id}-${pull_request}`, name: f.check_id, label: labels[f.check_id], kind: "app",
       description: f.description, file: f.file_path, line: f.line_number, expected: f.expected, actual: f.actual }));
     return { repository, pull_request, revision, branch: row.title, developer_status: row.status, updated_at: row.updated_at,
@@ -44,6 +53,7 @@ const QA_DEMO = (() => {
     if (inTour() && rec.pull_request === story.pull_request) {
       const res = await fetch("/api/demo/story", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: body.decision === "approved" ? "qa_approve" : "qa_return" }) });
       if (!res.ok) throw new Error(L("هذا الطلب ليس عند الجودة الآن.", "This request is not with QA right now."));
+      if (body.decision === "rejected") sessionStorage.setItem(RETURNED, JSON.stringify({ decision: "rejected", reason: body.reason, by: ME, at: new Date().toISOString() }));
       return;
     }
     decided[rec.pull_request] = { decision: body.decision, reason: body.reason, by: ME, at: new Date().toISOString() };

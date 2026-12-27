@@ -122,7 +122,7 @@ const heals = () => st.list.reduce((n, r) => n + (r.decision ? 0 : r.heals), 0);
 const recOf = r => st.recs[keyOf(r)];
 const reqHead = r => `<bdi dir="ltr">#${safe(r.pull_request)}</bdi> · ${safe(r.branch || r.repository)}`;
 const openButton = r => `<button type="button" class="sx-all" data-act="open" data-id="${safe(keyOf(r))}">${L("فتح الطلب", "Open request")}</button>`;
-const waitsForDev = r => !r.decision && !r.qa.passed && !r.heals;
+const waitsForDev = r => r.decision === "rejected" || (!r.decision && !r.qa.passed && !r.heals);
 const panel = (title, sub, rows, empty) => card(title, (sub ? `<small class="muted">${sub}</small>` : "") + (rows.join("") || `<p class="muted">${empty}</p>`));
 const summary = r => {
   const parts = Object.keys(KINDS).map(k => [k, kindCount(r, k)]).filter(([, n]) => n);
@@ -154,9 +154,8 @@ function healRows() {
 
 function lower() {
   const rejected = st.list.filter(r => r.decision === "rejected").map(r => `<div class="sx-row"><b>${reqHead(r)}</b><small>${L("السبب: ", "Reason: ")}${safe(recOf(r)?.decision?.reason) || L("لم يُذكر", "Not given")}</small>${openButton(r)}</div>`);
-  const returned = st.list.filter(r => r.qa.approved_commit && recOf(r)?.events?.includes("security_rejected")).map(r => `<div class="sx-row"><b>${reqHead(r)}</b><small class="bad">${L("وافقت عليه الجودة، ورفضه فريق الأمن", "Approved by QA, rejected by security")}</small>${openButton(r)}</div>`);
-  const broken = st.list.filter(waitsForDev).map(r => `<div class="sx-row"><b>${reqHead(r)}</b>${(recOf(r)?.findings || []).map(f => `<small>${safe(f.description)} · <bdi dir="ltr">${safe(f.file)}${f.line ? ":" + f.line : ""}</bdi></small>`).join("")}<small class="bad">${L("بانتظار إصلاح المطوّر", "Waiting for the developer's fix")}</small>${openButton(r)}</div>`);
-  return `<section class="qa-card dv-card sx-group">${panel(L("رفضتها", "Rejected by you"), "", rejected, L("لا توجد طلبات مرفوضة.", "No rejected requests."))}${returned.length ? panel(L("رفضها فريق الأمن السيبراني", "Rejected by security"), "", returned) : ""}${panel(L("مشاكل عند المطوّر", "Problems with the developer"), L("إصلاحها على المطوّر.", "The developer fixes them."), broken, L("لا توجد مشاكل مفتوحة.", "No open problems."))}${panel(L("إصلاحات الاختبارات المقترحة", "Proposed test fixes"), L("ثبتت بفحص مزدوج، والقرار لك.", "Proven twice, the decision is yours."), healRows(), L("لا توجد إصلاحات بانتظارك.", "No fixes are waiting for you."))}</section>`;
+  const broken = st.list.filter(r => !r.decision && waitsForDev(r)).map(r => `<div class="sx-row"><b>${reqHead(r)}</b>${(recOf(r)?.findings || []).map(f => `<small>${safe(f.description)} · <bdi dir="ltr">${safe(f.file)}${f.line ? ":" + f.line : ""}</bdi></small>`).join("")}<small class="bad">${L("بانتظار إصلاح المطوّر", "Waiting for the developer's fix")}</small>${openButton(r)}</div>`);
+  return `<section class="qa-card dv-card sx-group">${panel(L("رفضتها", "Rejected by you"), "", rejected, L("لا توجد طلبات مرفوضة.", "No rejected requests."))}${panel(L("مشاكل عند المطوّر", "Problems with the developer"), L("إصلاحها على المطوّر.", "The developer fixes them."), broken, L("لا توجد مشاكل مفتوحة.", "No open problems."))}${panel(L("إصلاحات الاختبارات المقترحة", "Proposed test fixes"), L("ثبتت بفحص مزدوج، والقرار لك.", "Proven twice, the decision is yours."), healRows(), L("لا توجد إصلاحات بانتظارك.", "No fixes are waiting for you."))}</section>`;
 }
 
 function requestsPage() {
@@ -215,7 +214,7 @@ function analysisPage() {
 const fixesPage = () => panel(L("إصلاحات بانتظار اعتمادك", "Fixes awaiting your approval"), L("ثبتت بفحص مزدوج، والقرار لك.", "Proven twice, the decision is yours."), healRows(), L("لا توجد إصلاحات بانتظارك.", "No fixes are waiting for you.")) + approvedHeals();
 
 function problemsPage() {
-  const rows = st.list.filter(r => !r.decision && !r.qa.passed && recOf(r)?.findings.length);
+  const rows = st.list.filter(r => r.decision !== "approved" && !r.qa.passed && recOf(r)?.findings.length);
   return rows.map(r => section(reqHead(r), recOf(r).findings.length, true, `<div class="sx-body">${findingRows(recOf(r))}<div class="actions">${openButton(r)}</div></div>`)).join("")
     || panel("", "", [], L("لا توجد مشاكل مفتوحة.", "No open problems."));
 }
@@ -256,7 +255,7 @@ function stageOf(rec) {
     if (has("security_passed")) return [4, "wait", L("بانتظار مراجع الأمن السيبراني", "Waiting for the security reviewer")];
     return [3, "wait", L("عند فريق الأمن", "With the security team")];
   }
-  if (rec.decision) return [2, "bad", L("أرجعه مراجع الجودة", "Returned by the QA reviewer")];
+  if (rec.decision) return [app ? 1 : 2, "bad", L("أرجعه مراجع الجودة", "Returned by the QA reviewer")];
   if (rec.recheck?.status === "running") return [1, "wait", L("إعادة الفحص شغالة", "Recheck running")];
   if (rec.qa.passed) return [2, "wait", canDecide() ? L("بانتظار قرارك", "Waiting for your decision") : L("بانتظار مراجع الجودة", "Waiting for the QA reviewer")];
   if (rec.heals.length) return [1, "wait", L("إصلاح اختبار بانتظار الجودة", "A test fix is waiting for QA")];
