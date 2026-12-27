@@ -71,7 +71,9 @@ function header() {
 }
 
 // مسار يقظ: نفس اللوحة تنقلك للمطوّر والأمن بدون ما تطلع منها.
+// بجولة العرض شريط تبديل الأدوار يسوي نفس الشغل، فما نكرره.
 function flow() {
+  try { if (sessionStorage.getItem("yaqidhDemo")) return ""; } catch { /* اختياري */ }
   const arrow = `<span aria-hidden="true">${L("←", "→")}</span>`;
   return `<nav class="qa-flow" aria-label="${L("مسار يَقِــــظ", "Yaqidh flow")}"><a href="/?role=developer">${L("المطوّر", "Developer")}</a>${arrow}<b aria-current="page">${L("الجودة", "QA")}</b>${arrow}<a href="/?role=security">${L("الأمن", "Security")}</a></nav>`;
 }
