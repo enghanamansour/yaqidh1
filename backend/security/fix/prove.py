@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from backend.security.scanners import ToolError
-from backend.security.scanners.semgrep import parse_output as parse_semgrep
+from backend.security.scanners.semgrep import SANDBOX_CMD as SEMGREP_CMD, parse_output as parse_semgrep, remap
 from backend.security.scanners.trivy import parse_components, parse_output as parse_trivy
 from backend.security.verifier import verify
 from backend.shared.fix import Sandbox, SandboxError, SandboxUnavailable
@@ -14,7 +14,6 @@ from backend.shared.models import Finding
 
 TRIVY_CMD = ["trivy", "fs", "--scanners", "vuln,secret", "--list-all-pkgs", "--format", "json", "--quiet",
              "--skip-db-update", "/work"]
-SEMGREP_CMD = ["semgrep", "--json", "--quiet", "--metrics=off", "--disable-version-check", "--config", "/rules/python", "/work"]
 VERSION_CMD = ["trivy", "version", "--format", "json"]
 
 
@@ -32,13 +31,6 @@ def _json(tool: str, result) -> dict:
         return json.loads(result.stdout)
     except json.JSONDecodeError as e:
         raise ToolError(tool, f"ما رجّع JSON (exit {result.returncode}): {result.stderr[-200:]}") from e
-
-
-def _remap(data: dict, workdir: Path) -> dict:
-    """داخل الحاوية المشروع في /work. نرجّع المسارات لمكانها الحقيقي عشان تنقرأ الأسطر وتطلع نفس البصمة."""
-    for r in data.get("results", []):
-        r["path"] = str(workdir / Path(r["path"]).relative_to("/work"))
-    return data
 
 
 def tested_apps(work: Path) -> list[Path]:
@@ -75,7 +67,7 @@ def make_prove(sandbox: Sandbox, before: Before, targets: set[str], commit: str,
                 except (ToolError, KeyError, TypeError) as e:
                     failures.append(str(e) if isinstance(e, ToolError) else "trivy ما اشتغل: نتيجة غير مفهومة")
                 try:
-                    current += parse_semgrep(_remap(_json("semgrep", semgrep_res), work), work)
+                    current += parse_semgrep(remap(_json("semgrep", semgrep_res), work), work)
                     tools_run.add("semgrep")
                 except ToolError as e:
                     failures.append(str(e))

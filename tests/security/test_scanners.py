@@ -1,11 +1,14 @@
 # اختبارات تحويل نتائج Trivy وSemgrep إلى Finding (بدون تشغيل الأدوات).
+import json
 from pathlib import Path
 
 import pytest
 
 from backend.security.scanners import ToolError, fingerprint
-from backend.security.scanners.semgrep import merge_same_line, parse_output as semgrep_parse, rule_id
+from backend.security.scanners.semgrep import SemgrepTool, merge_same_line, parse_output as semgrep_parse, rule_id
 from backend.security.scanners.trivy import parse_components, parse_output as trivy_parse
+from backend.shared.fix import Sandbox, SandboxUnavailable
+from backend.shared.fix.sandbox import CommandResult
 from tests.security.helpers import finding
 
 TRIVY = {"Results": [{
@@ -106,3 +109,47 @@ def test_semgrep_same_line_findings_merge_and_keep_the_most_severe():
     b = finding("F-b", "high", "high", name="rule-b", file="x.py", line=5)
     merged = merge_same_line([a, b])
     assert len(merged) == 1 and merged[0].name == "rule-b" and "rule-a" in merged[0].description
+
+
+# --- Semgrep داخل Docker لو ما اشتغل على الجهاز ---
+
+class DockerSemgrep(Sandbox):
+    def __init__(self, ok=True):
+        super().__init__()
+        self.ok, self.calls = ok, []
+
+    def check_available(self):
+        if not self.ok:
+            raise SandboxUnavailable("Docker غير متوفر")
+
+    def run(self, workdir, command, **kw):
+        self.calls.append((workdir, command, kw))
+        out = {"errors": [], "results": [{"check_id": "rules.python.flask.sqli", "path": "/work/shop/app.py",
+               "start": {"line": 1}, "end": {"line": 1}, "extra": {"severity": "ERROR", "message": "m"}}]}
+        return CommandResult(0, json.dumps(out), "")
+
+
+def semgrep_project(tmp_path):
+    (tmp_path / "rules" / "python").mkdir(parents=True)
+    (tmp_path / "code" / "shop").mkdir(parents=True)
+    (tmp_path / "code" / "shop" / "app.py").write_text("sql = q\n")
+    return tmp_path / "rules", tmp_path / "code"
+
+
+def test_semgrep_falls_back_to_docker_with_the_same_paths_and_fingerprint(tmp_path, monkeypatch):
+    rules, code = semgrep_project(tmp_path)
+    monkeypatch.setattr("backend.security.scanners.semgrep.shutil.which", lambda _name: None)
+    box = DockerSemgrep()
+    found = SemgrepTool(rules, sandbox=box).scan(code).findings
+    assert [(f.file, f.line) for f in found] == [("shop/app.py", 1)]
+    assert found[0].fingerprint == fingerprint("semgrep", "python.flask.sqli", "shop/app.py", "sql = q")
+    work, _command, options = box.calls[0]
+    assert work != code and not options.get("network")  # نسخة، وبدون إنترنت
+
+
+def test_semgrep_stays_not_run_when_docker_is_closed_too(tmp_path, monkeypatch):
+    rules, code = semgrep_project(tmp_path)
+    monkeypatch.setattr("backend.security.scanners.semgrep.shutil.which", lambda _name: None)
+    with pytest.raises(ToolError) as e:
+        SemgrepTool(rules, sandbox=DockerSemgrep(ok=False)).scan(code)
+    assert e.value.tool == "semgrep" and "Docker غير متوفر" in str(e.value)

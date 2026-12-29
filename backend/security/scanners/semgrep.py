@@ -10,9 +10,12 @@ from pathlib import Path
 
 from backend.security.scanners.base import ToolError
 from backend.security.scanners.fingerprint import fingerprint, normalize_snippet
+from backend.shared.fix import Sandbox, SandboxError
 from backend.shared.models import Finding
 
 TOOL = "semgrep"
+OPTIONS = ["--json", "--quiet", "--metrics=off", "--disable-version-check", "--config"]
+SANDBOX_CMD = ["semgrep", *OPTIONS, "/rules/python", "/work"]
 # تحويلنا الخاص: ERROR وWARNING = high، وINFO فقط low. أي مستوى غير معروف = high.
 SEVERITY_MAP = {"ERROR": "high", "WARNING": "high", "INFO": "low"}
 # مستوى Semgrep نفسه على المقياس العام (WARNING = medium، وهو الوحيد اللي يقبل استثناء).
@@ -83,6 +86,13 @@ def parse_output(data: dict, target: Path) -> list[Finding]:
     return merge_same_line(sorted(findings.values(), key=lambda f: (f.file, f.line or 0, f.fingerprint)))
 
 
+def remap(data: dict, project: Path) -> dict:
+    """داخل الحاوية المشروع في /work. نرجّع المسارات لمكانها الحقيقي عشان تنقرأ الأسطر وتطلع نفس البصمة."""
+    for r in data.get("results", []):
+        r["path"] = str(project / Path(r["path"]).relative_to("/work"))
+    return data
+
+
 def merge_same_line(findings: list[Finding]) -> list[Finding]:
     """قواعد كثيرة تشير لنفس السطر ونفس المشكلة، فنعرضها ثغرة وحدة.
 
@@ -117,8 +127,9 @@ class SemgrepScan:
 class SemgrepTool:
     name = TOOL
 
-    def __init__(self, rules_dir: Path, timeout: int = 300):
-        """rules_dir: مجلد القواعد (فيه python/ وملف VERSION)."""
+    def __init__(self, rules_dir: Path, timeout: int = 300, sandbox: Sandbox | None = None):
+        """rules_dir: مجلد القواعد (فيه python/ وملف VERSION). sandbox: بديل لو Semgrep ما يشتغل على الجهاز نفسه."""
+        self.sandbox = sandbox
         self.rules_dir = Path(rules_dir)
         self.rules_path = self.rules_dir / "python"
         self.timeout = timeout
@@ -135,18 +146,39 @@ class SemgrepTool:
             raise ToolError(TOOL, f"المسار غير موجود: {target}")
         if not self.rules_path.is_dir():
             raise ToolError(TOOL, "ملفات القواعد غير موجودة")
+        try:
+            data, raw = self._on_this_machine(target)
+        except ToolError as local:
+            if self.sandbox is None:
+                raise
+            data, raw = self._in_sandbox(target, local)
+        return SemgrepScan(parse_output(data, target), {"semgrep-rules": self.rules_version()}, raw)
+
+    def _in_sandbox(self, target: Path, local: ToolError) -> tuple[dict, str]:
+        """نفحص نسخة من المشروع داخل الحاوية بدون إنترنت، فالمشروع الأصلي ما ينلمس."""
+        try:
+            self.sandbox.check_available()
+            with self.sandbox.workspace(target) as work:
+                result = self.sandbox.run(work, SANDBOX_CMD, timeout=self.timeout, mounts={self.rules_path.resolve(): "/rules/python"})
+        except SandboxError as e:
+            raise ToolError(TOOL, f"{local.reason}، وفي Docker: {e}") from e
+        try:
+            return remap(json.loads(result.stdout), target), result.stdout
+        except json.JSONDecodeError as e:
+            raise ToolError(TOOL, f"ما رجّع JSON من Docker (exit {result.returncode}): {result.stderr[-300:]}") from e
+
+    def _on_this_machine(self, target: Path) -> tuple[dict, str]:
         sibling = Path(sys.executable).parent / "semgrep"
         exe = str(sibling) if sibling.exists() else shutil.which("semgrep")
         if exe is None:
             raise ToolError(TOOL, "غير مثبّت")
-        cmd = [exe, "--json", "--quiet", "--metrics=off", "--config", str(self.rules_path), str(target)]
+        cmd = [exe, *OPTIONS, str(self.rules_path), str(target)]
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                   stdin=subprocess.DEVNULL, timeout=self.timeout)
         except subprocess.TimeoutExpired as e:
             raise ToolError(TOOL, f"تجاوز المهلة ({self.timeout} ثانية)") from e
         try:
-            data = json.loads(proc.stdout)
+            return json.loads(proc.stdout), proc.stdout
         except json.JSONDecodeError as e:
             raise ToolError(TOOL, f"ما رجّع JSON (exit {proc.returncode}): {proc.stderr[:300]}") from e
-        return SemgrepScan(parse_output(data, target), {"semgrep-rules": self.rules_version()}, proc.stdout)

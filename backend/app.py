@@ -48,9 +48,10 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
     demo_session.configure(data / "sessions.db")  # جلسات اللوحة في ملف، مو في الذاكرة
     # الدور يُعرف من التوكن في السيرفر. هذا مكان مؤقت للدخول حتى تجهز مرحلة المطوّر (shared/auth).
     app.state.auth = Authenticator(parse_users(settings.users), settings.api_token)
+    sandbox = Sandbox(settings.sandbox_image)
     app.state.security_service = SecurityService(
         SecurityStore(data / "security"), load_policy(Path(settings.policy_path)),
-        trivy=TrivyTool(), semgrep=SemgrepTool(rules), sandbox=Sandbox(settings.sandbox_image), rules_dir=rules,
+        trivy=TrivyTool(), semgrep=SemgrepTool(rules, sandbox=sandbox), sandbox=sandbox, rules_dir=rules,
         code_proposer=CodeProposer(complete) if complete else None, max_attempts=settings.max_fix_attempts)
     if security_demo.enabled() and not app.state.security_service.store.all():
         security_demo.seed(app.state.security_service.store)  # وضع التجربة: طلبات جاهزة للزائر
