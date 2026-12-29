@@ -346,7 +346,7 @@ function decisionBlock(rec) {
     body = `<div class="sx-card"><textarea id="note" class="sx-note" maxlength="500" placeholder="${L("سبب الرفض (إلزامي)", "Rejection reason (required)")}"></textarea><div class="actions"><button type="button" class="primary" data-act="reject">${L("تأكيد الرفض", "Confirm rejection")}</button>${cancel}</div></div>`;
   } else {
     const recheck = healedHere(rec) && !rec.qa.passed && !rec.heals.length && rec.recheck?.status !== "running";
-    body = `<p class="muted">${rec.qa.passed ? L("هذا هو القرار النهائي لهذا الـcommit.", "This is the final decision for this commit.") : L("الموافقة تحتاج فحص ناجح على هذي النسخة.", "Approval needs a passing check on this build.")}</p>
+    body = `<p class="muted">${rec.qa.passed ? L("هذا هو القرار النهائي لهذا الـcommit.", "This is the final decision for this commit.") : L("الموافقة تحتاج فحص ناجح على هذي النسخة.", "Approval needs a passing check on this build.")}</p><p class="human-note">${L("👤 القرار هنا للإنسان البشري", "👤 A human decides here")}</p>
       <div class="actions"><button type="button" data-act="rejectform">${L("رفض مع السبب", "Reject with a reason")}</button><button type="button" class="primary" data-act="approveform"${rec.qa.passed ? "" : " disabled"}>${L("الموافقة ونقلها للأمن", "Approve and send to security")}</button>${recheck ? `<button type="button" data-act="recheck">${L("إعادة الفحص بالإصلاحات المعتمدة", "Recheck with the approved fixes")}</button>` : ""}</div>`;
   }
   return `<section id="decision" class="qa-card dv-card sx-decide"><h3 class="card-title">${L("قرارك", "Your decision")}</h3><div class="sx-body">${body}</div></section>`;
