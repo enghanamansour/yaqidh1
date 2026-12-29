@@ -8,7 +8,7 @@
   const get = async path => { const r = await fetch(path, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); return r.json(); };
   let rows = [], fixes = [], rejected = [], releases = [], open = [], saved = [], titles = {}, note = "";
   // "PR-128" reads as "#128 · title", the same way the developer's own list names it.
-  const label = id => id.replace(/^PR-/, "#") + (titles[id] ? " · " + (window.yqText?.(titles[id]) ?? titles[id]) : "");
+  const label = id => id.replace(/^PR-|^.+-(?=\d+-[0-9a-f]{6}$)/, "#").replace(/^(#\d+)-[0-9a-f]{6}$/, "$1") + (titles[id] ? " · " + (window.yqText?.(titles[id]) ?? titles[id]) : "");
 
   // All sample requests show in the demo; #128 joins them once it reaches security.
   // كل الطلبات التجريبية تظهر، وطلب 128 ينضم لها بعد ما يوصل للأمن.

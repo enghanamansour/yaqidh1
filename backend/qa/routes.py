@@ -98,9 +98,14 @@ def report(owner: str, name: str, pull_request: int, review: Review) -> dict:
 
 
 @router.post("/reports/{owner}/{name}/{pull_request}/decision")
-def decide(owner: str, name: str, pull_request: int, body: DecisionRequest, review: Review, who: Reviewer) -> QAStatus:
+def decide(owner: str, name: str, pull_request: int, body: DecisionRequest, request: Request, background: BackgroundTasks,
+           review: Review, who: Reviewer) -> QAStatus:
+    repository, pr = _repo(owner, name), _pr(pull_request)
     with _answering():
-        return review.decide(_repo(owner, name), _pr(pull_request), body.revision, body.decision, who.name, body.reason)
+        status = review.decide(repository, pr, body.revision, body.decision, who.name, body.reason)
+    # الموافقة تبدأ فحص الأمن، وهو طويل: نرد أول.
+    background.add_task(request.app.state.release_flow.qa_decided, repository, pr, body.revision, body.decision)
+    return status
 
 
 @router.post("/reports/{owner}/{name}/{pull_request}/heals/decision")

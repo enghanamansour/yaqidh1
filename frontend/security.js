@@ -54,7 +54,7 @@ function tone(r) {
 
 // Request numbers read the same on every dashboard.
 // رقم الطلب يظهر بنفس الشكل في كل اللوحات.
-const num = id => String(id).replace(/^PR-/, "#");
+const num = id => String(id).replace(/^PR-|^.+-(?=\d+-[0-9a-f]{6}$)/, "#").replace(/^(#\d+)-[0-9a-f]{6}$/, "$1");
 
 const PAGES = [
   ["home", ["النظرة العامة", "Overview"], "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"],

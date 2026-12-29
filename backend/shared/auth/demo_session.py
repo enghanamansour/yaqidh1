@@ -320,6 +320,15 @@ def _validate_password(password):
         raise ValueError
 
 
+def account_id(username):
+    db = _connect()
+    try:
+        row = db.execute("SELECT id FROM identities WHERE username=? AND state='active'", (username.lower(),)).fetchone()
+        return row[0] if row else None
+    finally:
+        db.close()
+
+
 # Only a live developer session can resolve its own profile.
 # نستخرج الهوية من جلسة مطوّر سارية دون قبول رقم حساب من المتصفح.
 def developer_identity(token):

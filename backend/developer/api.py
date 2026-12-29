@@ -132,6 +132,7 @@ async def github_webhook(request: Request, background: BackgroundTasks, service:
     if event is None:
         return {"ignored": "pull_request"}
     background.add_task(service.review, event)  # المراجعة طويلة: نرد على GitHub أول
+    background.add_task(request.app.state.release_flow.resume, event)
     return {"accepted": True, "revision": event.revision[:8]}
 
 

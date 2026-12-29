@@ -37,6 +37,7 @@ class DeveloperRecord(BaseModel):
     decided_by_id: int | str | None = None
     repository: str = ""
     pull_request: int = 0
+    title: str = ""
     branch: str = ""
     same_repo: bool = True
     revision: str = ""  # الـcommit اللي انفحص. أي commit جديد يبدأ تقرير جديد

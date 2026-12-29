@@ -2,6 +2,7 @@
 # الكود هنا عادي: ما يقرر شي بنفسه، القرار للفاحص والمطوّر.
 from __future__ import annotations
 
+from collections.abc import Callable
 from copy import deepcopy
 from threading import RLock
 import re
@@ -10,9 +11,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from backend.security.store import SecurityStore
 from backend.shared.fix.engine import Proposer
 
 from . import Submission
+from .comment import render_comment
 from .github import GitHub, GitHubError, check_branch, check_repo
 from .routes import DeveloperReport, DeveloperStatus, QaChecks, review_submission
 from .store import DeveloperRecord, DeveloperStore, record_key
@@ -20,7 +23,6 @@ from .store import DeveloperRecord, DeveloperStore, record_key
 ACTIONS = {"opened", "synchronize", "reopened"}  # أحداث الـPR اللي تبدأ مراجعة (synchronize = commit جديد)
 CONTEXT = "yaqidh/developer"
 _SHA = re.compile(r"^[0-9a-f]{7,64}$")
-MARK = "<!-- yaqidh:developer -->"
 
 
 class DeveloperError(Exception):
@@ -34,6 +36,8 @@ class PullRequestEvent:
     revision: str
     branch: str
     same_repo: bool
+    author: str = ""
+    title: str = ""
 
 
 def parse_pull_request_event(payload: dict) -> PullRequestEvent | None:
@@ -45,7 +49,8 @@ def parse_pull_request_event(payload: dict) -> PullRequestEvent | None:
         head = pr["head"]
         event = PullRequestEvent(
             repository=check_repo(repo), pull_request=int(payload["number"]), revision=str(head["sha"]).lower(),
-            branch=check_branch(head["ref"]), same_repo=(head.get("repo") or {}).get("full_name") == repo)
+            branch=check_branch(head["ref"]), same_repo=(head.get("repo") or {}).get("full_name") == repo,
+            author=str((pr.get("user") or {}).get("login") or "")[:100], title=str(pr.get("title") or "")[:200])
     except (KeyError, TypeError, ValueError, GitHubError):
         return None
     return event if _SHA.match(event.revision) and event.pull_request > 0 else None
@@ -60,33 +65,12 @@ _STATE = {  # حالة التقرير -> (حالة الـcommit على GitHub، 
     "check_error": ("error", "تعذّر إكمال الفحص"),
     "error": ("error", "حدث خطأ"),
 }
-_LABEL = {
-    "running": "جاري الفحص", "qa_not_connected": "فحص الجودة غير موصول", "ready_for_qa_review": "جاهز لمراجعة الجودة البشرية",
-    "needs_fix": "يحتاج إصلاحًا", "fix_ready_for_developer": "اقتراح جاهز لمراجعة المطوّر",
-    "check_error": "تعذّر إكمال الفحص", "error": "حدث خطأ",
-}
-
-
-def short_comment(rec: DeveloperRecord, dashboard_url: str) -> str:
-    """تعليق قصير على الـPR: الحالة وعدد المشاكل ورابط للتفاصيل. ما فيه كود ولا تفاصيل المشاكل."""
-    lines = [MARK, "### يَقِــــظ: مرحلة المطوّر", f"- النسخة: `{rec.revision[:8]}`", f"- الحالة: {_LABEL.get(rec.status, rec.status)}"]
-    if rec.findings:
-        lines.append(f"- عدد المشاكل: {len(rec.findings)}")
-    # Only verified suggestions are advertised and never applied by the agent.
-    # لا نعلن إلا عن اقتراح مجرّب ويظل التطبيق بيد المطوّر.
-    if rec.fix and rec.fix.proven and not rec.decision:
-        lines.append("- فيه إصلاح مقترح اجتاز الفحص المعزول، ينتظر قرار المطوّر")
-    if rec.decision == "approved":
-        lines.append("- راجع المطوّر الاقتراح. بانتظار رفع التعديل يدويًا وإعادة الفحص.")
-    elif rec.decision == "rejected":
-        lines.append("- رفض المطوّر الإصلاح المقترح")
-    lines.append(f"\n[التفاصيل الكاملة في لوحة المطوّر]({dashboard_url.rstrip('/')}/)")
-    return "\n".join(lines)
-
 
 class DeveloperService:
-    def __init__(self, store: DeveloperStore, github: GitHub, *, qa: QaChecks | None, fixer: Proposer, dashboard_url: str):
+    def __init__(self, store: DeveloperStore, github: GitHub, *, qa: QaChecks | None, fixer: Proposer, dashboard_url: str,
+                 owner_of: Callable[[str], int | None] = lambda _author: None, security: SecurityStore | None = None):
         self.store, self.github, self.qa, self.fixer, self.dashboard_url = store, github, qa, fixer, dashboard_url
+        self.owner_of, self.security = owner_of, security  # حساب صاحب الطلب، ونتائج الأمن لنص التعليق
 
         # Serialize updates per PR in this server process, without blocking unrelated scans.
         # ننظم التحديثات للطلب نفسه داخل عملية الخادم دون قفل كل المراجعات.
@@ -100,6 +84,10 @@ class DeveloperService:
         """تشغّل المراجعة لهذا الـcommit. نستدعيها بعد ما نرد على GitHub (في الخلفية)."""
         key = record_key(event.repository, event.pull_request)
         rec = self.store.get(key)
+        if rec.owner_id is None and event.author and (owner := self.owner_of(event.author)) is not None:
+            rec.owner_id = owner
+            if rec.revision:
+                self.store.save(rec)
         if rec.revision == event.revision and rec.status not in ("", "error", "qa_not_connected"):
             return  # نفس الـcommit انراجع (GitHub يعيد الإرسال أحياناً)
         # Do not let delayed webhooks replace a newer PR or promote unverified revisions.
@@ -113,6 +101,7 @@ class DeveloperService:
                 head_error = True
         rec.repository, rec.pull_request = event.repository, event.pull_request
         rec.start(event.revision, event.branch, event.same_repo)
+        rec.title = event.title or rec.title
         rec.log("review_started", detail=event.revision[:8])
         self.store.save(rec)
         self._status(rec)
@@ -192,11 +181,18 @@ class DeveloperService:
             rec.log("github_error", detail=f"حالة الـcommit: {e}")
             self.store.save(rec)
 
+    def refresh_comment(self, repository: str, pull_request: int) -> None:
+        with self._locks[hash((repository, pull_request)) % len(self._locks)]:
+            self._comment(self.store.get(record_key(repository, pull_request)))
+
     def _notify(self, rec: DeveloperRecord) -> None:
         self._status(rec)
+        self._comment(rec)
+
+    def _comment(self, rec: DeveloperRecord) -> None:
+        body = render_comment(rec, self.dashboard_url, self.security.get(rec.release_id) if self.security else None)
         try:
-            rec.comment_id = self.github.post_comment(rec.repository, rec.pull_request,
-                                                      short_comment(rec, self.dashboard_url), rec.comment_id)
+            rec.comment_id = self.github.post_comment(rec.repository, rec.pull_request, body, rec.comment_id)
         except GitHubError as e:
             rec.log("github_error", detail=f"التعليق: {e}")
         self.store.save(rec)

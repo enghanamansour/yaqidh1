@@ -12,7 +12,8 @@ from backend.app import create_app
 from backend.developer import CheckRun, CheckStatus, problem
 from backend.developer.fix import LineFixRule, RuleBasedFixProposer
 from backend.developer.github import GitHubError, _extract, check_branch, check_repo
-from backend.developer.service import DeveloperService, PullRequestEvent, parse_pull_request_event, short_comment
+from backend.developer.comment import render_comment
+from backend.developer.service import DeveloperService, PullRequestEvent, parse_pull_request_event
 from backend.developer.store import DeveloperStore, record_key
 from backend.shared.settings import Settings
 
@@ -162,10 +163,11 @@ def test_stale_decision(tmp_path):
         svc.decide(REPO, 5, "approved", "dev", SHA2)
 
 
-def test_the_short_comment_has_no_code(tmp_path):
+def test_the_comment_lists_the_problems_without_code(tmp_path):
     svc, _ = make(tmp_path)
     svc.review(event())
-    assert "diff" not in short_comment(svc.store.get(record_key(REPO, 5)), "http://d").lower()
+    text = render_comment(svc.store.get(record_key(REPO, 5)), "http://d")
+    assert "`blank` في `app/books.py:2`" in text and GOOD.strip() not in text and "diff" not in text.lower()
 
 
 # --- HTTP ---
