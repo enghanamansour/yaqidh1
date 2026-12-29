@@ -94,7 +94,7 @@ function flow() {
 
 function greet() {
   const r = st.view === "detail" && st.list.find(x => keyOf(x) === st.key), home = !r && st.page === "home";
-  const title = r ? reqHead(r) : home ? L("مرحبًا بك", "Welcome") : L(...PAGES.find(([id]) => id === st.page)[1]);
+  const title = r ? reqHead(r) : home ? (st.demo ? L("مرحبًا بك ليلى", "Welcome, Layla") : L("مرحبًا بك", "Welcome")) : L(...PAGES.find(([id]) => id === st.page)[1]);
   return `<header class="greet"><h1 class="greet-title">${title}</h1>${canDecide() ? "" : `<p class="greet-hi">${L("معاينة المشرف للقراءة فقط", "Admin read-only preview")}</p>`}${home ? flow() : ""}</header>`;
 }
 
