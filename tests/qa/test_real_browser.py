@@ -7,7 +7,11 @@ from pathlib import Path
 import pytest
 
 from backend.developer import CheckStatus, Submission
+from backend.developer.fix import RuleBasedFixProposer
+from backend.developer.fix.blocks import BlockFixProposer
+from backend.developer.routes import DeveloperStatus, review_submission
 from backend.qa import QaService
+from backend.qa.fix.maktabti import RULES
 from backend.qa.store import HealOverride, HealRegistry
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -107,3 +111,14 @@ def test_real_recheck_with_the_approved_heal_sees_only_the_app_defects(tmp_path)
     run = qa.check_revision(SUB, heal=False)
     assert {f.name for f in run.findings} == PLANTED
     assert {f.raw_report["kind"] for f in run.findings} == {"app"}
+
+
+def test_real_store_problems_get_one_proven_fix(tmp_path):
+    # The four problems of the first real pull request, fixed together and proven by every check.
+    # المشاكل الأربع في أول طلب حقيقي: تعديل واحد يصلحها، وكل الفحوصات تنجح بعده.
+    change = ("demo_app/app.py", "DO UPDATE SET quantity = quantity + 1", "DO NOTHING")
+    qa = QaService(lambda r, s, d: fetch(r, s, d, change), app_module="demo_app.app")
+    fetch(SUB.repository, SUB.revision, tmp_path, change)
+    report = review_submission(SUB, qa, BlockFixProposer(RULES, RuleBasedFixProposer({})), tmp_path)
+    assert {f.name for f in report.original_check.findings} == PLANTED | {"cart_add_and_quantity_work"}
+    assert report.status is DeveloperStatus.FIX_READY_FOR_DEVELOPER and report.fix_attempts == 1

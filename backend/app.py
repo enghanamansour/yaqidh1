@@ -11,12 +11,14 @@ from fastapi import FastAPI
 from backend import web
 from backend.developer import api as developer_api
 from backend.developer.fix import DEFAULT_RULES, RuleBasedFixProposer
+from backend.developer.fix.blocks import BlockFixProposer
 from backend.developer.github import GitHubApi, NoGitHub
 from backend.developer.service import DeveloperService
 from backend.developer.store import DeveloperStore
 from backend.qa import QaService, QaSettings, load_qa_settings
 from backend.qa import routes as qa_routes
 from backend.qa.fix.choose import chooser
+from backend.qa.fix.maktabti import RULES as STORE_RULES
 from backend.qa.review import QaReview
 from backend.qa.store import HealRegistry, QaStore
 from backend.release import ReleaseFlow
@@ -67,7 +69,8 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
     # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
     accounts = dict(pair.strip().lower().split(":", 1) for pair in settings.github_users.split(",") if ":" in pair)
     app.state.developer_service = DeveloperService(
-        DeveloperStore(data / "developer"), github, qa=qa, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url,
+        DeveloperStore(data / "developer"), github, qa=qa,
+        fixer=BlockFixProposer(STORE_RULES, RuleBasedFixProposer(DEFAULT_RULES)), dashboard_url=settings.dashboard_url,
         owner_of=lambda author: demo_session.account_id(accounts[author.lower()]) if author.lower() in accounts else None,
         security=app.state.security_service.store)
     # مراجعة QA البشرية وحالة QA للبوابة. تشتغل حتى لو الفحص غير موصول (تقرأ السجلات بس).
