@@ -1,12 +1,8 @@
 # اختبارات مرحلة المطوّر بعد توحيدها مع Finding المشترك ومحرّك الإصلاح المشترك.
-from pathlib import Path
-
-import pytest
-
 from backend.developer import CheckRun, CheckStatus, Submission, problem
 from backend.developer.explain import explain_finding
 from backend.developer.fix import LineFixRule, RuleBasedFixProposer
-from backend.developer.routes import DeveloperStatus, format_developer_report, review_submission
+from backend.developer.routes import DeveloperStatus, review_submission
 from backend.shared.models import Finding
 
 SUB = Submission("demo/maktabati", "a4c91e8", 128)
@@ -65,8 +61,6 @@ def test_proven_fix_is_shown_with_the_shared_proposal_and_its_explanation(tmp_pa
     assert r.status is DeveloperStatus.FIX_READY_FOR_DEVELOPER and r.fix_attempts == 1
     assert r.proposal.proven and r.proposal.commit == "a4c91e8" and GOOD in r.proposal.diff
     assert r.proposal.explanation == RULE.explanation
-    text = format_developer_report(r)
-    assert RULE.explanation in text and GOOD in text and "اجتاز الفحص" in text
 
 
 def test_the_project_files_are_never_touched_by_the_proposal(tmp_path):
@@ -80,7 +74,6 @@ def test_failed_trial_and_no_other_rule_means_needs_fix_without_a_diff(tmp_path)
     qa = FakeQa(failing_check(), trial=lambda diff: CheckRun(CheckStatus.FAILED, details=("ما زالت المشكلة",)))
     r = review_submission(SUB, qa, RuleBasedFixProposer({"blank-title": RULE}), project(tmp_path))
     assert r.status is DeveloperStatus.NEEDS_FIX and r.proposal is None and r.fix_attempts == 1
-    assert "لم يتوفر اقتراح اجتاز الفحص المعزول" in format_developer_report(r)
 
 
 def test_trial_that_crashes_is_a_check_error_not_a_failed_fix(tmp_path):

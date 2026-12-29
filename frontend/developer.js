@@ -1024,58 +1024,6 @@ const adminLogin=route==="login" && new URLSearchParams(location.search).get("ne
 let page = location.pathname==="/admin" ? "admin" : Object.hasOwn(roles,route) || route === "login" ? route :
   ["#workspace","#analytics"].includes(location.hash) ? "developer" : "home";
 
-// Run two fixed functions against separate lists. Never execute visitor-provided code.
-// نختبر دالتين محددتين على قائمتين منفصلتين دون تشغيل كود يدخله الزائر.
-function bookDemo(L) {
-  function original(books, input) {
-    if (!input.length) return false;
-    books.push(input.trim());
-    return true;
-  }
-  function proposed(books, input) {
-    const title = input.trim();
-    if (!title.length) return false;
-    books.push(title);
-    return true;
-  }
-  const button = $("try-scan");
-  const panel = $("sample");
-  const result = $("sample-result");
-  const label = L("جرّب الفحص","Run check");
-  const delay = () => new Promise(resolve => setTimeout(resolve,matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 850));
-  button.onclick = async () => {
-    button.disabled = true;
-    panel.className = "scanning";
-    result.textContent = L("نختبر عنوانًا من ثلاث مسافات…","Testing a title of three spaces…");
-    const books = [];
-    original(books,"   ");
-    await delay();
-    panel.className = "found";
-    const reason = L("السطر 2 يحسب المسافات ضمن الطول. بعد حذفها، حُفظ عنوان فارغ.","Line 2 counts spaces toward length. Trimming then saves an empty title.");
-    result.textContent = reason;
-    await delay();
-    result.textContent = reason + " " + L("نجرب التعديل على نسخة منفصلة…","Testing on a separate copy…");
-    const passed = books[0] === "" && [["   ",false],["",false],["  Yaqidh  ","Yaqidh"],["A B","A B"]].every(([input,expected])=>{
-      const copy = [];
-      const saved = proposed(copy,input);
-      return expected === false ? !saved && !copy.length : saved && copy[0] === expected;
-    });
-    await delay();
-    result.innerHTML = esc(reason) + (passed ? `<strong>✓ ${L("نجح الاقتراح في 4 اختبارات محلية","Suggestion passed 4 local tests")}</strong>
-      <pre dir="ltr"><del>- if (!input.length) return false;
-- books.push(input.trim());</del>
-<ins>+ const title = input.trim();
-+ if (!title.length) return false;
-+ books.push(title);</ins></pre>${L("الاقتراح للمراجعة. لم يتغيّر الكود الأصلي.","Review the suggestion. The original code is unchanged.")}` : L("لم يجتز الاقتراح الاختبارات.","The suggestion failed the checks."));
-    button.disabled = false;
-    if (button.isConnected && button.getBoundingClientRect().bottom > 0 && button.getBoundingClientRect().top < innerHeight) {
-      result.scrollIntoView({block:"nearest"});
-    }
-    button.textContent = L("إعادة الفحص","Run again");
-  };
-  button.textContent = label;
-}
-
 // Local navigation keeps the demo and all role previews on this site.
 // تبقى التجربة ومعاينات الأدوار داخل الموقع دون ربط بمنصة خارجية.
 function homeContent(L) {

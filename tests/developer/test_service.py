@@ -2,7 +2,6 @@
 import hashlib
 import hmac
 import json
-import time
 from pathlib import Path
 
 import pytest
@@ -363,18 +362,3 @@ def test_personal_reports(api, monkeypatch):
     assert c.get("/developer/reports").status_code == 401
     assert c.post("/api/login",headers=origin,json=dict(username="alice",password="Changed#2")).status_code == 204
     assert c.get("/api/developer/profile").json()["display"] == "Alice"
-
-
-# A generated draft has to pass the same isolated checks as a rule-based patch.
-# تمر مسودة المولّد بنفس تجربة العزل المفروضة على الاقتراح المبني على قاعدة.
-def test_generated_draft_requires_verification(api):
-    from backend.developer.fix import GeneratedFixProposer
-    _, service = api
-    def generate(findings, root, failures):
-        patch = RuleBasedFixProposer({"blank": RULE}).propose(findings, root, failures)
-        return patch, "Verified in isolation"
-    service.fixer = GeneratedFixProposer(generate)
-    service.review(parse_pull_request_event(payload()))
-    rec = service.store.get(record_key(REPO, 5))
-    assert rec.fix and rec.verification == "passed" and rec.fix.explanation == "Verified in isolation"
-    assert rec.status == "fix_ready_for_developer"

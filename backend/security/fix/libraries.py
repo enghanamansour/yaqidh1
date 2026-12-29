@@ -91,7 +91,7 @@ class LibraryProposer:
             for (f, pkg), version in targets.items():
                 if f != file:
                     continue
-                pattern = re.compile(rf"^(\s*)([A-Za-z0-9_.\-]+)(\[[^\]]*\])?\s*==\s*[^\s;#]+(.*)$")
+                pattern = re.compile(r"^(\s*)([A-Za-z0-9_.\-]+)(\[[^\]]*\])?\s*==\s*[^\s;#]+(.*)$")
                 for i, line in enumerate(lines):
                     m = pattern.match(line.rstrip("\n"))
                     if m and _norm(m.group(2)) == pkg:

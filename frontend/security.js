@@ -21,7 +21,7 @@ const who = v => NAMES[v] ? NAMES[v][lang === "en" ? 1 : 0] : v;
 const LEVELS = { critical: ["حرجة", "Critical"], high: ["عالية", "High"], medium: ["متوسطة", "Medium"], low: ["منخفضة", "Low"] };
 const level = v => LEVELS[v] ? L(...LEVELS[v]) : v;
 const short = c => safe((c || "").slice(0, 8));
-const st = { page: "home", drawer: false, reportId: "", trendReq: "", trendDays: 7, ovFilter: "open", view: "overview", recs: {}, list: [], id: "", rec: null, tab: "", form: "", error: "" };
+const st = { page: "home", drawer: false, trendReq: "", trendDays: 7, view: "overview", recs: {}, list: [], id: "", rec: null, tab: "", form: "", error: "" };
 const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
@@ -289,12 +289,6 @@ function lineChart(series) {
   const dates = series.map((p, i) => (series.length - 1 - i) % step === 0 ? `<text class="dv-ax" x="${x(p.t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === series.length - 1 ? "end" : "middle"}">${d(p.t)}</text>` : "").join("");
   return `<svg viewBox="0 0 ${W} ${H}" class="dv-line" role="img" aria-label="${L("اتجاه الثغرات الموقِفة من", "Blocking vulnerabilities trend from")} ${series[0].v} ${L("إلى", "to")} ${series[series.length - 1].v}">${grid}<path class="dv-area" d="${path} L ${x(t1).toFixed(1)} ${y(0)} L ${x(t0).toFixed(1)} ${y(0)} Z"/><path class="dv-path" d="${path}"/>${dots}${dates}<text class="dv-tip" x="${W / 2 + 40}" y="9" text-anchor="middle"></text></svg>`;
 }
-function oneBar(parts) {
-  const tot = parts.reduce((n, p) => n + p.n, 0);
-  if (!tot) return `<p class="muted">${L("لا توجد ثغرات موقِفة.", "No blocking vulnerabilities.")}</p>`;
-  return `<div class="dv-one" role="img" aria-label="${parts.map(p => p.label + " " + p.n).join("، ")}">${parts.filter(p => p.n).map(p => `<i class="${p.tone}" style="flex:${p.n}" title="${safe(p.label)}: ${p.n}"></i>`).join("")}</div>
-    <ul class="dv-key">${parts.map(p => `<li><i class="${p.tone}"></i>${safe(p.label)} <b>${p.n}</b></li>`).join("")}</ul>`;
-}
 const RANGES = [[7, ["٧ أيام", "7 days"]], [14, ["١٤ يوم", "14 days"]], [30, ["٣٠ يوم", "30 days"]], [90, ["٣ أشهر", "3 months"]], [180, ["٦ أشهر", "6 months"]]];
 function scoped(active) {
   const one = active.filter(r => r.release_id === st.trendReq);
@@ -324,24 +318,6 @@ function rangePick() {
   return `<div class="dv-range"><span class="dv-range-t">${L("الفترة", "Period")}</span><input type="range" min="0" max="4" step="1" value="${i}" data-act="trend" aria-label="${L("الفترة", "Period")}" aria-valuetext="${L(...RANGES[i][1])}"></div>
     <div class="dv-range-l">${RANGES.map(([, l], k) => `<span class="${k === i ? "on" : ""}">${L(...l)}</span>`).join("")}</div>`;
 }
-function reqCards(active) {
-  const rows = [...active].sort((a, b) => b.blocking - a.blocking || b.findings - a.findings || a.release_id.localeCompare(b.release_id, undefined, { numeric: true }));
-  return `<div class="dv-reqs">${rows.map(r => {
-    const [tone, text] = r.approved ? ["good", L("معتمد", "Approved")] : r.rejected ? ["bad", L("مرفوض", "Rejected")] : r.tools_not_run.length ? ["wait", L("فحص غير مكتمل", "Incomplete")] : r.blocking ? ["bad", L("موقوف", "Blocked")] : ["good", L("جاهز للاعتماد", "Ready")];
-    const pass = r.findings - r.blocking;
-    const bar = r.findings ? `<i class="bad" style="flex:${r.blocking}"></i><i class="good" style="flex:${pass}"></i>` : `<i class="none" style="flex:1"></i>`;
-    return `<button type="button" class="dv-req" data-act="open" data-id="${safe(r.release_id)}"><span class="dv-req-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></span><span class="dv-req-title">${safe(st.recs[r.release_id]?.title || "")}</span><span class="dv-req-bar">${bar}</span><small><span class="${r.blocking ? "t-bad" : ""}">${r.blocking} ${L(L("موقِفة", "Blocking"), "blocking")}</span> · <span class="${pass ? "t-good" : ""}">${pass} ${L(L("تمر", "Passing"), "passing")}</span></small></button>`;
-  }).join("")}</div>`;
-}
-
-function reportsPage() {
-  if (!st.list.length) return `<p class="muted">${L("لا توجد طلبات بعد", "No requests yet")}</p>`;
-  if (!st.list.some(r => r.release_id === st.reportId)) st.reportId = st.list[0].release_id;
-  st.rec = st.recs[st.reportId] || null;
-  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="reportpick">${st.list.map(r => `<option value="${safe(r.release_id)}"${r.release_id === st.reportId ? " selected" : ""}>${safe(num(r.release_id))} · ${safe(st.recs[r.release_id]?.title || "")}</option>`).join("")}</select></label>`;
-  return pick + tools();
-}
-
 function dashboard() {
   const active = st.list.filter(r => group(r) !== "closed");
   const all = st.list.map(r => st.recs[r.release_id]).filter(Boolean);
@@ -458,26 +434,6 @@ function activityRows() {
 }
 
 function overview() {
-  const rows = st.list.map(r => {
-    const rec = st.recs[r.release_id], g = group(r), n = r.blocking;
-    const [tone, text] = g === "closed" ? [r.approved ? "good" : "bad", r.approved ? L("تمت الموافقة عليه", "Approved") : L("تم رفضه", "Rejected")]
-      : r.tools_not_run.length ? ["wait", L("الفحص غير مكتمل: ", "Scan incomplete: ") + r.tools_not_run.map(safe).join("، ") + L(" لم تعمل", " did not run")]
-      : n ? ["bad", L("موقوف: ", "Blocked: ") + vuln(n, "خطيرة")]
-      : ["good", L("جاهز للاعتماد", "Ready")];
-    const order = g === "closed" ? 3 : n ? 0 : r.tools_not_run.length ? 1 : 2;
-    const top = (rec?.findings || []).filter(f => (rec.decision?.blocking || []).includes(f.fingerprint)).map(f => safe(f.name));
-    const names = top.length ? top.slice(0, 3).map(n => `<span>${n}</span>`).join("") + (top.length > 3 ? `<span class="muted">+${top.length - 3} ${L("أخرى", "more")}</span>` : "") : "";
-    const meta = [(r.findings ? vuln(r.findings) : L("بدون ثغرات", "No vulnerabilities")) + (r.findings ? L(" بالمجموع", " in total") : ""), r.fixes_waiting ? (r.fixes_waiting === 1 ? L("إصلاح مقترح", "1 suggested fix") : r.fixes_waiting === 2 ? L("إصلاحان مقترحان", "2 suggested fixes") : L(r.fixes_waiting + " إصلاحات مقترحة", r.fixes_waiting + " suggested fixes")) : ""].filter(Boolean).join(" · ");
-    return { order, g, html: `<button type="button" class="qa-card sx-ov ${tone}" data-act="open" data-id="${safe(r.release_id)}"><div class="sx-ov-top"><b>${safe(num(r.release_id))}</b><span class="pill ${tone}">${text}</span></div>${names ? `<div class="sx-ov-names">${names}</div>` : ""}<small class="muted">${meta} · commit ${short(r.commit)}</small></button>` };
-  }).sort((a, b) => a.order - b.order);
-  const groups = [["awaiting", L("تنتظر موافقتك", "Awaiting you")], ["open", L("مفتوحة", "Open")], ["closed", L("مغلقة", "Closed")]];
-  const count = g => st.list.filter(r => group(r) === g).length;
-  const tab = groups.some(([g]) => g === st.tab) ? st.tab : count("awaiting") ? "awaiting" : count("open") ? "open" : "closed";
-  const shown = rows.filter(x => x.g === tab).map(x => x.html).join("");
-  if (!count(st.ovFilter)) st.ovFilter = tab;
-  const pick = `<label class="sx-pick"><span>${L("اختيار الطلب", "Choose a request")}</span><select class="request-pick" data-act="filter">${groups.map(([g, l]) => `<option value="${g}"${st.ovFilter === g ? " selected" : ""}>${l} (${count(g)})</option>`).join("")}</select></label>`;
-  st.pickHtml = pick;
-
   const d = dashboard();
   // As on the developer page, the charts sit under the lists. / مثل صفحة المطوّر: الرسوم تحت القوائم.
   if (st.page === "home") return d.home + `<section class="sx-insights"><h3 class="sx-sec">${L("تحليلات الفحص", "Scan insights")}</h3>${d.analysis}</section>`;
@@ -555,9 +511,7 @@ function wire() {
     else if (a === "trend") {
       el.oninput = () => el.closest(".dv-card").querySelectorAll(".dv-range-l span").forEach((x, k) => x.classList.toggle("on", k === +el.value));
       el.onchange = () => { st.trendDays = RANGES[+el.value][0]; draw(); };
-    } else if (a === "filter") el.onchange = () => { st.ovFilter = el.value; draw(); };
-    else if (a === "reportpick") el.onchange = () => { st.reportId = el.value; draw(); };
-    else if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
+    } else if (a === "pick") el.onchange = () => el.value !== "" && openRelease(el.value).catch(e => { st.error = e.message; draw(); });
     else el.onclick = () => ({
       lang: () => { lang = lang === "ar" ? "en" : "ar"; try { localStorage.setItem("yaqidh-language", lang); } catch { /* اختياري */ } applyLang(); draw(); },
       theme: () => { const t = theme() === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("yaqidh-theme", t); } catch { /* اختياري */ } draw(); },
@@ -573,7 +527,6 @@ function wire() {
       out: async () => { await fetch("/api/logout", { method: "POST" }); location.replace("/?role=login"); },
       tab: () => { st.tab = id; draw(); },
       open: () => (mark(), openRelease(id)).catch(e => { st.error = e.message; draw(); }),
-      filter: () => { st.ovFilter = el.value; draw(); },
       report: () => {
         const of = el.dataset.of || st.rec?.release_id, text = (el.dataset.of ? st.recs[of] : st.rec)?.reports?.[id]; if (!text) return;
         const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = document.createElement("a");

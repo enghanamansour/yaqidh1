@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from backend.security.scanners.base import ToolError
-from backend.security.scanners.fingerprint import fingerprint
+from backend.shared.models.fingerprint import fingerprint
 from backend.shared.models import Finding
 
 TOOL = "trivy"
@@ -96,11 +96,6 @@ class TrivyTool:
         except subprocess.TimeoutExpired as e:
             raise ToolError(TOOL, f"تجاوز المهلة ({self.timeout} ثانية)") from e
 
-    def update_db(self) -> None:
-        proc = self._run(["fs", "--download-db-only", "--quiet"])
-        if proc.returncode != 0:
-            raise ToolError(TOOL, f"فشل تحديث قاعدة الثغرات: {proc.stderr[-300:]}")
-
     def versions(self) -> dict[str, str]:
         """نسخة Trivy وتاريخ قاعدته، عشان نعيد نفس الفحص لاحقاً."""
         proc = self._run(["version", "--format", "json"])
@@ -110,7 +105,7 @@ class TrivyTool:
             raise ToolError(TOOL, f"ما قدرنا نقرأ النسخة: {proc.stderr[:300]}") from e
         db = info.get("VulnerabilityDB")
         if not db:
-            raise ToolError(TOOL, "قاعدة الثغرات غير موجودة، شغّل update_db أول")
+            raise ToolError(TOOL, "قاعدة الثغرات غير موجودة، شغّل trivy fs --download-db-only أول")
         return {"trivy": info["Version"], "trivy-db": db["UpdatedAt"]}
 
     def scan(self, target: Path) -> TrivyScan:

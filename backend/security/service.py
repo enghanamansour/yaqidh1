@@ -14,7 +14,6 @@ from backend.security.fix import Before, CodeProposer, LibraryProposer, make_pro
 from backend.security.gate import GateInput, GateResult, check_gate
 from backend.security.policy import ExceptionRecord, Policy, evaluate
 from backend.security.scanners import ToolError
-from backend.security.scanners.fingerprint import fingerprint  # noqa: F401  (لتسهيل الاستيراد من الخارج)
 from backend.security.store import ExceptionAsk, ScanPoint, SecurityRecord, SecurityStore
 from backend.security.verifier import check_diff
 from backend.shared.fix import Sandbox, propose_and_prove

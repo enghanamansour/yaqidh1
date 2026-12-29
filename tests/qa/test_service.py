@@ -1,4 +1,4 @@
-# اختبارات خدمة الجودة: الدالتين اللي تنتظرها مرحلة المطوّر، وربطها بمُصلح محمد ومحرّك الإصلاح المشترك.
+# اختبارات خدمة الجودة: الدالتين اللي تنتظرها مرحلة المطوّر، وربطها بمُصلح المطوّر ومحرّك الإصلاح المشترك.
 from difflib import unified_diff
 from pathlib import Path
 
@@ -162,7 +162,7 @@ def test_an_empty_patch_is_never_checked():
     assert qa.check_isolated_patch(SUB, "  ").status is CheckStatus.FAILED and FakeServer.seen == []
 
 
-# --- السلسلة كاملة: فحص QA ثم مُصلح محمد ثم إثبات QA ---
+# --- السلسلة كاملة: فحص QA ثم مُصلح المطوّر ثم إثبات QA ---
 
 def test_qa_finding_flows_to_the_developer_fixer_and_is_proven_by_qa(tmp_path):
     fetch = fetcher(source_tree())

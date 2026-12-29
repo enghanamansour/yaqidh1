@@ -1,15 +1,12 @@
 # اختبارات مقترحي الإصلاح (المكتبات والكود) والإثبات.
 import json
-import subprocess
-from contextlib import contextmanager
-from pathlib import Path
 
 import pytest
 
 from backend.security.fix import Before, CodeProposer, LibraryProposer, make_prove, redact
-from backend.security.scanners.fingerprint import fingerprint
 from backend.shared.fix import BadProposal, CannotPropose, Sandbox, SandboxUnavailable, apply_diff, propose_and_prove
 from backend.security.verifier import check_diff
+from backend.shared.models.fingerprint import fingerprint
 from tests.security.helpers import finding
 
 

@@ -576,9 +576,9 @@ body.landing { background:var(--bg); }
 .landing #portal>section>p { max-width:720px; margin:auto; }
 .landing section>small,.pitch small { color:var(--accent); font:600 .79rem monospace; letter-spacing:.14em; direction:ltr; display:inline-block; }
 .cta { margin-top:30px; gap:12px; flex-wrap:wrap; }
-.cta a,#try-scan { display:inline-block; border:1px solid var(--line); border-radius:12px; padding:12px 22px; font-weight:600; color:var(--text); }
-.cta a:first-child,#try-scan { background:linear-gradient(125deg,#8144ff,#5620ce); color:white; border-color:transparent; box-shadow:0 8px 35px #7020ff36; }
-.cta a:hover,#try-scan:hover { filter:brightness(1.15); }
+.cta a { display:inline-block; border:1px solid var(--line); border-radius:12px; padding:12px 22px; font-weight:600; color:var(--text); }
+.cta a:first-child { background:linear-gradient(125deg,#8144ff,#5620ce); color:white; border-color:transparent; box-shadow:0 8px 35px #7020ff36; }
+.cta a:hover { filter:brightness(1.15); }
 .reactor { position:relative; aspect-ratio:1; display:grid; place-items:center; isolation:isolate; background:radial-gradient(ellipse,#824aff55,transparent 69%); }
 .reactor::before,.reactor::after { content:""; position:absolute; inset:7%; border:1px dashed color-mix(in srgb,var(--accent) 40%,transparent); border-radius:50%; animation:orbit 60s linear infinite; }
 .reactor::after { inset:0; border-style:dotted; animation-direction:reverse; }
@@ -595,15 +595,8 @@ body.landing { background:var(--bg); }
 @keyframes float-stack { to { transform:perspective(950px) translateY(-12px) rotateX(49deg) rotateZ(-36deg); } }
 #orbit { height:clamp(560px,76vh,790px); border-radius:26px; margin:30px auto; }
 #orbit .loop-brand { max-width:44%; }
-#sample,.benefits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:32px; text-align:start; }
-#sample>div,.benefits>* { border:1px solid var(--line); border-radius:20px; padding:26px; background:var(--panel); min-width:0; }
-#sample pre { position:relative; overflow:auto; background:var(--inset); padding:16px; border-radius:10px; text-align:left; font:clamp(.74rem,1vw,.94rem)/1.95 monospace; }
-#sample mark { background:none; color:inherit; }
-#sample.found mark,#sample del { background:#ff855520; color:var(--warn); text-decoration:none; }
-#sample ins,#sample strong { color:var(--ok); text-decoration:none; }
-#sample strong { display:block; margin-top:12px; }
-#sample-result { margin-top:14px; color:var(--muted); line-height:1.8; }
-#sample.scanning pre:after { content:""; position:absolute; inset:0 0 auto; height:2px; background:var(--accent); box-shadow:0 0 14px var(--accent); animation:sweep .85s linear; }
+.benefits { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:32px; text-align:start; }
+.benefits>* { border:1px solid var(--line); border-radius:20px; padding:26px; background:var(--panel); min-width:0; }
 @keyframes sweep { to { top:100%; } }
 .benefits { grid-template-columns:repeat(3,minmax(0,1fr)); }
 
@@ -621,7 +614,7 @@ body.landing { background:var(--bg); }
   .benefits,#people .benefits { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:760px) {
-  .landing #portal #home,#sample { grid-template-columns:100%; text-align:center; gap:14px; }
+  .landing #portal #home { grid-template-columns:100%; text-align:center; gap:14px; }
   .landing #portal>section,.landing footer { padding:42px 0; }
   .landing .header-actions { gap:5px; }
   .landing #access,.landing .header-actions button { font-size:.8rem; padding:7px; }
@@ -629,7 +622,7 @@ body.landing { background:var(--bg); }
   .reactor { width:min(100%,390px); margin:auto; }
   .cta { justify-content:center; }
   .cta a { padding:10px 13px; }
-  #sample>div,.benefits>* { padding:16px; }
+  .benefits>* { padding:16px; }
   #orbit { margin-inline:-4%; width:108%; }
   #orbit .loop-brand { max-width:56%; }
 }
@@ -638,7 +631,7 @@ body.landing { background:var(--bg); }
   .landing .header-inner { width:96%; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .reactor::before,.reactor::after,.stack-art,#sample.scanning pre:after { animation:none; }
+  .reactor::before,.reactor::after,.stack-art { animation:none; }
   .benefits>* { transition:none; }
 }
 @media(prefers-reduced-motion:no-preference) {

@@ -4,8 +4,6 @@
 
 (() => {
   const esc = text => String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const agentIcon = "M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2M20 2v5M17.5 4.5h5";
-  const ROLES = [["developer", "المطوّر", "Developer"], ["qa", "فريق ضمان الجودة", "Quality team"], ["security", "فريق الأمن السيبراني", "Security team"], ["release", "الإصدار", "Release"]];
 
   // Each step: who plays, what the agent says, and the buttons. Its screen is assets/demo-step<n>.png.
   // كل خطوة: الدور الحالي، كلام الوكيل، والأزرار. وصورتها assets/demo-step<n>.png

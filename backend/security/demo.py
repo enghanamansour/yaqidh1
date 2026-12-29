@@ -40,10 +40,6 @@ def _history(rec: SecurityRecord, points: list[tuple[int, int, int]]) -> Securit
     return rec
 
 
-def _c(prefix: str) -> str:
-    return prefix + "0" * (40 - len(prefix))
-
-
 def _fix(fps, commit, file, old, new, why, attempts=1):
     diff = f"--- a/{file}\n+++ b/{file}\n@@ -1,1 +1,1 @@\n-{old}\n+{new}\n"
     tries = [{"number": i + 1, "ok": i == attempts - 1, "diff": "", "failures": [] if i == attempts - 1 else ["ظهرت ثغرة جديدة بعد الإصلاح"]}

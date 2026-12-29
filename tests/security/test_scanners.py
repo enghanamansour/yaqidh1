@@ -1,14 +1,14 @@
 # اختبارات تحويل نتائج Trivy وSemgrep إلى Finding (بدون تشغيل الأدوات).
 import json
-from pathlib import Path
 
 import pytest
 
-from backend.security.scanners import ToolError, fingerprint
+from backend.security.scanners import ToolError
 from backend.security.scanners.semgrep import SemgrepTool, merge_same_line, parse_output as semgrep_parse, rule_id
 from backend.security.scanners.trivy import parse_components, parse_output as trivy_parse
 from backend.shared.fix import Sandbox, SandboxUnavailable
 from backend.shared.fix.sandbox import CommandResult
+from backend.shared.models.fingerprint import fingerprint
 from tests.security.helpers import finding
 
 TRIVY = {"Results": [{

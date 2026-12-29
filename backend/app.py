@@ -1,7 +1,6 @@
 # زر التشغيل: يشغّل الـ API ويجمع مسارات المراحل.
 # تشغيل:  python -m backend.app   (يشغّل اللوحة والـAPI على http://127.0.0.1:8766)
 # أو:  uvicorn backend.app:create_app --factory   (يقرأ الإعدادات من .env)
-# مسارات QA تنضاف هنا بنفس الطريقة (app.include_router) لما تجهز.
 from __future__ import annotations
 
 from pathlib import Path
@@ -46,7 +45,7 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
 
     app.state.settings = settings
     demo_session.configure(data / "sessions.db")  # جلسات اللوحة في ملف، مو في الذاكرة
-    # الدور يُعرف من التوكن في السيرفر. هذا مكان مؤقت للدخول حتى تجهز مرحلة المطوّر (shared/auth).
+    # الدور يُعرف من التوكن في السيرفر.
     app.state.auth = Authenticator(parse_users(settings.users), settings.api_token)
     sandbox = Sandbox(settings.sandbox_image)
     app.state.security_service = SecurityService(
@@ -55,19 +54,14 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
         code_proposer=CodeProposer(complete) if complete else None, max_attempts=settings.max_fix_attempts)
     if security_demo.enabled() and not app.state.security_service.store.all():
         security_demo.seed(app.state.security_service.store)  # وضع التجربة: طلبات جاهزة للزائر
-    # مرحلة المطوّر: فحص الجودة (qa) توصله صاحبة مرحلة QA: app.state.developer_service.qa = ...
-    # QA supplies check_revision and check_isolated_patch. Match its check IDs in DEFAULT_RULES.
-    # يربط مسؤول الجودة فحص النسخة وفحص التعديل المعزول وتُطابق معرّفات الفحوص بالقواعد.
     github = GitHubApi(settings.github_token, settings.github_api_url) if settings.github_token else NoGitHub()
-    # مرحلة الجودة توصل فقط لو QA_APP_MODULE مضبوط (تشغّل كود الطلب على هذا الجهاز). فاضي = غير موصولة مثل قبل.
+    # مرحلة الجودة توصل فقط لو QA_APP_MODULE مضبوط (تشغّل كود الطلب على هذا الجهاز). فاضي = غير موصولة.
     qa_settings = qa_settings or load_qa_settings()
     heals = HealRegistry(data / "qa" / "heals.json")  # إصلاحات الاختبارات اللي وافق عليها مراجع QA
     qa = None
     if qa_settings.app_module:
         qa = QaService(github.fetch_source, app_module=qa_settings.app_module, startup_timeout=qa_settings.startup_timeout,
                        heals=heals, choose=chooser(qa_settings))
-    # Future provider hook: pass GeneratedFixProposer(generate) as fixer after configuring isolated QA.
-    # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
     accounts = dict(pair.strip().lower().split(":", 1) for pair in settings.github_users.split(",") if ":" in pair)
     app.state.developer_service = DeveloperService(
         DeveloperStore(data / "developer"), github, qa=qa,

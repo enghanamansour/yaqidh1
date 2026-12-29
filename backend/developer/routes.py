@@ -1,5 +1,5 @@
 # مسارات مرحلة المطوّر: الروابط اللي تكلمها الواجهة.
-# سير العمل كتبه محمد، وانتقلت حلقة المحاولات والإثبات إلى محرّك الإصلاح المشترك (backend/shared/fix).
+# المحاولات والإثبات في محرّك الإصلاح المشترك (backend/shared/fix).
 
 from dataclasses import dataclass
 from enum import Enum
@@ -131,52 +131,3 @@ def review_submission(
     # إذا ما نجح اقتراح، يظل وصف المشكلة وموقعها متاحين للمطوّر.
     return DeveloperReport(submission, DeveloperStatus.NEEDS_FIX, original_check,
                            verification=CheckRun(CheckStatus.FAILED) if trials else None, fix_attempts=trials)
-
-
-# Convert a completed developer report into text for the PR or dashboard.
-# نقطة الربط: استخدم الناتج بعد التحقق من أن معرّف النسخة يطابق النسخة الحالية للطلب.
-def format_developer_report(report: DeveloperReport) -> str:
-    state = {
-        DeveloperStatus.READY_FOR_QA_REVIEW: "جاهز لمراجعة الجودة البشرية",
-        DeveloperStatus.NEEDS_FIX: "يحتاج إصلاحًا",
-        DeveloperStatus.FIX_READY_FOR_DEVELOPER: "اقتراح جاهز لمراجعة المطوّر",
-        DeveloperStatus.CHECK_ERROR: "تعذّر إكمال الفحص",
-    }[report.status]
-    lines = [f"نسخة الكود: {report.submission.revision}", f"الحالة: {state}"]
-    lines.extend(explain_check(report.original_check))
-
-    # Show the tested patch only after a successful isolated check.
-    # يظهر فرق الكود للمطوّر بعد نجاح التجربة، ويبقى تطبيقه على الطلب بيده.
-    if report.proposal is not None and report.proposal.proven:
-        if report.proposal.explanation:
-            lines.append(f"الحل المقترح: {report.proposal.explanation}")
-        lines.append(f"التعديل المقترح:\n{report.proposal.diff}")
-    elif report.status is DeveloperStatus.NEEDS_FIX:
-        lines.append("لم يتوفر اقتراح اجتاز الفحص المعزول.")
-
-    # Show how many isolated trials actually ran.
-    # إذا ما توفر اقتراح قابل للتجربة، يبقى العدد صفرًا.
-    if report.fix_attempts:
-        lines.append(f"عدد تجارب الإصلاح: {report.fix_attempts}")
-
-    # Report the isolated trial separately from the original check.
-    # نتيجة التجربة توضح للمطوّر هل الاقتراح اجتاز الفحص على النسخة المعزولة.
-    if report.verification is not None:
-        trial = {
-            CheckStatus.PASSED: "اجتاز الفحص",
-            CheckStatus.FAILED: "ظهرت مشكلات أثناء الفحص",
-            CheckStatus.ERROR: "تعذّر تشغيل الفحص",
-        }[report.verification.status]
-        lines.append(f"تجربة الاقتراح في النسخة المعزولة: {trial}")
-        lines.extend(explain_check(report.verification))
-
-    return "\n\n".join(lines)
-
-
-# Run the developer workflow and return its structured and readable reports.
-# التقارير تطلع من نفس الفحص، عشان حالة النسخة والنص المعروض للمطوّر يتطابقون.
-def run_developer_review(
-    submission: Submission, qa: QaChecks, fixer: Proposer, project_dir: Path
-) -> tuple[DeveloperReport, str]:
-    report = review_submission(submission, qa, fixer, project_dir)
-    return report, format_developer_report(report)

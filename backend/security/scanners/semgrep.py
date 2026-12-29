@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from backend.security.scanners.base import ToolError
-from backend.security.scanners.fingerprint import fingerprint, normalize_snippet
+from backend.shared.models.fingerprint import fingerprint, normalize_snippet
 from backend.shared.fix import Sandbox, SandboxError
 from backend.shared.models import Finding
 

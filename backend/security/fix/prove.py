@@ -7,7 +7,7 @@ from pathlib import Path
 
 from backend.security.scanners import ToolError
 from backend.security.scanners.semgrep import SANDBOX_CMD as SEMGREP_CMD, parse_output as parse_semgrep, remap
-from backend.security.scanners.trivy import parse_components, parse_output as parse_trivy
+from backend.security.scanners.trivy import parse_output as parse_trivy
 from backend.security.verifier import verify
 from backend.shared.fix import Sandbox, SandboxError, SandboxUnavailable
 from backend.shared.models import Finding
@@ -56,11 +56,9 @@ def make_prove(sandbox: Sandbox, before: Before, targets: set[str], commit: str,
                 current: list[Finding] = []
                 failures: list[str] = []
                 current_versions: dict[str, str] = {}
-                components = None
                 try:
                     tdata = _json("trivy", trivy_res)
                     current += parse_trivy(tdata)
-                    components = parse_components(tdata)
                     info = _json("trivy", version)
                     current_versions.update({"trivy": info["Version"], "trivy-db": info["VulnerabilityDB"]["UpdatedAt"]})
                     tools_run.add("trivy")

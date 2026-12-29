@@ -1,4 +1,4 @@
-# لوحة المطوّر والدخول إليها (أصلها من عمل محمد، انتقلت من سيرفر مستقل إلى تطبيق FastAPI نفسه).
+# لوحة المطوّر والدخول إليها.
 # نعرض ملفات الواجهة المحددة فقط من مجلد frontend، ولا نعرض مجلد المشروع، ولا نقبل إلا الطلبات من الجهاز نفسه.
 from __future__ import annotations
 
@@ -42,7 +42,6 @@ def _token(request: Request) -> str:
 
 
 def _reply(status: int, body: bytes = b"", mime: str = "application/json") -> Response:
-    # نفس الرؤوس الأمنية اللي حطها محمد.
     return Response(body, status_code=status, media_type=mime, headers={
         "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY"})
 
