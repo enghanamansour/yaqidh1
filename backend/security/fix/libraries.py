@@ -42,6 +42,7 @@ class LibraryProposer:
     def __init__(self) -> None:
         self.extra_findings: list[Finding] = []  # كل ثغرات المكتبات (تعبّيها الخدمة)، عشان نعرف النسخ الأعلى المتاحة
         self._last: dict[tuple[str, str], Version] = {}
+        self._explanations: dict[str, str] = {}
 
     def _ladder(self, key: tuple[str, str], need: Version) -> list[Version]:
         file, pkg = key
@@ -50,6 +51,9 @@ class LibraryProposer:
             if f.file == file and _norm(f.package) == pkg:
                 versions.update(c for c in _candidates(f) if c >= need)
         return sorted(versions)
+
+    def explain_fix(self, diff: str) -> str:
+        return self._explanations.get(diff, "")
 
     def propose(self, findings: list[Finding], project_dir: Path, previous_failures: list[str]) -> str:
         libs = [f for f in findings if f.tool == "trivy" and f.package and f.installed_version]
@@ -80,7 +84,7 @@ class LibraryProposer:
         for file in sorted({f for f, _ in targets}):
             path = Path(project_dir) / file
             try:
-                old = path.read_text(encoding="utf-8")
+                old = path.read_bytes().decode("utf-8")  # بنهايات الأسطر الأصلية، وإلا التعديل ما ينطبق
             except OSError as e:
                 raise CannotPropose(f"ما قدرنا نقرأ {file}") from e
             lines = old.splitlines(keepends=True)
@@ -98,4 +102,7 @@ class LibraryProposer:
                     raise CannotPropose(f"{pkg} في {file} مو مثبّتة بـ == فما نقدر نرفعها تلقائياً")
             diffs.append("".join(difflib.unified_diff(old.splitlines(keepends=True), lines,
                                                       fromfile=f"a/{file}", tofile=f"b/{file}")))
-        return "".join(diffs)
+        diff = "".join(diffs)
+        self._explanations[diff] = "رفع المكتبات لنسخ مصلّحة: " + "، ".join(
+            f"{pkg} {version}" for (_, pkg), version in sorted(targets.items()))
+        return diff

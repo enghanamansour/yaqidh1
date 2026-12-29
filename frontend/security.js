@@ -26,7 +26,7 @@ const $ = id => document.getElementById(id);
 const theme = () => document.documentElement.dataset.theme;
 const logo = () => "/assets/yaqidh-" + theme() + "-transparent.png";
 
-const EVENT = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"], exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"], approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["تعديل جديد على الكود", "New code change"] };
+const EVENT = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"], exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_not_available: ["تعذّر اقتراح إصلاح", "No fix available"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"], approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["تعديل جديد على الكود", "New code change"] };
 const TOOLS = [["semgrep", "Semgrep", ["فحص الكود", "Code scan"], "⌗"], ["trivy", "Trivy", ["المكتبات والأسرار", "Libraries and secrets"], "◫"]];
 
 function savedTheme() { try { return localStorage.getItem("yaqidh-theme") || "dark"; } catch { return "dark"; } }
@@ -199,7 +199,7 @@ function fixes(rec) {
       ${fx.proven && fx.diff ? `<pre class="sx-diff">${diffHtml(fx.diff)}</pre>` : ""}
       <details class="sx-tries"><summary>${L("المحاولات (", "Attempts (")}${fx.attempts.length})${who ? " · " + safe(who) : ""}</summary>
       <ul class="sx-list">${fx.attempts.map(a => `<li>${L("المحاولة ", "Attempt ")}${a.number}: <span class="pill ${a.ok ? "good" : "bad"}">${a.ok ? L("نجحت", "passed") : L("فشلت", "failed")}</span>${a.failures.length ? " · " + a.failures.map(safe).join(" · ") : ""}</li>`).join("")}</ul></details></article>`;
-  }).join("") : `<p class="rep-note muted">${L("لا يوجد إصلاح مقترح. يبدأ من مرحلة المطوّر.", "No suggested fix. It starts at the developer stage.")}</p>`;
+  }).join("") : `<p class="rep-note muted">${L("لا يوجد إصلاح مقترح. يَقِــــظ يجرّب إصلاحًا بعد الفحص إذا توفّر، والسبب في سجل الأحداث.", "No suggested fix. Yaqidh tries one after the scan when available; see the event log for the reason.")}</p>`;
   return section(L("الإصلاح المقترح", "Suggested fix"), entries.length, entries.length > 0, `<div class="sx-body">${body}</div>`);
 }
 

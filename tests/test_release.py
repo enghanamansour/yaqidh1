@@ -12,6 +12,8 @@ from backend.developer.service import PullRequestEvent
 from backend.developer.store import DeveloperRecord, record_key
 from backend.qa import QaSettings
 from backend.shared.auth import demo_session
+from backend.shared.fix import SandboxUnavailable
+from backend.shared.models import FixProposal
 from backend.shared.settings import Settings
 from tests.security.helpers import finding
 from tests.security.test_service import FakeTool
@@ -103,6 +105,7 @@ def test_the_security_approval_reaches_github(app):
 
 
 def test_an_interrupted_or_incomplete_scan_runs_again_when_github_resends(app):
+    fixing(app, True)
     push(app)
     app.state.gh.broken = True
     decide(app)
@@ -142,3 +145,75 @@ def test_tool_text_in_the_comment_cannot_ping_link_or_break_out():
     bad = problem("@hana [x](https://evil.test) <img>", file_path="a.py", check_id="c`d", actual="`code` @team")
     text = render_comment(DeveloperRecord(release_id="r", revision=SHA, status="needs_fix", findings=[bad]), "http://d")
     assert not any(s in text for s in ("@hana", "@team", "](https://evil", "https://evil", "<img>", "c`d"))
+
+
+# --- إصلاح الأمن بعد الفحص ---
+
+DIFF = "--- a/requirements.txt\n+++ b/requirements.txt\n@@ -1 +1 @@\n-flask==0.12.2\n+flask==3.1.3\n"
+
+
+def fixing(app, result):
+    """يستبدل تجربة Docker بنتيجة جاهزة، ويحسب كم مرة انطلبت."""
+    service, calls = app.state.security_service, []
+
+    def propose(release_id, project_dir):
+        calls.append(release_id)
+        if isinstance(result, Exception):
+            raise result
+        rec = service.get(release_id)
+        rec.fixes["f1"] = FixProposal(fingerprints=["F-1"], commit=rec.commit, proven=result, diff=DIFF if result else "")
+        service.store.save(rec)
+        return "f1", rec.fixes["f1"]
+
+    service.propose_fix = propose
+    return calls
+
+
+def test_a_blocking_scan_gets_a_fix_proposal_by_itself_once(app):
+    calls = fixing(app, True)
+    push(app)
+    decide(app)
+    assert calls == [KEY] and "فيه إصلاح مقترح" in app.state.gh.comments[-1][0] and "flask==3.1.3" not in app.state.gh.comments[-1][0]
+    push(app)
+    assert calls == [KEY]
+
+
+def test_a_clean_scan_needs_no_fix(app):
+    calls = fixing(app, True)
+    app.state.security_service.trivy = FakeTool("trivy")
+    push(app)
+    decide(app)
+    assert calls == []
+
+
+def test_a_fix_that_could_not_be_tried_is_explained_and_tried_again_later(app):
+    fixing(app, SandboxUnavailable("Docker غير متوفر"))
+    push(app)
+    decide(app)
+    push(app)
+    events = [(e.kind, e.detail) for e in app.state.security_service.get(KEY).history if e.kind == "fix_not_available"]
+    assert events == [("fix_not_available", "Docker غير متوفر")]  # نفس السبب ما يتكرر في السجل
+    assert app.state.security_service.get(KEY).decision.result == "fail"  # نتيجة الفحص ما تتأثر
+    calls = fixing(app, True)
+    push(app)
+    assert calls == [KEY]
+
+
+def test_a_decision_made_while_the_fix_is_tried_is_kept(app):
+    from backend.security import service as module
+    push(app)
+    security = app.state.security_service
+    security.sandbox, security.rules_dir = object(), Path(".")
+    security.trivy = FakeTool("trivy", [finding("F-1", "high", "high", tool="trivy").model_copy(update={"package": "flask"})])
+
+    def slow(*_args, **_kw):
+        security.reject(KEY, "noor", "مكتبات قديمة")
+        return FixProposal(fingerprints=["F-1"], commit=SHA, proven=True, diff=DIFF)
+
+    original, module.propose_and_prove = module.propose_and_prove, slow
+    try:
+        decide(app)
+    finally:
+        module.propose_and_prove = original
+    rec = security.get(KEY)
+    assert rec.rejected_commit == SHA and len(rec.fixes) == 1

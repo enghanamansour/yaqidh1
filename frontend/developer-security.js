@@ -110,7 +110,7 @@
   // تقارير الأدوات وسجل الأحداث لكل طلب كما حفظتها مرحلة الأمن.
   const TOOLS = { semgrep: "Semgrep", trivy: "Trivy" };
   const EVENTS = { scan: ["فحص", "Scan"], exception: ["موافقة على استثناء", "Exception granted"], exception_requested: ["طلب استثناء", "Exception requested"],
-    exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_decision: ["قرار على إصلاح", "Fix decision"],
+    exception_request_rejected: ["رفض طلب استثناء", "Exception request declined"], fix_proposed: ["اقتراح إصلاح", "Fix proposed"], fix_not_available: ["تعذّر اقتراح إصلاح", "No fix available"], fix_decision: ["قرار على إصلاح", "Fix decision"],
     approval: ["موافقة", "Approval"], rejection: ["رفض", "Rejection"], new_commit: ["تعديل جديد على الكود", "New code change"] };
 
   function reportList() {

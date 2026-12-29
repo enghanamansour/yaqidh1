@@ -266,3 +266,22 @@ def test_library_proposer_stops_when_there_is_no_higher_version(tmp_path):
     p.propose([f], tmp_path, [])
     with pytest.raises(CannotPropose):
         p.propose([f], tmp_path, ["فشل"])
+
+
+def test_library_fix_keeps_windows_line_endings_and_explains_itself(tmp_path):
+    from backend.shared.fix import apply_diff
+    (tmp_path / "requirements.txt").write_bytes(b"flask==0.12.2\r\nclick==8.0\r\n")
+    proposer = LibraryProposer()
+    diff = proposer.propose([old_lib()], tmp_path, [])
+    apply_diff(tmp_path, diff)
+    assert (tmp_path / "requirements.txt").read_bytes() == b"flask==0.12.3\r\nclick==8.0\r\n"
+    assert "flask 0.12.3" in proposer.explain_fix(diff)
+
+
+def test_tests_of_an_app_in_a_subfolder_are_part_of_the_proof(tmp_path):
+    from backend.security.fix.prove import tested_apps
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "shop" / "tests").mkdir(parents=True)
+    assert tested_apps(tmp_path) == [tmp_path / "shop"]
+    (tmp_path / "tests").mkdir()
+    assert tested_apps(tmp_path) == [tmp_path]

@@ -10,8 +10,9 @@ from backend.developer.github import GitHubError
 from backend.developer.service import CONTEXT, DeveloperService, PullRequestEvent
 from backend.developer.store import record_key
 from backend.qa.review import QaReview
-from backend.security.service import SecurityService
+from backend.security.service import SecurityError, SecurityService
 from backend.security.store import SecurityRecord
+from backend.shared.fix import SandboxUnavailable
 
 SECURITY_CONTEXT = "yaqidh/security"
 
@@ -31,6 +32,12 @@ def security_state(rec: SecurityRecord) -> tuple[str, str]:
     return "pending", "بانتظار موافقة مراجع الأمن"
 
 
+def needs_fix(rec: SecurityRecord) -> bool:
+    """فيه ثغرات توقف الإطلاق، وما جرّبنا لها إصلاح على هذي النسخة."""
+    return bool(rec.decision and rec.decision.result != "pass") and rec.rejected_commit != rec.commit \
+        and not any(f.commit == rec.commit for f in rec.fixes.values())
+
+
 class ReleaseFlow:
     def __init__(self, developer: DeveloperService, qa: QaReview, security: SecurityService):
         self.developer, self.qa, self.security = developer, qa, security
@@ -44,7 +51,7 @@ class ReleaseFlow:
             self.scan(repository, pull_request, revision)
 
     def resume(self, event: PullRequestEvent) -> None:
-        """إشعار معاد لنسخة وافقت عليها الجودة وفحص أمنها ما اكتمل (انقطع، أو أداة ما اشتغلت): نفحصها من جديد."""
+        """إشعار معاد لنسخة وافقت عليها الجودة وشغل أمنها ما اكتمل (انقطع، أو أداة أو Docker ما اشتغل): نكمله."""
         if self.qa.status(event.repository, event.pull_request).approved_commit == event.revision:
             self.scan(event.repository, event.pull_request, event.revision)
 
@@ -52,17 +59,35 @@ class ReleaseFlow:
         key = record_key(repository, pull_request)
         with self._scanning:
             done = self.security.get(key)
-            if done.scanned_commit == revision and not done.tools_not_run:
+            scanned = done.scanned_commit == revision and not done.tools_not_run
+            if scanned and not needs_fix(done):
                 return
-            self._status(repository, revision, "pending", "جاري فحص الأمن", SECURITY_CONTEXT)
+            if not scanned:
+                self._status(repository, revision, "pending", "جاري فحص الأمن", SECURITY_CONTEXT)
             try:
                 with tempfile.TemporaryDirectory(prefix="yaqidh-sec-") as tmp:
                     self.developer.github.fetch_source(repository, revision, Path(tmp))
-                    self.security.scan(key, revision, Path(tmp), title=self.developer.store.get(key).title)
+                    if not scanned:
+                        self.security.scan(key, revision, Path(tmp), title=self.developer.store.get(key).title)
+                        scanned = True
+                        self.security_changed(key)
+                    if needs_fix(self.security.get(key)):
+                        self._propose_fix(key, Path(tmp))
             except (GitHubError, OSError):
-                self._status(repository, revision, "error", "تعذّر إكمال فحص الأمن", SECURITY_CONTEXT)
-                return
-        self.security_changed(key)
+                if not scanned:
+                    self._status(repository, revision, "error", "تعذّر إكمال فحص الأمن", SECURITY_CONTEXT)
+
+    def _propose_fix(self, key: str, project: Path) -> None:
+        """يقترح إصلاح للثغرات الموقِفة ويجرّبه في النسخة المعزولة. التطبيق يبقى بيد المطوّر."""
+        try:
+            _, proposal = self.security.propose_fix(key, project)
+        except (SecurityError, SandboxUnavailable) as e:
+            self.security.fix_not_available(key, str(e))
+        except Exception as e:  # noqa: BLE001 - نسجّل نوع الخطأ بس، الرسالة ممكن تحمل أسرار
+            self.security.fix_not_available(key, f"خطأ في تجربة الإصلاح ({type(e).__name__})")
+        else:
+            if proposal.proven:
+                self.security_changed(key)
 
     def security_changed(self, release_id: str) -> None:
         """نتيجة أو قرار جديد من الأمن: نحدّث حالة الـcommit والتعليق. الطلبات اللي مو من GitHub نتجاوزها."""

@@ -51,6 +51,8 @@ def _security(sec: SecurityRecord | None) -> list[str]:
         lines.append("وافق مراجع الأمن. جاهز للإطلاق.")
     elif sec.rejected_commit == sec.commit:
         lines.append(f"رفضها مراجع الأمن: {_safe(sec.reject_reason)}")
+    if any(f.proven and f.commit == sec.commit and k not in sec.fix_decisions for k, f in sec.fixes.items()):
+        lines.append("فيه إصلاح مقترح اجتاز التجربة المعزولة، ينتظر قرار المطوّر.")
     return lines + ([f"عدد الثغرات: {len(sec.findings)}", ""] + _findings(sec.findings) if sec.findings else [])
 
 

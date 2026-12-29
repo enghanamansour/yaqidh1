@@ -159,11 +159,20 @@ class SecurityService:
         proposal = propose_and_prove(
             group, Path(project_dir), commit=rec.commit, proposer=proposer, prove=prove,
             check_diff=lambda d: [x.detail for x in check_diff(d)], max_attempts=self.max_attempts)
+        commit, rec = rec.commit, self.store.get(release_id)  # التجربة تاخذ دقايق، وممكن انسجّل قرار أثناءها
+        if rec.commit != commit:
+            raise SecurityError("وصل commit جديد أثناء تجربة الإصلاح")
         fix_id = uuid.uuid4().hex[:8]
         rec.fixes[fix_id] = proposal
         rec.log("fix_proposed", detail=f"{fix_id}: {'ثبت' if proposal.proven else 'ما ثبت'} بعد {len(proposal.attempts)} محاولة")
         self.store.save(rec)
         return fix_id, proposal
+
+    def fix_not_available(self, release_id: str, reason: str) -> None:
+        rec = self.store.get(release_id)
+        if not rec.history or (rec.history[-1].kind, rec.history[-1].detail) != ("fix_not_available", reason):
+            rec.log("fix_not_available", detail=reason)
+            self.store.save(rec)
 
     def developer_decision(self, release_id: str, fix_id: str, decision: Literal["approved", "rejected"], by: str) -> None:
         """قرار المطوّر على إصلاح مقترح. نقبل فقط إصلاح ثابت وعلى نفس الـ commit."""
