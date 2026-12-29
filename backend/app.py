@@ -19,6 +19,7 @@ from backend.qa import routes as qa_routes
 from backend.qa.fix.choose import chooser
 from backend.qa.review import QaReview
 from backend.qa.store import HealRegistry, QaStore
+from backend.release import ReleaseFlow
 from backend.security import routes as security_routes
 from backend.security.fix import CodeProposer, openai_compatible
 from backend.security.policy import load_policy
@@ -64,11 +65,16 @@ def create_app(settings: Settings | None = None, data_dir: Path | None = None,
                        heals=heals, choose=chooser(qa_settings))
     # Future provider hook: pass GeneratedFixProposer(generate) as fixer after configuring isolated QA.
     # عند تجهيز الفحص المعزول يمكن تمرير مولّد الاقتراحات عبر fixer دون تغيير مسار التحقق.
+    accounts = dict(pair.strip().lower().split(":", 1) for pair in settings.github_users.split(",") if ":" in pair)
     app.state.developer_service = DeveloperService(
-        DeveloperStore(data / "developer"), github, qa=qa, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url)
+        DeveloperStore(data / "developer"), github, qa=qa, fixer=RuleBasedFixProposer(DEFAULT_RULES), dashboard_url=settings.dashboard_url,
+        owner_of=lambda author: demo_session.account_id(accounts[author.lower()]) if author.lower() in accounts else None,
+        security=app.state.security_service.store)
     # مراجعة QA البشرية وحالة QA للبوابة. تشتغل حتى لو الفحص غير موصول (تقرأ السجلات بس).
     app.state.qa_review = QaReview(QaStore(data / "qa" / "records"), app.state.developer_service.store, github, heals,
                                    qa=qa)
+    app.state.release_flow = ReleaseFlow(app.state.developer_service, app.state.qa_review, app.state.security_service)
+    app.state.security_service.on_change = app.state.release_flow.security_changed
     app.include_router(security_routes.router)
     app.include_router(developer_api.router)
     app.include_router(qa_routes.router)

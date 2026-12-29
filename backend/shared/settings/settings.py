@@ -39,6 +39,7 @@ class Settings:
     policy_path: str = "config/policy.yaml"
     max_fix_attempts: int = 3
     users: str = field(default="", repr=False)  # اسم:دور:توكن,...
+    github_users: str = ""  # حساب GitHub:حساب يقظ,... عشان المطوّر يشوف طلباته
     data_dir: str = "data"
 
 
@@ -59,5 +60,5 @@ def load_settings(env_file: Path | None = Path(".env"), environ: dict[str, str] 
         sandbox_image=get("SANDBOX_IMAGE", Settings.sandbox_image),
         policy_path=get("POLICY_PATH", Settings.policy_path),
         max_fix_attempts=int(get("MAX_FIX_ATTEMPTS", str(Settings.max_fix_attempts))),
-        users=get("YAQIDH_USERS"), data_dir=get("DATA_DIR", Settings.data_dir),
+        users=get("YAQIDH_USERS"), github_users=get("GITHUB_USERS"), data_dir=get("DATA_DIR", Settings.data_dir),
     )

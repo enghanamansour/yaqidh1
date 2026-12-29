@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
@@ -39,11 +40,13 @@ class SecurityService:
         self.store, self.policy = store, policy
         self.trivy, self.semgrep, self.sandbox = trivy, semgrep, sandbox
         self.rules_dir, self.code_proposer, self.max_attempts = rules_dir, code_proposer, max_attempts
+        self.on_change: Callable[[str], None] = lambda _release_id: None  # قرار جديد: نبلّغ GitHub
 
     # --- الفحص ---
 
-    def scan(self, release_id: str, commit: str, project_dir: Path) -> ScanSummary:
+    def scan(self, release_id: str, commit: str, project_dir: Path, title: str = "") -> ScanSummary:
         rec = self.store.get(release_id)
+        rec.title = title or rec.title
         rec.reset_for_new_commit(commit)
         rec.scanned_commit = ""
         findings: list[Finding] = []
@@ -122,6 +125,7 @@ class SecurityService:
         rec.decision = None if rec.tools_not_run else evaluate(rec.findings, self.policy, rec.exceptions)
         rec.log("exception", by=approved_by, detail=f"{fingerprint_}: {justification}")
         self.store.save(rec)
+        self.on_change(release_id)
         return self._summary(rec)
 
     # --- الإصلاح ---
@@ -184,6 +188,7 @@ class SecurityService:
         rec.approved_commit, rec.rejected_commit = rec.commit, ""
         rec.log("approval", by=by)
         self.store.save(rec)
+        self.on_change(release_id)
 
     def reject(self, release_id: str, by: str, reason: str) -> None:
         if not reason.strip():
@@ -192,6 +197,7 @@ class SecurityService:
         rec.rejected_commit, rec.reject_reason, rec.approved_commit = rec.commit, reason, ""
         rec.log("rejection", by=by, detail=reason)
         self.store.save(rec)
+        self.on_change(release_id)
 
     # --- البوابة ---
 
