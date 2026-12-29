@@ -148,6 +148,8 @@
     if (button.hasAttribute("data-close")) { sessionStorage.setItem(CLOSED,"1"); clear(); draw(); return; }
     if (button.hasAttribute("data-open")) { sessionStorage.removeItem(CLOSED); draw(); return; }
     button.disabled = true;
+    // The tap shows at once, while the server answers. / الضغطة تبان فوراً وقت ما السيرفر يرد.
+    if (button.dataset.act !== "show") { button.style.opacity = ".55"; button.textContent += "…"; }
     if (button.hasAttribute("data-back")) back(); else if (button.hasAttribute("data-restart")) restart(); else if (button.dataset.go) go(button.dataset.go); else if (button.dataset.act === "show") { button.disabled = false; show(); } else act(button.dataset.act);
   });
   // Decisions made on the dashboard itself move the story, so keep checking.
@@ -160,13 +162,13 @@
     draw();
     if (before !== step) {
       clear();
-      if (!sessionStorage.getItem(CLOSED)) setTimeout(show, 900);
+      if (!sessionStorage.getItem(CLOSED)) setTimeout(show, 250);
     }
     // A decision on the dashboard passed the turn on, so take the visitor there.
     // القرار من اللوحة نقل الدور، فنودّي الزائر لواجهة صاحبه.
     // At the end of the story the visitor goes back to the developer. / نهاية القصة ترجّع الزائر للمطوّر.
     const who = step === steps.length - 1 ? "developer" : steps[step][0];
-    if (before !== null && before !== step && who && who !== current && !sessionStorage.getItem(CLOSED)) setTimeout(() => go(who), 1800);
+    if (before !== null && before !== step && who && who !== current && !sessionStorage.getItem(CLOSED)) setTimeout(() => go(who), 700);
   }
   new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   // A reload or the back button can land on another role's page. Enter that role, so no sign-in form shows.
@@ -174,4 +176,6 @@
   fetch("/api/session",{cache:"no-store"}).then(r => r.json()).then(session => { if (session.role !== current) go(current); }).catch(() => {});
   check();
   setInterval(check, 2000);
+  // A decision on the dashboard is followed right away, not at the next tick. / قرار اللوحة نتابعه فوراً.
+  document.addEventListener("click", event => { if (event.isTrusted && !box.contains(event.target)) setTimeout(check, 600); });
 })();

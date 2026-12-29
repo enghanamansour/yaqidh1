@@ -56,8 +56,12 @@
     if (id === current) button.setAttribute("aria-current", "page");
     button.onclick = async () => {
       if (id === current) return;
+      // Light the chosen role at once. / نضوّي الدور المختار فوراً.
+      buttons.forEach(b => { b.disabled = true; b.style.background = "transparent"; });
+      button.style.background = "linear-gradient(125deg,#8144ff,#5620ce)";
       const res = await fetch("/api/demo/enter",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role:id})}).catch(() => null);
       if (res && res.ok) location.assign(id === "security" ? "/security.html" : "/?role=" + id + "&demo=1");
+      else label(), buttons.forEach((b, i) => { b.disabled = false; b.style.background = roles[i][0] === current ? "linear-gradient(125deg,#8144ff,#5620ce)" : "transparent"; });
     };
     bar.append(button);
     return button;
