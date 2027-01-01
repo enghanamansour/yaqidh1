@@ -76,7 +76,7 @@ class Sandbox:
                 "--memory", "2g", "--cpus", "2", "--user", user,
                 "-v", f"{Path(workdir).as_posix()}:/work", "-w", "/work"]
         for host, inside in (mounts or {}).items():
-            cmd += ["-v", f"{Path(host).as_posix()}:{inside}:ro"]
+            cmd += ["-v", f"{Path(host).resolve().as_posix()}:{inside}:ro"]  # Docker يرفض المسار النسبي
         for key, value in (env or {}).items():
             cmd += ["-e", f"{key}={value}"]
         return [*cmd, self.image, *command]
