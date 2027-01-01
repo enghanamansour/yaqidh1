@@ -1,5 +1,6 @@
 # اختبارات تحويل نتائج Trivy وSemgrep إلى Finding (بدون تشغيل الأدوات).
 import json
+import subprocess
 
 import pytest
 
@@ -153,3 +154,23 @@ def test_semgrep_stays_not_run_when_docker_is_closed_too(tmp_path, monkeypatch):
     with pytest.raises(ToolError) as e:
         SemgrepTool(rules, sandbox=DockerSemgrep(ok=False)).scan(code)
     assert e.value.tool == "semgrep" and "Docker غير متوفر" in str(e.value)
+
+
+@pytest.mark.parametrize("failure", ["blocked", "errors", "silent"])
+def test_semgrep_every_local_failure_goes_to_docker(tmp_path, monkeypatch, failure):
+    rules, code = tmp_path / "rules", tmp_path / "code"
+    (rules / "python").mkdir(parents=True)
+    code.mkdir()
+
+    def local(cmd, **kw):
+        if failure == "blocked":
+            raise OSError("blocked by policy")
+        errors = [{"message": "core blocked"}] if failure == "errors" else []
+        return subprocess.CompletedProcess(cmd, 2, json.dumps({"results": [], "errors": errors}), "")
+
+    monkeypatch.setattr("backend.security.scanners.semgrep.shutil.which", lambda _: "semgrep")
+    monkeypatch.setattr("backend.security.scanners.semgrep.subprocess.run", local)
+    with pytest.raises(ToolError):  # بدون Docker: ناقص، مو "صفر ثغرات"
+        SemgrepTool(rules).scan(code)
+    ok = Sandbox(runner=lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, json.dumps({"results": []}), ""))
+    assert SemgrepTool(rules, sandbox=ok).scan(code).findings == []

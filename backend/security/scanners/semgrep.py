@@ -93,6 +93,20 @@ def remap(data: dict, project: Path) -> dict:
     return data
 
 
+def load_output(proc, where: str = "") -> dict:
+    """نقرأ JSON من Semgrep. أي خطأ أو خروج فاشل = ما اشتغل، ولا يتحول أبداً إلى "صفر ثغرات"."""
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError as e:
+        raise ToolError(TOOL, f"ما رجّع JSON{where} (exit {proc.returncode}): {proc.stderr[-300:]}") from e
+    if data.get("errors"):
+        err = data["errors"][0]
+        raise ToolError(TOOL, f"رجّع أخطاء{where}: {err.get('message', err)}")
+    if proc.returncode != 0:
+        raise ToolError(TOOL, f"فشل{where} (exit {proc.returncode}): {proc.stderr[-300:]}")
+    return data
+
+
 def merge_same_line(findings: list[Finding]) -> list[Finding]:
     """قواعد كثيرة تشير لنفس السطر ونفس المشكلة، فنعرضها ثغرة وحدة.
 
@@ -162,10 +176,7 @@ class SemgrepTool:
                 result = self.sandbox.run(work, SANDBOX_CMD, timeout=self.timeout, mounts={self.rules_path.resolve(): "/rules/python"})
         except SandboxError as e:
             raise ToolError(TOOL, f"{local.reason}، وفي Docker: {e}") from e
-        try:
-            return remap(json.loads(result.stdout), target), result.stdout
-        except json.JSONDecodeError as e:
-            raise ToolError(TOOL, f"ما رجّع JSON من Docker (exit {result.returncode}): {result.stderr[-300:]}") from e
+        return remap(load_output(result, " من Docker"), target), result.stdout
 
     def _on_this_machine(self, target: Path) -> tuple[dict, str]:
         sibling = Path(sys.executable).parent / "semgrep"
@@ -178,7 +189,6 @@ class SemgrepTool:
                                   stdin=subprocess.DEVNULL, timeout=self.timeout)
         except subprocess.TimeoutExpired as e:
             raise ToolError(TOOL, f"تجاوز المهلة ({self.timeout} ثانية)") from e
-        try:
-            return json.loads(proc.stdout), proc.stdout
-        except json.JSONDecodeError as e:
-            raise ToolError(TOOL, f"ما رجّع JSON (exit {proc.returncode}): {proc.stderr[:300]}") from e
+        except OSError as e:  # مثل Smart App Control في ويندوز: النظام يمنع تشغيل البرنامج
+            raise ToolError(TOOL, f"ما قدرنا نشغّله: {e}") from e
+        return load_output(proc), proc.stdout

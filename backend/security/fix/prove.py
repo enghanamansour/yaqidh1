@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from backend.security.scanners import ToolError
-from backend.security.scanners.semgrep import SANDBOX_CMD as SEMGREP_CMD, parse_output as parse_semgrep, remap
+from backend.security.scanners.semgrep import SANDBOX_CMD as SEMGREP_CMD, load_output as load_semgrep, parse_output as parse_semgrep, remap
 from backend.security.scanners.trivy import parse_output as parse_trivy
 from backend.security.verifier import verify
 from backend.shared.fix import Sandbox, SandboxError, SandboxUnavailable
@@ -65,7 +65,7 @@ def make_prove(sandbox: Sandbox, before: Before, targets: set[str], commit: str,
                 except (ToolError, KeyError, TypeError) as e:
                     failures.append(str(e) if isinstance(e, ToolError) else "trivy ما اشتغل: نتيجة غير مفهومة")
                 try:
-                    current += parse_semgrep(remap(_json("semgrep", semgrep_res), work), work)
+                    current += parse_semgrep(remap(load_semgrep(semgrep_res), work), work)
                     tools_run.add("semgrep")
                 except ToolError as e:
                     failures.append(str(e))
